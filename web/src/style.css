@@ -30,10 +30,9 @@ hr{border:0;border-top:1px solid var(--line)}
 .button:hover{background:var(--accent-light)}.button.secondary{color:var(--text);background:var(--panel);border-color:var(--line)}
 .account-button{max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .main{max-width:1450px;margin:0 auto;padding:29px clamp(18px,3vw,42px) 48px}
-.hero{display:flex;align-items:center;justify-content:space-between;gap:clamp(12px,3vw,40px);padding:clamp(16px,2.5vw,34px);border-radius:17px;border:1px solid #583884;background:radial-gradient(ellipse at 82% 38%,#63398680,transparent 57%),linear-gradient(120deg,#301447,#211432)}
+.hero{display:flex;align-items:flex-end;aspect-ratio:3/1;padding:clamp(12px,3vw,42px);border-radius:17px;border:1px solid #583884;background:#301447 url('/assets/mambo-purple-sunset.png') center/cover no-repeat}
 .hero-button{flex:none;background:#ffd385;color:#2a173e;border-color:#ffde9f;font-weight:800;font-size:14px;box-shadow:0 4px 0 #7d3a98}
 .hero-button:hover{background:#ffe2ab;color:#2a173e}
-.hero-sticker{display:block;width:clamp(90px,36%,200px);height:auto;min-width:0;box-shadow:0 0 0 2px #c69aff70,0 6px 14px #160a2490}
 .stat-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px;margin:20px 0}
 .stat{display:flex;gap:13px;align-items:center;padding:15px 18px;background:var(--panel);border:1px solid var(--line);border-radius:13px}
 .stat strong{font-size:24px;line-height:1.12;display:block;letter-spacing:-.5px}
