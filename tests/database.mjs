@@ -172,6 +172,26 @@ async function exercise() {
     await rejectsPermission(() => saveProblem(info, privateCases, weights, true));
   });
 
+  await test('only admins can reject pending members and approve them again', async () => {
+    const reject = id => value('SELECT public.mambo_reject_member($1)', [id]);
+    const profile = () => one('SELECT enabled,rejected FROM public.mambo_profiles WHERE id=$1', [waitingMember]);
+    await role('anon');
+    await rejectsPermission(() => reject(waitingMember));
+    await asMember(alice);
+    await rejectsPermission(() => reject(waitingMember));
+    await asMember(admin);
+    await assert.rejects(() => reject(admin), /chưa được duyệt/);
+    await assert.rejects(() => reject(alice), /chưa được duyệt/);
+    await reject(waitingMember);
+    await asMember(waitingMember);
+    assert.deepEqual(await profile(), { enabled: false, rejected: true });
+    assert.equal(await value('SELECT public.mambo_member()'), false);
+    await asMember(admin);
+    await value('SELECT public.mambo_set_member($1,true)', [waitingMember]);
+    assert.deepEqual(await profile(), { enabled: true, rejected: false });
+    await value('SELECT public.mambo_set_member($1,false)', [waitingMember]);
+  });
+
   await test('account directory supports shared verified email and private, unique usernames', async () => {
     await asOwner();
     const sharedEmail = 'tester@example.com';
