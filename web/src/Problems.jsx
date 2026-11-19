@@ -14,7 +14,17 @@ export function Home({problems,stats,health}){
  const counts={};problems.forEach(p=>p.tags.forEach(t=>counts[t]=(counts[t]||0)+1))
  const topics=Object.entries(counts).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0],'vi'))
  const solved=stats?.solved||[]
- return <><div className="hero"><div className="hero-text"><span className="hero-kicker"><i/> MAMBO ONLINE JUDGE</span><h1>Sân luyện<br/><em>thuật toán.</em></h1><p>Luyện giải từng bài, nộp mã nguồn và theo dõi kết quả chấm của bạn.</p><Link className="button hero-button" to="problems"><Icon name="code" size={17}/> Vào kho bài</Link></div></div>
+ return <>
+ <div className="hero">
+   <Link className="button hero-button" to="problems"><Icon name="code" size={17}/> Vào kho bài</Link>
+   <div className="hero-stickers" aria-hidden="true">
+     {['pose', 'meme', 'chibi'].map(sticker => (
+       <div className={`hero-sticker hero-sticker--${sticker}`} key={sticker}>
+         <img src={`/assets/stickers/${sticker}.png`} alt=""/>
+       </div>
+     ))}
+   </div>
+ </div>
  <div className="stat-grid">{[[problems.length,'Bài tập','book','violet'],[topics.length,'Chủ đề','layers','aqua'],[stats?solved.length:'—','Bài đã giải','flag','gold']].map(([v,t,icon,c])=><div className="stat" key={t}><span className={'square '+c}><Icon name={icon}/></span><div><strong>{v}</strong><small>{t}</small></div></div>)}</div>
  <div className="split"><Section title="Bài tập luyện" link="Xem tất cả" to="problems"><ProblemRows items={problems.slice(0,6)} solved={solved}/></Section><div className="right-panels"><Section title="Theo chủ đề"><div className="topics">{topics.slice(0,5).map(([t,n])=><a key={t} href={href('problems?topic='+encodeURIComponent(t))}><span>{t}</span><span className="count">{n}</span></a>)}</div></Section><div className="panel judge-box"><span className="square aqua"><Icon name="pulse"/></span><div><h3>Judge Worker</h3><small>{health?.online?'Đang hoạt động':health?'Đang ngoại tuyến':'Chưa có tín hiệu'}</small></div></div></div></div></>
 }
