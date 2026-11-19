@@ -17,13 +17,7 @@ export function Home({problems,stats,health}){
  return <>
  <div className="hero">
    <Link className="button hero-button" to="problems"><Icon name="code" size={17}/> Vào kho bài</Link>
-   <div className="hero-stickers" aria-hidden="true">
-     {['pose', 'meme', 'chibi'].map(sticker => (
-       <div className={`hero-sticker hero-sticker--${sticker}`} key={sticker}>
-         <img src={`/assets/stickers/${sticker}.png`} alt=""/>
-       </div>
-     ))}
-   </div>
+   <img className="hero-sticker" src="/assets/stickers/chibi.png" alt=""/>
  </div>
  <div className="stat-grid">{[[problems.length,'Bài tập','book','violet'],[topics.length,'Chủ đề','layers','aqua'],[stats?solved.length:'—','Bài đã giải','flag','gold']].map(([v,t,icon,c])=><div className="stat" key={t}><span className={'square '+c}><Icon name={icon}/></span><div><strong>{v}</strong><small>{t}</small></div></div>)}</div>
  <div className="split"><Section title="Bài tập luyện" link="Xem tất cả" to="problems"><ProblemRows items={problems.slice(0,6)} solved={solved}/></Section><div className="right-panels"><Section title="Theo chủ đề"><div className="topics">{topics.slice(0,5).map(([t,n])=><a key={t} href={href('problems?topic='+encodeURIComponent(t))}><span>{t}</span><span className="count">{n}</span></a>)}</div></Section><div className="panel judge-box"><span className="square aqua"><Icon name="pulse"/></span><div><h3>Judge Worker</h3><small>{health?.online?'Đang hoạt động':health?'Đang ngoại tuyến':'Chưa có tín hiệu'}</small></div></div></div></div></>
