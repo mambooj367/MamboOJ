@@ -1,0 +1,98 @@
+import React,{lazy,Suspense,useEffect,useState} from 'react'
+import {createRoot} from 'react-dom/client'
+import {db,readRoute,rows,rpc,useLoad,value} from './api'
+import catalog from './catalog.json'
+import {Alert,Empty,Icon,Link,Theme} from './ui'
+import {Home,Problemset} from './Problems'
+import {Contest,Profile,Standings} from './Community'
+import {Account} from './Account'
+import {Admin} from './Admin'
+import './style.css'
+
+const nav=[['','Tổng quan','home'],['problems','Kho bài','book'],['submit','Nộp bài','send'],['submissions','Bài nộp','code'],['contests','Kỳ thi','cup'],['standings','Xếp hạng','bars']]
+const labels=Object.fromEntries(nav.map(([path,label])=>[path,label]))
+const validId=s=>/^[A-Za-z0-9_-]{1,48}$/.test(s||'')
+const Detail=lazy(()=>import('./Submission').then(module=>({default:module.Detail})))
+const Submit=lazy(()=>import('./Submission').then(module=>({default:module.Submit})))
+const Submissions=lazy(()=>import('./Submission').then(module=>({default:module.Submissions})))
+function App(){
+ const [route,setRoute]=useState(readRoute),[session,setSession]=useState(null),[expanded,setExpanded]=useState(false)
+ const [authError,setAuthError]=useState('')
+ const [page='',id]=route.parts, contestId=route.params.get('contest')
+ const userId=session?.user.id
+ useEffect(()=>{
+  function change(){setRoute(readRoute());setExpanded(false);window.scrollTo(0,0)}
+  window.addEventListener('hashchange',change)
+  return ()=>window.removeEventListener('hashchange',change)
+ },[])
+ useEffect(()=>{
+   if(!db)return
+   let alive=true
+   db.auth.getSession().then(({data,error})=>{
+     if(!alive)return
+     if(error)setAuthError(error.message);else setSession(data.session)
+   })
+   const {data:{subscription}}=db.auth.onAuthStateChange((event,next)=>{
+     if(alive){setSession(next);if(event==='SIGNED_OUT')setAuthError('')}
+   })
+   return ()=>{alive=false;subscription.unsubscribe()}
+ },[])
+ const member=useLoad(()=>userId?value(rows('profiles').eq('id',userId).maybeSingle()):null,[userId,page])
+ const profile=member.data?.id===userId?member.data:null
+ const list=useLoad(async()=>{
+   if(!db)return catalog
+   const results=await value(rows('problems','slug,info').eq('published',true).eq('archived',false).order('slug'))
+   return results.map(row=>row.info)
+ },[userId])
+ const problems=list.data??catalog
+ const health=useLoad(()=>db?rpc('health'):null,[],30000)
+ const stats=useLoad(()=>profile?.enabled?rpc('stats',{p_user:userId}):null,[userId,profile?.enabled,page],20000)
+ const shouldLoadDetail=!!db&&(page==='problems'||page==='submit')&&validId(id)
+ const selected=useLoad(async()=>{
+   if(!shouldLoadDetail)return null
+   const row=await value(rows('problems','info').eq('slug',id).maybeSingle())
+   return row?.info||null
+ },[userId,shouldLoadDetail,id])
+ const localProblem=id?problems.find(p=>p.slug===id):null
+ const problem=shouldLoadDetail?(selected.data?.slug===id?selected.data:selected.error?localProblem:null):localProblem
+ const shared={session,profile}
+ const title=labels[page]??({account:'Tài khoản',profile:'Hồ sơ',admin:'Quản trị'}[page]||'MamboOJ')
+ useEffect(()=>{document.title=title+' · MamboOJ'},[title])
+ const routeKey=route.parts.join('/')+route.params.toString()
+ function content(){
+   switch(page){
+     case '':return <Home problems={problems} stats={stats.data} health={health.data}/>
+     case 'problems':return id?(selected.loading&&shouldLoadDetail?<Empty>Đang tải đề bài…</Empty>:<><Alert>{selected.error}</Alert><Detail problem={problem} contest={contestId}/></>):<Problemset key={routeKey} problems={problems} stats={stats.data} params={route.params}/>
+     case 'submit':return id&&shouldLoadDetail&&selected.loading?<Empty>Đang tải đề bài…</Empty>:<Submit key={routeKey+':'+userId} {...shared} problem={problem} problems={id&&!problem?[]:problems} contest={contestId} health={health.data}/>
+     case 'submissions':return <Submissions key={routeKey+':'+userId} {...shared} id={id} problems={problems}/>
+     case 'contests':return <Contest key={routeKey+':'+userId} {...shared} id={id}/>
+     case 'standings':return <Standings key={routeKey+':'+userId} {...shared} contestId={id}/>
+     case 'profile':return <Profile key={routeKey+':'+userId} {...shared} userId={id} problems={problems} refresh={member.refresh}/>
+     case 'account':return <Account key={routeKey} {...shared} mode={id} params={route.params}/>
+     case 'admin':return <Admin key={userId} {...shared} health={health.data} reloadCatalog={list.refresh}/>
+     default:return <><Empty>Trang không tồn tại.</Empty><Link className="button" to="">Về tổng quan</Link></>
+   }
+ }
+ const links=[...nav,['profile','Hồ sơ','user'],...(profile?.is_admin?[['admin','Quản trị','gear']]:[])]
+ const accountTarget=session?'account':'account?next='+encodeURIComponent(route.parts.join('/')+(route.params.toString()?'?'+route.params:''))
+ return <div className="shell">
+   <a className="skip" href="#main-content" onClick={e=>{e.preventDefault();document.getElementById('main-content').focus()}}>Chuyển đến nội dung</a>
+   <aside className={'sidebar'+(expanded?' open':'')} id="navigation">
+    <Link className="brand" to=""><img src="/mark.svg" width="42" height="42" alt=""/><span>Mambo<span>OJ</span><small>Online Judge</small></span></Link>
+    <nav aria-label="Điều hướng chính">{links.map(([path,label,icon])=><Link className={page===path?'nav-link selected':'nav-link'} aria-current={page===path?'page':undefined} key={path} to={path}><Icon name={icon}/><span>{label}</span></Link>)}</nav>
+    <div className="sidebar-bottom"><div className={'state-dot '+(health.data?.online?'online':'')}/><span>{!db?'Chưa kết nối':health.data?.online?'Judge Online':health.data?'Judge Offline':'Chưa có tín hiệu'}</span></div>
+   </aside>
+   {expanded&&<button aria-label="Đóng điều hướng" onClick={()=>setExpanded(false)} className="mobile-overlay"/>}
+   <div className="content">
+    <header className="topbar"><button className="icon-btn mobile-menu" aria-label="Mở điều hướng" aria-controls="navigation" aria-expanded={expanded} onClick={()=>setExpanded(!expanded)}><Icon name="menu"/></button>
+      <span className="breadcrumb">MamboOJ <b>/</b> <strong>{title}</strong></span>
+      <div className="top-actions"><Theme/><Link className="button secondary account-button" to={accountTarget}><Icon name="user" size={17}/>{profile?.handle||(session?'Tài khoản':'Đăng nhập')}</Link></div>
+    </header>
+    <main id="main-content" className="main" tabIndex={-1}>
+     <Alert>{authError||member.error||(list.error?'Máy chủ dữ liệu chưa phản hồi. Đang hiển thị kho đề đã đóng gói.':'')}</Alert>
+     <Suspense fallback={<Empty>Đang tải…</Empty>}>{content()}</Suspense>
+    </main>
+   </div>
+ </div>
+}
+createRoot(document.getElementById('root')).render(<App/>)

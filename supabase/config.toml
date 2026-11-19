@@ -1,0 +1,4 @@
+project_id = "mambo-oj"
+
+[functions.mambo-account]
+verify_jwt = false

@@ -1,0 +1,121 @@
+import React,{useState} from 'react'
+import {db,go,rpc,useLoad,value} from './api'
+import {Alert,Link,PageTitle} from './ui'
+
+const titles={
+  login:'Đăng nhập', signup:'Đăng ký', activate:'Xác nhận tài khoản',
+  reset:'Đặt lại mật khẩu', 'forgot-password':'Quên mật khẩu', 'forgot-username':'Quên tên đăng nhập',
+}
+const notices={
+  signup:'Hãy mở email để xác nhận địa chỉ và đặt mật khẩu cho tài khoản.',
+  'forgot-password':'Nếu tên đăng nhập và email khớp, bạn sẽ nhận được liên kết đặt lại mật khẩu.',
+  'forgot-username':'Nếu email này có tài khoản, bạn sẽ nhận được danh sách tên đăng nhập.',
+  activated:'Đã tạo tài khoản. Bạn có thể đăng nhập và chờ quản trị viên duyệt quyền tham gia.',
+  reset:'Đã cập nhật mật khẩu. Hãy đăng nhập bằng mật khẩu mới.',
+}
+const errors={
+  invalid_login:'Tên đăng nhập hoặc mật khẩu không đúng.',
+  invalid_input:'Hãy kiểm tra lại tên đăng nhập và địa chỉ email.',
+  username_taken:'Tên đăng nhập đã được sử dụng.',
+  invalid_link:'Liên kết đã hết hạn hoặc đã được sử dụng. Hãy yêu cầu liên kết mới.',
+  invalid_password:'Mật khẩu cần ít nhất 8 ký tự và tối đa 72 byte khi mã hóa UTF-8.',
+  activation_failed:'Không thể tạo tài khoản. Hãy yêu cầu liên kết đăng ký mới.',
+  reset_failed:'Không thể đặt lại mật khẩu. Hãy yêu cầu liên kết mới và thử mật khẩu khác.',
+  mail_unavailable:'MamboOJ hiện chưa gửi được email. Hãy thử lại sau.',
+  rate_limited:'Có quá nhiều yêu cầu. Hãy thử lại sau vài phút.',
+  unavailable:'Dịch vụ tài khoản chưa phản hồi. Hãy thử lại sau.',
+}
+const knownModes=new Set(Object.keys(titles))
+const modesWithToken=new Set(['activate','reset'])
+
+async function accountRequest(body){
+  const {data,error}=await db.functions.invoke('mambo-account',{body})
+  if(!error)return data
+  const details=await error.context?.json?.().catch(()=>null)
+  throw new Error(Object.hasOwn(errors,details?.error)?errors[details.error]:errors.unavailable)
+}
+
+export function Account({session,profile,mode,params}){
+  const current=knownModes.has(mode)?mode:'login'
+  const finish=modesWithToken.has(current)
+  const signup=current==='signup'
+  const login=current==='login'
+  const next=params.get('next')
+  const safeNext=/^(submit|problems|submissions|contests|profile)(\/[A-Za-z0-9_-]+)?(\?contest=[A-Za-z0-9_-]+)?$/.test(next||'')?next:'profile'
+  const accountPath=target=>'account'+(target==='login'?'':'/'+target)+(next?'?next='+encodeURIComponent(safeNext):'')
+  const [note,setNote]=useState(''),[pending,setPending]=useState(false)
+  const signedInId=session?.user.id
+  const username=useLoad(()=>signedInId&&db?rpc('my_username'):null,[signedInId])
+  const token=finish?params.get('token'):null
+  const hasToken=!finish||/^[a-f0-9]{40,128}$/.test(token||'')
+
+  async function submit(event){
+    event.preventDefault()
+    if(pending)return
+    const form=new FormData(event.currentTarget)
+    if(finish&&form.get('password')!==form.get('repeatPassword')){
+      setNote('Hai mật khẩu chưa khớp.')
+      return
+    }
+    setPending(true)
+    setNote('')
+    const body={action:current}
+    for(const field of ['username','password','email']){
+      if(form.has(field))body[field]=form.get(field)
+    }
+    if(finish)body.token=token
+    try{
+      const result=await accountRequest(body)
+      if(login){
+        await value(db.auth.setSession(result))
+        go(safeNext)
+      }else if(finish){
+        go('account?result='+(current==='activate'?'activated':'reset'))
+      }else{
+        setNote(notices[current])
+      }
+    }catch(error){setNote(error.message)}
+    finally{setPending(false)}
+  }
+
+  async function logout(){
+    try{await value(db.auth.signOut());go('')}
+    catch(error){setNote(error.message)}
+  }
+
+  const result=params.get('result')
+  const showUsername=login||signup||current==='forgot-password'
+  return <><PageTitle title="Tài khoản"/><section className="panel narrow article">
+    {!db?<Alert>Website chưa kết nối Supabase. Tài khoản và bài nộp khả dụng sau khi thiết lập kết nối.</Alert>:session&&!finish?
+      <><h2>{profile?.handle||'Tài khoản MamboOJ'}</h2>
+        {username.data&&<p>Tên đăng nhập <strong>{username.data}</strong></p>}
+        <div className="inline"><Link className="button" to={safeNext}>Tiếp tục</Link><button className="button secondary" onClick={logout}>Đăng xuất</button></div></>:
+      <>
+        {(login||signup)?<div className="tabs">
+          <Link className={login?'active':undefined} to={accountPath('login')}>Đăng nhập</Link>
+          <Link className={signup?'active':undefined} to={accountPath('signup')}>Đăng ký</Link>
+        </div>:<h2>{titles[current]}</h2>}
+        {(result==='activated'||result==='reset')&&<Alert>{notices[result]}</Alert>}
+        {signup&&<p>Bạn có thể dùng cùng một email cho nhiều tên đăng nhập.</p>}
+        {hasToken?<form className="form-stack" onSubmit={submit}>
+          {showUsername&&<label>Tên đăng nhập
+            <input name="username" required maxLength={signup?32:48} autoComplete="username" autoCapitalize="none" spellCheck={false}
+              pattern={signup?'[A-Za-z0-9][A-Za-z0-9_\\-]{2,31}':undefined} aria-describedby={signup?'username-help':undefined}/>
+            {signup&&<small id="username-help">3–32 ký tự, gồm chữ cái tiếng Anh, số, gạch dưới hoặc gạch ngang. Bắt đầu bằng chữ hoặc số.</small>}
+          </label>}
+          {!login&&!finish&&<label>Email<input name="email" type="email" maxLength={254} required autoComplete="email"/></label>}
+          {(login||finish)&&<label>{finish?'Mật khẩu mới':'Mật khẩu'}
+            <input name="password" type="password" minLength={finish?8:undefined} required autoComplete={finish?'new-password':'current-password'}/>
+          </label>}
+          {finish&&<label>Nhập lại mật khẩu<input name="repeatPassword" type="password" required autoComplete="new-password"/></label>}
+          <button disabled={pending} className="button">{pending?'Đang xử lý…':login?'Đăng nhập':finish?'Lưu mật khẩu':'Gửi email'}</button>
+        </form>:<Alert>{errors.invalid_link}</Alert>}
+        <div className="inline account-links">
+          {login?<><Link className="textlink" to={accountPath('forgot-password')}>Quên mật khẩu</Link><Link className="textlink" to={accountPath('forgot-username')}>Quên tên đăng nhập</Link></>:
+            !signup&&<Link className="textlink" to={accountPath('login')}>Về đăng nhập</Link>}
+          {finish&&<Link className="textlink" to={accountPath(current==='activate'?'signup':'forgot-password')}>Yêu cầu liên kết mới</Link>}
+        </div>
+      </>}
+    <Alert>{note}</Alert>
+  </section></>
+}

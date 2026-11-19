@@ -1,0 +1,554 @@
+[
+  {
+    "slug": "MBO001",
+    "title": "Khởi động cùng Mambo",
+    "difficulty": "Dễ",
+    "tags": [
+      "Nhập xuất"
+    ],
+    "statement": "Trong hai lượt khởi động, Mambo chạy lần lượt a và b mét. Hãy tính tổng quãng đường cô đã chạy.",
+    "input_format": "Hai số nguyên a và b trên một dòng (0 ≤ a, b ≤ 10⁹).",
+    "output_format": "In tổng số mét của hai lượt chạy.",
+    "constraints": "0 ≤ a, b ≤ 10⁹.",
+    "samples": [
+      {
+        "input": "300 500",
+        "output": "800"
+      }
+    ],
+    "time_ms": 2000,
+    "memory_mb": 256,
+    "points": 100,
+    "editorial": "Đọc hai số, cộng lại rồi in kết quả ra màn hình.",
+    "complexity": "O(1)"
+  },
+  {
+    "slug": "MBO002",
+    "title": "Đường đua tiếp sức",
+    "difficulty": "Trung bình",
+    "tags": [
+      "Tổng tiền tố"
+    ],
+    "statement": "Huấn luyện viên ghi lại quãng đường của n chặng. Với mỗi cặp l, r, hãy tính tổng độ dài từ chặng l đến hết chặng r.",
+    "input_format": "Dòng đầu chứa n và q (1 ≤ n, q ≤ 10⁵). Dòng hai chứa n số nguyên từ 0 đến 10⁶. Tiếp theo là q dòng l r (1 ≤ l ≤ r ≤ n).",
+    "output_format": "Với mỗi truy vấn, in tổng trên một dòng.",
+    "constraints": "1 ≤ n, q ≤ 10⁵. 0 ≤ aᵢ ≤ 10⁶. 1 ≤ l ≤ r ≤ n.",
+    "samples": [
+      {
+        "input": "5 3\n3 1 4 1 5\n1 3\n2 4\n5 5",
+        "output": "8\n6\n5"
+      }
+    ],
+    "time_ms": 2000,
+    "memory_mb": 256,
+    "points": 200,
+    "editorial": "Tạo mảng cộng dồn P với P[0] = 0. Mỗi truy vấn có đáp án P[r] − P[l − 1]. Dùng số nguyên 64 bit.",
+    "complexity": "O(n + q)"
+  },
+  {
+    "slug": "MBO003",
+    "title": "Mật mã cổ vũ",
+    "difficulty": "Trung bình",
+    "tags": [
+      "KMP"
+    ],
+    "statement": "Khán đài Tracen đồng thanh hô một chuỗi ký tự. Đếm số lần khẩu hiệu mẫu xuất hiện trong chuỗi, kể cả những lần chồng lên nhau.",
+    "input_format": "Hai dòng lần lượt là văn bản và mẫu, chỉ gồm chữ a–z, mỗi dòng dài từ 1 đến 10⁵ ký tự.",
+    "output_format": "In số lần xuất hiện của mẫu.",
+    "constraints": "Văn bản và mẫu chỉ chứa các chữ a–z. Độ dài mỗi chuỗi từ 1 đến 10⁵.",
+    "samples": [
+      {
+        "input": "mamamambo\nmama",
+        "output": "2"
+      }
+    ],
+    "time_ms": 2000,
+    "memory_mb": 256,
+    "points": 200,
+    "editorial": "Dựng hàm tiền tố cho mẫu. Mỗi khi khớp hết mẫu, tăng biến đếm rồi lùi về pi[m − 1] để giữ các lần khớp chồng lấn.",
+    "complexity": "O(n + m)"
+  },
+  {
+    "slug": "MBO004",
+    "title": "Chiến thuật về đích",
+    "difficulty": "Khó",
+    "tags": [
+      "Quy hoạch động"
+    ],
+    "statement": "Mỗi chặng có một điểm tốc độ. Chọn các chặng theo thứ tự ban đầu sao cho điểm tốc độ tăng nghiêm ngặt và số chặng được chọn lớn nhất.",
+    "input_format": "Dòng đầu là n (1 ≤ n ≤ 2·10⁵). Dòng hai chứa n số nguyên trong [−10⁹, 10⁹].",
+    "output_format": "In độ dài dãy tăng dài nhất.",
+    "constraints": "1 ≤ n ≤ 2·10⁵. −10⁹ ≤ aᵢ ≤ 10⁹.",
+    "samples": [
+      {
+        "input": "8\n10 9 2 5 3 7 101 18",
+        "output": "4"
+      }
+    ],
+    "time_ms": 2000,
+    "memory_mb": 256,
+    "points": 300,
+    "editorial": "Lưu đuôi nhỏ nhất của mỗi độ dài dãy tăng. Với mỗi tốc độ, tìm phần tử đầu tiên lớn hơn hoặc bằng nó rồi thay thế, hoặc nối dài dãy.",
+    "complexity": "O(n log n)"
+  },
+  {
+    "slug": "MBO005",
+    "title": "Chọn đội hình xuất phát",
+    "difficulty": "Dễ",
+    "tags": [
+      "Sắp xếp"
+    ],
+    "statement": "Đội Tracen cần xếp các vận động viên theo thời gian chạy thử tăng dần. Hai vận động viên có thể có cùng thành tích.",
+    "input_format": "Dòng đầu là n (1 ≤ n ≤ 10⁵). Dòng hai chứa n thời gian nguyên dương không quá 10⁹.",
+    "output_format": "In n thời gian đã sắp tăng, cách nhau bằng dấu cách.",
+    "constraints": "1 ≤ n ≤ 10⁵. 1 ≤ aᵢ ≤ 10⁹.",
+    "samples": [
+      {
+        "input": "5\n13 9 11 9 15",
+        "output": "9 9 11 13 15"
+      }
+    ],
+    "time_ms": 2000,
+    "memory_mb": 256,
+    "points": 100,
+    "editorial": "Lưu các thời gian vào mảng rồi sắp xếp tăng dần.",
+    "complexity": "O(n log n)"
+  },
+  {
+    "slug": "MBO006",
+    "title": "Kỷ lục sân tập",
+    "difficulty": "Dễ",
+    "tags": [
+      "Mảng"
+    ],
+    "statement": "Tìm thành tích cao nhất trong nhật ký điểm của đội.",
+    "input_format": "Dòng đầu là n (1 ≤ n ≤ 10⁵). Dòng hai là n số nguyên từ −10⁹ đến 10⁹.",
+    "output_format": "In điểm cao nhất.",
+    "constraints": "1 ≤ n ≤ 10⁵. −10⁹ ≤ aᵢ ≤ 10⁹.",
+    "samples": [
+      {
+        "input": "5\n4 9 1 7 3",
+        "output": "9"
+      }
+    ],
+    "time_ms": 2000,
+    "memory_mb": 256,
+    "points": 100,
+    "editorial": "Khởi tạo kỷ lục bằng phần tử đầu tiên rồi cập nhật khi duyệt mảng.",
+    "complexity": "O(n)"
+  },
+  {
+    "slug": "MBO007",
+    "title": "Nhịp bước chẵn",
+    "difficulty": "Dễ",
+    "tags": [
+      "Số học"
+    ],
+    "statement": "Mambo ghi lại số bước của từng bài tập. Đếm bao nhiêu số là số chẵn.",
+    "input_format": "Dòng đầu là n (1 ≤ n ≤ 10⁵). Dòng hai chứa n số nguyên có trị tuyệt đối không quá 10⁹.",
+    "output_format": "In số lượng phần tử chẵn.",
+    "constraints": "1 ≤ n ≤ 10⁵. |aᵢ| ≤ 10⁹.",
+    "samples": [
+      {
+        "input": "6\n1 2 4 7 9 0",
+        "output": "3"
+      }
+    ],
+    "time_ms": 2000,
+    "memory_mb": 256,
+    "points": 100,
+    "editorial": "Đếm những phần tử có phần dư bằng 0 khi chia cho 2.",
+    "complexity": "O(n)"
+  },
+  {
+    "slug": "MBO008",
+    "title": "Hai vòng sân",
+    "difficulty": "Dễ",
+    "tags": [
+      "Số học"
+    ],
+    "statement": "Hai tay đua hoàn thành một vòng trong a và b giây. Tìm ước chung lớn nhất của hai thời gian.",
+    "input_format": "Hai số nguyên dương a, b không quá 10⁹.",
+    "output_format": "In ước chung lớn nhất của a và b.",
+    "constraints": "1 ≤ a, b ≤ 10⁹.",
+    "samples": [
+      {
+        "input": "18 24",
+        "output": "6"
+      }
+    ],
+    "time_ms": 2000,
+    "memory_mb": 256,
+    "points": 100,
+    "editorial": "Thay (a, b) bằng (b, a mod b) đến khi b bằng 0. Khi đó a là đáp án.",
+    "complexity": "O(log min(a, b))"
+  },
+  {
+    "slug": "MBO009",
+    "title": "Gương phòng tập",
+    "difficulty": "Dễ",
+    "tags": [
+      "Chuỗi"
+    ],
+    "statement": "Một khẩu hiệu đối xứng đọc xuôi và đọc ngược giống nhau. Kiểm tra khẩu hiệu được cung cấp.",
+    "input_format": "Một chuỗi gồm 1 đến 10⁵ chữ cái thường a–z.",
+    "output_format": "In YES nếu chuỗi đối xứng, ngược lại in NO.",
+    "constraints": "Chuỗi gồm 1 đến 10⁵ chữ cái thường a–z.",
+    "samples": [
+      {
+        "input": "level",
+        "output": "YES"
+      }
+    ],
+    "time_ms": 2000,
+    "memory_mb": 256,
+    "points": 100,
+    "editorial": "So sánh hai ký tự đối diện, thu hai đầu dần vào giữa.",
+    "complexity": "O(n)"
+  },
+  {
+    "slug": "MBO010",
+    "title": "Số áo còn thiếu",
+    "difficulty": "Dễ",
+    "tags": [
+      "Mảng"
+    ],
+    "statement": "Có n số áo từ 1 đến n. Đội trưởng nhận được n − 1 số áo khác nhau. Hãy tìm số áo còn thiếu.",
+    "input_format": "Dòng đầu là n (2 ≤ n ≤ 10⁵). Dòng hai gồm n − 1 số áo khác nhau từ 1 đến n.",
+    "output_format": "In số áo còn thiếu.",
+    "constraints": "2 ≤ n ≤ 10⁵. Các số áo đã nhận thuộc [1, n] và đôi một khác nhau.",
+    "samples": [
+      {
+        "input": "5\n2 3 1 5",
+        "output": "4"
+      }
+    ],
+    "time_ms": 2000,
+    "memory_mb": 256,
+    "points": 100,
+    "editorial": "Trừ tổng các số đã thấy khỏi n(n + 1)/2. Tính tổng bằng số nguyên 64 bit.",
+    "complexity": "O(n)"
+  },
+  {
+    "slug": "MBO011",
+    "title": "Khán đài sắc màu",
+    "difficulty": "Dễ",
+    "tags": [
+      "Tập hợp"
+    ],
+    "statement": "Mỗi lá cờ mang một mã màu nguyên. Đếm số màu khác nhau trên khán đài.",
+    "input_format": "Dòng đầu là n (1 ≤ n ≤ 10⁵). Dòng hai gồm n mã từ 1 đến 10⁹.",
+    "output_format": "In số màu phân biệt.",
+    "constraints": "1 ≤ n ≤ 10⁵. Mã màu thuộc [1, 10⁹].",
+    "samples": [
+      {
+        "input": "6\n2 1 2 3 1 2",
+        "output": "3"
+      }
+    ],
+    "time_ms": 2000,
+    "memory_mb": 256,
+    "points": 100,
+    "editorial": "Thêm từng mã màu vào tập hợp và lấy kích thước tập hợp.",
+    "complexity": "O(n) trung bình"
+  },
+  {
+    "slug": "MBO012",
+    "title": "Tìm mốc tốc độ",
+    "difficulty": "Dễ",
+    "tags": [
+      "Tìm kiếm nhị phân"
+    ],
+    "statement": "Dãy mốc tốc độ đã được sắp tăng không giảm. Tìm vị trí đầu tiên có tốc độ ít nhất x.",
+    "input_format": "Dòng đầu là n và x. Dòng hai là n tốc độ đã sắp tăng (1 ≤ n ≤ 10⁵, 0 ≤ x, tốc độ ≤ 10⁹).",
+    "output_format": "In vị trí tính từ 1, hoặc −1 nếu không có.",
+    "constraints": "1 ≤ n ≤ 10⁵. 0 ≤ x, aᵢ ≤ 10⁹. Dãy đã sắp không giảm.",
+    "samples": [
+      {
+        "input": "5 7\n2 4 7 7 12",
+        "output": "3"
+      }
+    ],
+    "time_ms": 2000,
+    "memory_mb": 256,
+    "points": 100,
+    "editorial": "Dùng lower_bound để tìm phần tử đầu tiên có giá trị ít nhất x.",
+    "complexity": "O(log n) sau khi đọc"
+  },
+  {
+    "slug": "MBO013",
+    "title": "Nước rút cuối cùng",
+    "difficulty": "Trung bình",
+    "tags": [
+      "Quy hoạch động"
+    ],
+    "statement": "Mỗi đoạn đường làm tăng hoặc giảm điểm thể lực. Chọn một đoạn liên tiếp khác rỗng có tổng điểm lớn nhất.",
+    "input_format": "Dòng đầu là n (1 ≤ n ≤ 10⁵). Dòng hai gồm n số nguyên từ −10⁶ đến 10⁶.",
+    "output_format": "In tổng lớn nhất.",
+    "constraints": "1 ≤ n ≤ 10⁵. −10⁶ ≤ aᵢ ≤ 10⁶. Đoạn được chọn có ít nhất một phần tử.",
+    "samples": [
+      {
+        "input": "6\n-2 3 -1 4 -3 2",
+        "output": "6"
+      }
+    ],
+    "time_ms": 2000,
+    "memory_mb": 256,
+    "points": 200,
+    "editorial": "Tổng tốt nhất kết thúc ở i là max(a[i], tổng tốt nhất trước đó + a[i]). Cập nhật đáp án sau mỗi chặng.",
+    "complexity": "O(n)"
+  },
+  {
+    "slug": "MBO014",
+    "title": "Trạm tiếp nước",
+    "difficulty": "Trung bình",
+    "tags": [
+      "Cửa sổ trượt"
+    ],
+    "statement": "Tìm tổng lượng nước lớn nhất của đúng k trạm liên tiếp.",
+    "input_format": "Dòng đầu là n và k (1 ≤ k ≤ n ≤ 10⁵). Dòng hai là n lượng nước từ 0 đến 10⁶.",
+    "output_format": "In tổng lớn nhất.",
+    "constraints": "1 ≤ k ≤ n ≤ 10⁵. 0 ≤ aᵢ ≤ 10⁶.",
+    "samples": [
+      {
+        "input": "6 3\n2 5 1 3 8 2",
+        "output": "13"
+      }
+    ],
+    "time_ms": 2000,
+    "memory_mb": 256,
+    "points": 200,
+    "editorial": "Giữ tổng của k trạm gần nhất. Mỗi lần trượt, trừ trạm rời cửa sổ rồi cộng trạm mới.",
+    "complexity": "O(n)"
+  },
+  {
+    "slug": "MBO015",
+    "title": "Lịch tập của Tracen",
+    "difficulty": "Trung bình",
+    "tags": [
+      "Tham lam"
+    ],
+    "statement": "Mỗi buổi tập chiếm một khoảng [s, e). Chọn được tối đa bao nhiêu buổi không trùng nhau?",
+    "input_format": "Dòng đầu chứa n (1 ≤ n ≤ 10⁵). Tiếp theo là n cặp s e (0 ≤ s < e ≤ 10⁹).",
+    "output_format": "In số buổi tối đa.",
+    "constraints": "1 ≤ n ≤ 10⁵. 0 ≤ s < e ≤ 10⁹. Khoảng thời gian có dạng [s, e).",
+    "samples": [
+      {
+        "input": "4\n1 3\n2 5\n3 4\n4 7",
+        "output": "3"
+      }
+    ],
+    "time_ms": 2000,
+    "memory_mb": 256,
+    "points": 200,
+    "editorial": "Sắp xếp theo thời điểm kết thúc. Luôn chọn buổi kết thúc sớm nhất có thời điểm bắt đầu không trước khi buổi trước kết thúc.",
+    "complexity": "O(n log n)"
+  },
+  {
+    "slug": "MBO016",
+    "title": "Đường tắt đến sân",
+    "difficulty": "Trung bình",
+    "tags": [
+      "BFS"
+    ],
+    "statement": "Các khu tập nối với nhau bằng những lối đi hai chiều. Hãy tìm số lối đi ít nhất để từ khu 1 đến khu n.",
+    "input_format": "Dòng đầu là n, m (2 ≤ n ≤ 10⁵, 0 ≤ m ≤ 2·10⁵). Tiếp theo là m cặp đỉnh u v, đánh số từ 1.",
+    "output_format": "In số cạnh ít nhất, hoặc −1 nếu không đến được.",
+    "constraints": "2 ≤ n ≤ 10⁵. 0 ≤ m ≤ 2·10⁵. 1 ≤ u, v ≤ n. Các cạnh là hai chiều.",
+    "samples": [
+      {
+        "input": "5 5\n1 2\n2 3\n3 5\n1 4\n4 5",
+        "output": "2"
+      }
+    ],
+    "time_ms": 2000,
+    "memory_mb": 256,
+    "points": 200,
+    "editorial": "Duyệt BFS từ 1. Khoảng cách gán lần đầu cho mỗi đỉnh là số cạnh ngắn nhất.",
+    "complexity": "O(n + m)"
+  },
+  {
+    "slug": "MBO017",
+    "title": "Tiếng vọng đường đua",
+    "difficulty": "Trung bình",
+    "tags": [
+      "Z-function"
+    ],
+    "statement": "Tại mỗi vị trí của khẩu hiệu, tìm độ dài phần đầu dài nhất trùng với tiền tố của cả chuỗi.",
+    "input_format": "Một chuỗi gồm 1 đến 10⁵ ký tự a–z.",
+    "output_format": "In mảng Z cách nhau bằng dấu cách. Quy ước Z[0] = 0.",
+    "constraints": "Chuỗi gồm 1 đến 10⁵ chữ cái thường a–z. Quy ước Z[0] = 0.",
+    "samples": [
+      {
+        "input": "ababa",
+        "output": "0 0 3 0 1"
+      }
+    ],
+    "time_ms": 2000,
+    "memory_mb": 256,
+    "points": 200,
+    "editorial": "Duy trì đoạn [l, r) trùng tiền tố và vươn xa nhất. Sao chép giới hạn từ Z[i − l], sau đó so khớp tiếp.",
+    "complexity": "O(n)"
+  },
+  {
+    "slug": "MBO018",
+    "title": "Móc khóa đội đua",
+    "difficulty": "Trung bình",
+    "tags": [
+      "Ngăn xếp"
+    ],
+    "statement": "Chuỗi móc khóa chỉ chứa ba loại ngoặc. Kiểm tra các ngoặc có khớp đúng thứ tự hay không.",
+    "input_format": "Một chuỗi dài từ 1 đến 10⁵, chỉ gồm ()[]{}.",
+    "output_format": "In YES nếu chuỗi ngoặc hợp lệ, ngược lại in NO.",
+    "constraints": "Độ dài chuỗi từ 1 đến 10⁵. Ký tự được dùng là (, ), [, ], {, }.",
+    "samples": [
+      {
+        "input": "([]{})",
+        "output": "YES"
+      }
+    ],
+    "time_ms": 2000,
+    "memory_mb": 256,
+    "points": 200,
+    "editorial": "Đưa ngoặc mở lên stack. Mỗi ngoặc đóng phải khớp với phần tử trên cùng. Cuối cùng stack phải rỗng.",
+    "complexity": "O(n)"
+  },
+  {
+    "slug": "MBO019",
+    "title": "Ba lô ngày hội",
+    "difficulty": "Khó",
+    "tags": [
+      "Quy hoạch động"
+    ],
+    "statement": "Chọn đạo cụ mang đến ngày hội sao cho tổng giá trị lớn nhất với giới hạn sức chứa W. Mỗi đạo cụ chỉ được chọn một lần.",
+    "input_format": "Dòng đầu là n và W (1 ≤ n ≤ 100, 1 ≤ W ≤ 10⁴). Mỗi dòng tiếp theo là khối lượng và giá trị (1 ≤ w ≤ W, 1 ≤ v ≤ 10⁵).",
+    "output_format": "In tổng giá trị lớn nhất.",
+    "constraints": "1 ≤ n ≤ 100. 1 ≤ W ≤ 10⁴. 1 ≤ w ≤ W. 1 ≤ v ≤ 10⁵. Mỗi món được chọn tối đa một lần.",
+    "samples": [
+      {
+        "input": "3 7\n3 4\n4 5\n2 3",
+        "output": "9"
+      }
+    ],
+    "time_ms": 2000,
+    "memory_mb": 256,
+    "points": 300,
+    "editorial": "Dùng dp[c] là giá trị tốt nhất ở sức chứa c. Với từng món, duyệt c giảm dần để tránh chọn một món hai lần.",
+    "complexity": "O(nW)"
+  },
+  {
+    "slug": "MBO020",
+    "title": "Áp lực khán đài",
+    "difficulty": "Khó",
+    "tags": [
+      "Deque"
+    ],
+    "statement": "Với mỗi đoạn k khán đài liên tiếp, tìm âm lượng lớn nhất.",
+    "input_format": "Dòng đầu là n và k (1 ≤ k ≤ n ≤ 2·10⁵). Dòng hai gồm n số nguyên từ 0 đến 10⁹.",
+    "output_format": "In n − k + 1 giá trị lớn nhất theo thứ tự.",
+    "constraints": "1 ≤ k ≤ n ≤ 2·10⁵. 0 ≤ aᵢ ≤ 10⁹.",
+    "samples": [
+      {
+        "input": "6 3\n1 3 2 5 4 1",
+        "output": "3 5 5 5"
+      }
+    ],
+    "time_ms": 2000,
+    "memory_mb": 256,
+    "points": 300,
+    "editorial": "Giữ các chỉ số theo thứ tự giá trị giảm trong deque. Loại chỉ số hết hạn ở đầu, loại giá trị nhỏ hơn ở cuối.",
+    "complexity": "O(n)"
+  },
+  {
+    "slug": "MBO021",
+    "title": "Vượt mặt trên sân",
+    "difficulty": "Khó",
+    "tags": [
+      "Chia để trị"
+    ],
+    "statement": "Thứ tự về đích là một hoán vị của các số áo. Đếm số cặp i < j mà số áo ở i lớn hơn số áo ở j.",
+    "input_format": "Dòng đầu là n (1 ≤ n ≤ 2·10⁵). Dòng hai là hoán vị từ 1 đến n.",
+    "output_format": "In số nghịch thế bằng số nguyên 64 bit.",
+    "constraints": "1 ≤ n ≤ 2·10⁵. Dãy là một hoán vị của các số từ 1 đến n.",
+    "samples": [
+      {
+        "input": "5\n3 1 5 2 4",
+        "output": "4"
+      }
+    ],
+    "time_ms": 2000,
+    "memory_mb": 256,
+    "points": 300,
+    "editorial": "Trong merge sort, mỗi khi lấy một phần tử nửa phải trước nửa trái, cộng số phần tử còn lại của nửa trái.",
+    "complexity": "O(n log n)"
+  },
+  {
+    "slug": "MBO022",
+    "title": "Ranh giới khẩu hiệu",
+    "difficulty": "Trung bình",
+    "tags": [
+      "KMP"
+    ],
+    "statement": "Tìm độ dài chuỗi dài nhất vừa là tiền tố vừa là hậu tố thực sự của khẩu hiệu. Hai phần có thể chồng lên nhau.",
+    "input_format": "Một chuỗi dài từ 1 đến 10⁵ ký tự a–z.",
+    "output_format": "In độ dài lớn nhất, hoặc 0 nếu không có.",
+    "constraints": "Chuỗi gồm 1 đến 10⁵ chữ cái thường a–z. Tiền tố và hậu tố có thể chồng lên nhau.",
+    "samples": [
+      {
+        "input": "mamama",
+        "output": "4"
+      }
+    ],
+    "time_ms": 2000,
+    "memory_mb": 256,
+    "points": 200,
+    "editorial": "Dựng hàm tiền tố pi của cả chuỗi. Giá trị pi cuối cùng chính là độ dài cần tìm.",
+    "complexity": "O(n)"
+  },
+  {
+    "slug": "MBO023",
+    "title": "Bậc thềm học viện",
+    "difficulty": "Dễ",
+    "tags": [
+      "Quy hoạch động"
+    ],
+    "statement": "Mỗi bước Mambo leo được một hoặc hai bậc. Có bao nhiêu cách leo hết n bậc?",
+    "input_format": "Một số nguyên n (1 ≤ n ≤ 10⁵).",
+    "output_format": "In số cách lấy dư cho 1 000 000 007.",
+    "constraints": "1 ≤ n ≤ 10⁵. Mỗi lượt leo 1 hoặc 2 bậc. Lấy kết quả theo modulo 1 000 000 007.",
+    "samples": [
+      {
+        "input": "5",
+        "output": "8"
+      }
+    ],
+    "time_ms": 2000,
+    "memory_mb": 256,
+    "points": 100,
+    "editorial": "Đặt f[0] = f[1] = 1. Từ bậc 2, f[i] = f[i − 1] + f[i − 2]. Chỉ cần lưu hai giá trị gần nhất.",
+    "complexity": "O(n)"
+  },
+  {
+    "slug": "MBO024",
+    "title": "Cặp tốc độ ăn ý",
+    "difficulty": "Trung bình",
+    "tags": [
+      "Hai con trỏ"
+    ],
+    "statement": "Tìm xem có hai tay đua khác nhau với tổng điểm tốc độ bằng mục tiêu x hay không.",
+    "input_format": "Dòng đầu là n và x (2 ≤ n ≤ 10⁵, 0 ≤ x ≤ 2·10⁹). Dòng hai gồm n điểm từ 0 đến 10⁹.",
+    "output_format": "In YES nếu tồn tại cặp phù hợp, ngược lại in NO.",
+    "constraints": "2 ≤ n ≤ 10⁵. 0 ≤ x ≤ 2·10⁹. 0 ≤ aᵢ ≤ 10⁹. Hai chỉ số phải khác nhau.",
+    "samples": [
+      {
+        "input": "5 11\n6 1 8 5 2",
+        "output": "YES"
+      }
+    ],
+    "time_ms": 2000,
+    "memory_mb": 256,
+    "points": 200,
+    "editorial": "Sắp xếp dãy và đặt con trỏ ở hai đầu. Khi tổng quá nhỏ thì tăng con trỏ trái, khi quá lớn thì giảm con trỏ phải.",
+    "complexity": "O(n log n)"
+  }
+]

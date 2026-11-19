@@ -1,0 +1,416 @@
+import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
+import { readdir, readFile } from 'node:fs/promises';
+import { createRequire } from 'node:module';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+// Only an in-memory PostgreSQL database is opened. No network credentials are required.
+const root = resolve(process.env.MAMBO_REPO_ROOT || join(dirname(fileURLToPath(import.meta.url)), '..'));
+const requireFromProject = createRequire(join(root, 'package.json'));
+const { PGlite } = requireFromProject('@electric-sql/pglite');
+const db = new PGlite();
+const admin = randomUUID();
+const alice = randomUUID();
+const bob = randomUUID();
+const waitingMember = randomUUID();
+const rateUser = randomUUID();
+const workerKey = randomUUID() + randomUUID();
+const caps = { cpp17: 'GCC integration fixture', py3: 'Python integration fixture' };
+const source = 'int main() { return 0; }';
+const groupSlug = 'QA-GROUPS';
+const samples = [{ input: '1', output: '1' }];
+const privateCases = [
+  { group_no: 1, input: '12', expected: '12' },
+  { group_no: 2, input: '23', expected: '23' },
+  { group_no: 3, input: '34', expected: '34' }
+];
+const weights = { 1: 40, 2: 30, 3: 30 };
+const info = {
+  slug: groupSlug, title: 'Grouping fixture', statement: 'Print the provided integer.',
+  difficulty: 'Dễ', time_ms: 1200, memory_mb: 256, output_kb: 256, points: 100,
+  samples, tags: ['Input/output']
+};
+const rows = async (sql, params = []) => (await db.query(sql, params)).rows;
+const one = async (sql, params = []) => {
+  const result = await rows(sql, params);
+  assert.equal(result.length, 1);
+  return result[0];
+};
+const value = async (sql, params = []) => Object.values(await one(sql, params))[0];
+
+async function role(name, userId = '') {
+  assert.ok(['postgres', 'anon', 'authenticated', 'service_role'].includes(name));
+  await db.exec('RESET ROLE');
+  await value("SELECT set_config('request.jwt.claim.sub', $1, false)", [userId]);
+  await db.exec('SET ROLE ' + name);
+}
+async function asMember(id) { await role('authenticated', id); }
+async function asOwner() { await role('postgres'); }
+async function rejectsPermission(fn) {
+  await assert.rejects(fn, error => error.code === '42501');
+}
+async function submit(user, slug = 'MBO001', body = source, request = randomUUID(), contest = null, lang = 'cpp17') {
+  await asMember(user);
+  return value('SELECT public.mambo_submit($1, $2, $3, $4::uuid, $5::uuid)', [slug, lang, body, request, contest]);
+}
+async function claim(claimId = randomUUID(), capabilities = caps, memory = 256, key = workerKey) {
+  await role('anon');
+  return value('SELECT public.mambo_claim($1, $2::uuid, $3::jsonb, $4::int)',
+    [key, claimId, JSON.stringify(capabilities), memory]);
+}
+async function renew(id, lease) {
+  await role('anon');
+  return value('SELECT public.mambo_renew($1, $2::uuid, $3::uuid)', [workerKey, id, lease]);
+}
+async function retry(id, lease) {
+  await role('anon');
+  return value('SELECT public.mambo_retry($1, $2::uuid, $3::uuid)', [workerKey, id, lease]);
+}
+function result(verdict = 'AC', score = 100, groups = []) {
+  // This fixture tests the database protocol. Verdicts here are inputs to the result RPC.
+  return { verdict, score, time_ms: 17, memory_kb: 2400, groups };
+}
+async function finish(id, lease, outcome = result()) {
+  await role('anon');
+  return value('SELECT public.mambo_finish($1, $2::uuid, $3::uuid, $4::jsonb)',
+    [workerKey, id, lease, JSON.stringify(outcome)]);
+}
+async function expiry(id) {
+  await asOwner();
+  await db.query("UPDATE mambo_private.jobs SET expires_at=clock_timestamp()-interval '1 minute' WHERE id=$1", [id]);
+}
+async function getSubmission(id) {
+  await asMember(admin);
+  return one('SELECT * FROM public.mambo_submissions WHERE id=$1', [id]);
+}
+async function saveProblem(problem, cases, groupWeights, publish) {
+  return value('SELECT public.mambo_save_problem($1::jsonb,$2::jsonb,$3::jsonb,$4)',
+    [JSON.stringify(problem), cases == null ? null : JSON.stringify(cases),
+      groupWeights == null ? null : JSON.stringify(groupWeights), publish]);
+}
+async function standings(contest) {
+  await asMember(alice);
+  return (await rows('SELECT * FROM public.mambo_standings($1::uuid)', [contest])).map(row => ({
+    user: row.user_id, solved: Number(row.solved), points: Number(row.points),
+    penalty: Number(row.penalty), rank: Number(row.place)
+  }));
+}
+let checks = 0;
+async function test(label, fn) {
+  await fn();
+  checks += 1;
+  console.log('ok ' + checks + ' – ' + label);
+}
+
+async function setup() {
+  // Reproduce the Supabase API roles, Auth UUID and typical exposed-schema grants.
+  // All Mambo tables, policies, RPCs and fixtures come from the project's real SQL.
+  await db.exec(`
+    CREATE ROLE anon NOLOGIN;
+    CREATE ROLE authenticated NOLOGIN;
+    CREATE ROLE service_role NOLOGIN;
+    CREATE SCHEMA auth;
+    CREATE TABLE auth.users (
+      id uuid PRIMARY KEY,
+      raw_user_meta_data jsonb DEFAULT '{}',
+      raw_app_meta_data jsonb DEFAULT '{}',
+      email text UNIQUE,
+      email_confirmed_at timestamptz
+    );
+    CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$
+      SELECT nullif(current_setting('request.jwt.claim.sub', true), '')::uuid
+    $$;
+    GRANT USAGE ON SCHEMA auth, public TO anon, authenticated;
+    GRANT EXECUTE ON FUNCTION auth.uid() TO anon, authenticated;
+    ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO anon, authenticated;
+    ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT EXECUTE ON FUNCTIONS TO anon, authenticated;
+  `);
+  await db.query("INSERT INTO auth.users (id, raw_user_meta_data) VALUES ($1,'{\"display_name\":\"Beta Admin\"}')", [admin]);
+  const migrationDirectory = join(root, 'db');
+  const migrations = (await readdir(migrationDirectory)).filter(name => /^\d+.*\.sql$/.test(name)).sort();
+  assert.ok(migrations.length >= 4, 'Expected the four core MamboOJ migrations');
+  for (const name of migrations) {
+    await db.exec(await readFile(join(migrationDirectory, name), 'utf8'));
+  }
+  const afterMigration = [[alice, 'Alice'], [bob, 'Bob'], [waitingMember, 'Pending'], [rateUser, 'Rate']];
+  for (const [id, name] of afterMigration) {
+    await db.query('INSERT INTO auth.users (id, raw_user_meta_data) VALUES ($1,$2::jsonb)', [id, JSON.stringify({ display_name: name })]);
+  }
+  await db.query('UPDATE public.mambo_profiles SET is_admin=true, enabled=true WHERE id=$1', [admin]);
+  await asMember(admin);
+  for (const id of [alice, bob, rateUser]) {
+    await db.query('SELECT public.mambo_set_member($1,true)', [id]);
+  }
+}
+
+async function exercise() {
+  await setup();
+  await test('seed, Auth trigger/backfill, RLS on all 11 Mambo tables', async () => {
+    await asOwner();
+    assert.equal(await value('SELECT count(*)::int FROM public.mambo_profiles'), 5);
+    assert.equal(await value('SELECT count(*)::int FROM public.mambo_problems WHERE published'), 24);
+    assert.equal(await value('SELECT sum(jsonb_array_length(cases))::int FROM mambo_private.testsets'), 168);
+    assert.equal(await value(`SELECT count(*)::int FROM pg_class c JOIN pg_namespace n ON c.relnamespace=n.oid
+      WHERE c.relkind='r' AND c.relrowsecurity AND ((n.nspname='public' AND c.relname LIKE 'mambo_%') OR n.nspname='mambo_private')`), 11);
+    await role('anon');
+    assert.equal(await value('SELECT count(*)::int FROM public.mambo_problems'), 24);
+    assert.equal((await value('SELECT public.mambo_health()')).online, false);
+    await rejectsPermission(() => rows('SELECT cases FROM mambo_private.testsets LIMIT 1'));
+    await rejectsPermission(() => rows('SELECT * FROM public.mambo_submissions'));
+  });
+  await test('unapproved member and ordinary members cannot elevate privileges', async () => {
+    await rejectsPermission(() => submit(waitingMember));
+    await asMember(waitingMember);
+    assert.equal(await value('SELECT public.mambo_member()'), false);
+    assert.equal(await value('SELECT count(*)::int FROM public.mambo_profiles'), 1);
+    await rejectsPermission(() => db.query('UPDATE public.mambo_profiles SET enabled=true WHERE id=$1', [waitingMember]));
+    await asMember(alice);
+    await rejectsPermission(() => value('SELECT public.mambo_set_member($1,true)', [waitingMember]));
+    await rejectsPermission(() => rows('SELECT source FROM mambo_private.jobs'));
+    await rejectsPermission(() => rows('SELECT key_hash FROM mambo_private.worker'));
+    await rejectsPermission(() => saveProblem(info, privateCases, weights, true));
+  });
+
+  await test('account directory supports shared verified email and private, unique usernames', async () => {
+    await asOwner();
+    const sharedEmail = 'tester@example.com';
+    const newAccounts = [['TestOne', randomUUID()], ['TestTwo', randomUUID()]];
+    await db.query("UPDATE auth.users SET email=$1, email_confirmed_at=now() WHERE id=$2", [sharedEmail, alice]);
+    async function managedUser(username, id) {
+      return db.query(`INSERT INTO auth.users (id, raw_app_meta_data, email, email_confirmed_at)
+        VALUES ($1, $2::jsonb, $3, now())`, [
+        id, JSON.stringify({ mambo_login: { username, email: sharedEmail } }),
+        'a' + id.replaceAll('-', '') + '@accounts.mambo.invalid'
+      ]);
+    }
+    for (const [username, id] of newAccounts) await managedUser(username, id);
+    await assert.rejects(() => managedUser('testone', randomUUID()), error => error.code === '23505');
+    await role('service_role');
+    const identities = await rows('SELECT * FROM public.mambo_account_directory(NULL, $1)', [sharedEmail]);
+    assert.deepEqual(identities.map(identity => identity.username), ['Alice', 'TestOne', 'TestTwo']);
+    assert.equal(new Set(identities.map(identity => identity.auth_email)).size, 3);
+    assert.deepEqual(await rows('SELECT * FROM public.mambo_account_directory($1, $2)', ['TestOne', 'different@example.com']), []);
+    assert.equal((await one("SELECT * FROM public.mambo_account_directory('testtwo', NULL)")).contact_email, sharedEmail);
+    await asMember(newAccounts[1][1]);
+    assert.equal(await value('SELECT public.mambo_my_username()'), 'TestTwo');
+    await rejectsPermission(() => rows('SELECT * FROM public.mambo_account_directory(NULL, $1)', [sharedEmail]));
+    await rejectsPermission(() => rows('SELECT contact_email FROM mambo_private.account_logins'));
+    await role('anon');
+    await rejectsPermission(() => value('SELECT public.mambo_my_username()'));
+    await asOwner();
+    await db.query('DELETE FROM auth.users WHERE id IN ($1, $2)', newAccounts.map(([, id]) => id));
+  });
+  await test('signup challenges expire, can only be consumed once, and have service-only access', async () => {
+    const email = 'shared@example.com';
+    const digest = 'a'.repeat(64);
+    const expiredDigest = 'b'.repeat(64);
+    await role('service_role');
+    assert.deepEqual(await rows('SELECT * FROM public.mambo_signup_challenge($1, $2, $3)', [digest, 'FreshName', email]), []);
+    await rows('SELECT * FROM public.mambo_signup_challenge($1, $2, $3)', [expiredDigest, 'ExpiredName', email]);
+    await asOwner();
+    await db.query("UPDATE mambo_private.account_signup_tokens SET expires_at=now()-interval '1 second' WHERE digest=$1", [expiredDigest]);
+    await role('anon');
+    await rejectsPermission(() => rows('SELECT * FROM public.mambo_signup_challenge($1, NULL, NULL)', [digest]));
+    await role('service_role');
+    assert.equal((await one('SELECT * FROM public.mambo_signup_challenge($1, NULL, NULL)', [digest])).username, 'FreshName');
+    assert.deepEqual(await rows('SELECT * FROM public.mambo_signup_challenge($1, NULL, NULL)', [digest]), []);
+    assert.deepEqual(await rows('SELECT * FROM public.mambo_signup_challenge($1, NULL, NULL)', [expiredDigest]), []);
+    const attempt = () => value("SELECT public.mambo_account_throttle('test', 'shared-key', 3600, 2)");
+    assert.deepEqual([await attempt(), await attempt(), await attempt()], [true, true, false]);
+  });
+
+  let first, second;
+  await test('offline enqueue, request idempotency, capability check and private source', async () => {
+    const request = randomUUID();
+    first = await submit(alice, 'MBO001', source, request);
+    assert.equal(await submit(alice, 'MBO001', source, request), first);
+    await assert.rejects(() => submit(alice, 'MBO001', 'different source', request), /Mã yêu cầu/);
+    await assert.rejects(() => submit(alice, 'MBO001', source, randomUUID(), null, 'cpp23'), /C\+\+23/);
+    second = await submit(bob);
+    assert.equal((await getSubmission(first)).state, 'Pending');
+    await asMember(alice);
+    assert.equal((await value('SELECT public.mambo_source($1)', [first])).source, source);
+    await asMember(bob);
+    assert.equal(await value('SELECT count(*)::int FROM public.mambo_submissions WHERE id=$1', [first]), 1);
+    await rejectsPermission(() => value('SELECT public.mambo_source($1)', [first]));
+    await rejectsPermission(() => db.query("UPDATE public.mambo_submissions SET verdict='AC' WHERE id=$1", [second]));
+    await asMember(admin);
+    assert.equal((await value('SELECT public.mambo_source($1)', [first])).source, source);
+    await asOwner();
+    assert.equal(await value('SELECT count(*)::int FROM mambo_private.jobs'), 2);
+    await db.query("INSERT INTO mambo_private.worker(key_hash) VALUES(sha256(convert_to($1,'UTF8')))", [workerKey]);
+  });
+  let previousLease;
+  await test('worker key, language and RAM gates, single running submission, lost claim response', async () => {
+    await rejectsPermission(() => claim(randomUUID(), caps, 256, randomUUID() + randomUUID()));
+    await asMember(alice);
+    await rejectsPermission(() => value('SELECT public.mambo_claim($1,$2,$3::jsonb,256)',
+      [workerKey, randomUUID(), JSON.stringify(caps)]));
+    assert.equal(await claim(randomUUID(), { py3: 'Python fixture' }), null);
+    assert.equal(await claim(randomUUID(), caps, 128), null);
+    const key = randomUUID();
+    const job = await claim(key);
+    previousLease = job.lease;
+    assert.equal(job.id, first);
+    assert.equal(job.cases.length, 7);
+    assert.equal(job.source, source);
+    assert.deepEqual(await claim(key), job);
+    assert.equal(await claim(), null);
+    assert.equal(await renew(first, randomUUID()), false);
+    assert.equal(await renew(first, job.lease), true);
+    await asOwner();
+    assert.equal(await value('SELECT attempt FROM mambo_private.jobs WHERE id=$1', [first]), 1);
+    await role('anon');
+    assert.equal((await value('SELECT public.mambo_health()')).online, true);
+    await assert.rejects(() => finish(first, job.lease, result('AC', 40)), /Invalid judge result/);
+    assert.equal(await finish(first, job.lease), true);
+    assert.equal(await finish(first, job.lease, result('WA', 0)), true);
+    const recorded = await getSubmission(first);
+    assert.deepEqual([recorded.state, recorded.verdict, Number(recorded.score), recorded.time_ms,
+      recorded.memory_kb, recorded.compiler], ['Finished', 'AC', 100, 17, 2400, caps.cpp17]);
+  });
+  await test('expired leases cannot write; retries progress to JE on the third attempt', async () => {
+    const job1 = await claim();
+    assert.equal(job1.id, second);
+    await expiry(second);
+    assert.equal(await renew(second, job1.lease), false);
+    assert.equal(await finish(second, job1.lease), false);
+    const job2 = await claim();
+    assert.equal(job2.id, second);
+    assert.notEqual(job2.lease, job1.lease);
+    assert.equal(await retry(second, job1.lease), false);
+    assert.equal(await finish(second, job1.lease), false);
+    assert.equal(await retry(second, job2.lease), true);
+    assert.equal((await getSubmission(second)).state, 'Pending');
+    const job3 = await claim();
+    assert.equal(job3.id, second);
+    await expiry(second);
+    assert.equal(await claim(), null);
+    const ended = await getSubmission(second);
+    assert.deepEqual([ended.state, ended.verdict, ended.score], ['Finished', 'JE', null]);
+    assert.equal(await finish(second, job3.lease), false);
+  });
+  await test('revision-pinning, administrative rejudge, duplicate finish and CE diagnostics', async () => {
+    await asMember(admin);
+    const original = await value("SELECT info FROM public.mambo_problems WHERE slug='MBO001'");
+    assert.equal(await saveProblem({ ...original, title: 'Revised title' }, null, null, true), 2);
+    assert.equal((await getSubmission(first)).revision, 1);
+    await asMember(bob);
+    await rejectsPermission(() => value('SELECT public.mambo_rejudge($1)', [first]));
+    await asMember(admin);
+    await value('SELECT public.mambo_rejudge($1)', [first]);
+    const pending = await getSubmission(first);
+    assert.deepEqual([pending.state, pending.revision, pending.verdict, pending.compiler], ['Pending', 2, null, null]);
+    assert.equal(await finish(first, previousLease), false);
+    const job = await claim();
+    assert.equal(job.id, first);
+    assert.equal(job.cases.length, 7);
+    assert.equal(await finish(first, job.lease, { ...result('CE', 0), diagnostic: 'compile fixture' }), true);
+    assert.equal(await finish(first, job.lease), true);
+    await asMember(alice);
+    assert.equal((await value('SELECT public.mambo_source($1)', [first])).diagnostic, 'compile fixture');
+    await asMember(bob);
+    await rejectsPermission(() => value('SELECT public.mambo_source($1)', [first]));
+  });
+
+  let icpc, ioi;
+  await test('admin groups and revisions, future contest visibility and registration rules', async () => {
+    await asMember(admin);
+    await assert.rejects(() => saveProblem(info, privateCases, { 1: 30, 2: 30, 3: 30 }, false), /tổng điểm/);
+    await assert.rejects(() => saveProblem(info, privateCases.slice(0, 2), weights, false), /tổng điểm/);
+    assert.equal(await saveProblem({ ...info, tests: privateCases }, privateCases, weights, false), 1);
+    const publishedInfo = await value('SELECT info FROM public.mambo_problems WHERE slug=$1', [groupSlug]);
+    assert.equal(Object.hasOwn(publishedInfo, 'tests'), false);
+    const createContest = (title, mode, start, end, existing = null) =>
+      value('SELECT public.mambo_save_contest($1,$2,$3::timestamptz,$4::timestamptz,$5,ARRAY[$6]::text[])',
+        [existing, title, start.toISOString(), end.toISOString(), mode, groupSlug]);
+    const hour = 3_600_000;
+    const now = Date.now();
+    icpc = await createContest('ICPC fixture', 'ICPC', new Date(now + hour), new Date(now + 3 * hour));
+    await asMember(alice);
+    assert.equal(await value('SELECT count(*)::int FROM public.mambo_contest_problems WHERE contest_id=$1', [icpc]), 0);
+    assert.equal(await value('SELECT count(*)::int FROM public.mambo_problems WHERE slug=$1', [groupSlug]), 0);
+    await assert.rejects(() => submit(alice, groupSlug, source, randomUUID(), icpc), /Bài không mở/);
+    await asMember(admin);
+    assert.equal(await createContest('ICPC live fixture', 'ICPC', new Date(now - hour),
+      new Date(now + hour), icpc), icpc);
+    ioi = await createContest('IOI fixture', 'IOI', new Date(now - hour), new Date(now + hour));
+    await asMember(alice);
+    assert.equal(await value('SELECT count(*)::int FROM public.mambo_problems WHERE slug=$1', [groupSlug]), 1);
+    assert.equal(await value('SELECT count(*)::int FROM public.mambo_contest_problems WHERE contest_id=$1', [icpc]), 1);
+    await assert.rejects(() => submit(alice, groupSlug), /kỳ thi/);
+    await role('anon');
+    assert.equal(await value('SELECT count(*)::int FROM public.mambo_problems WHERE slug=$1', [groupSlug]), 0);
+  });
+  async function contestAttempt(user, contest, minute, verdict, score) {
+    const id = await submit(user, groupSlug, source, randomUUID(), contest);
+    const job = await claim();
+    assert.equal(job.id, id);
+    assert.deepEqual(job.weights, weights);
+    assert.deepEqual(job.cases, privateCases);
+    const passed = score === 100 ? [1, 2, 3] : score === 70 ? [1, 2] : score === 40 ? [1] : [];
+    const groups = Object.entries(weights).map(([n, points]) => ({
+      group_no: Number(n), score: passed.includes(Number(n)) ? points : 0
+    }));
+    assert.equal(await finish(id, job.lease, result(verdict, score, groups)), true);
+    assert.deepEqual((await getSubmission(id)).groups, groups);
+    // Advance fixture time using the contest start, without making the test sleep.
+    await asOwner();
+    await db.query(`UPDATE public.mambo_submissions s SET created_at=c.starts_at+$3::int*interval '1 minute'
+       FROM public.mambo_contests c WHERE s.id=$1 AND c.id=$2`, [id, contest, minute]);
+  }
+  await test('ICPC first AC, 20-minute wrong attempts and no CE penalty', async () => {
+    await contestAttempt(alice, icpc, 3, 'CE', 0);
+    await contestAttempt(alice, icpc, 7, 'WA', 0);
+    await contestAttempt(alice, icpc, 18, 'AC', 100);
+    await contestAttempt(alice, icpc, 20, 'WA', 0);
+    await contestAttempt(bob, icpc, 30, 'AC', 100);
+    assert.deepEqual(await standings(icpc), [
+      { user: bob, solved: 1, points: 1, penalty: 30, rank: 1 },
+      { user: alice, solved: 1, points: 1, penalty: 38, rank: 2 }
+    ]);
+  });
+  await test('IOI per-problem best score, private groups and profile statistics', async () => {
+    await contestAttempt(alice, ioi, 4, 'WA', 40);
+    await contestAttempt(alice, ioi, 8, 'WA', 70);
+    await contestAttempt(alice, ioi, 12, 'WA', 40);
+    await contestAttempt(bob, ioi, 14, 'AC', 100);
+    assert.deepEqual(await standings(ioi), [
+      { user: bob, solved: 1, points: 100, penalty: 0, rank: 1 },
+      { user: alice, solved: 0, points: 70, penalty: 0, rank: 2 }
+    ]);
+    const stats = await value('SELECT public.mambo_stats($1)', [alice]);
+    assert.ok(stats.solved.includes(groupSlug));
+    assert.equal(Number(stats.verdicts.AC), 1);
+    await asMember(admin);
+    await value('SELECT public.mambo_archive($1)', [groupSlug]);
+    await asMember(alice);
+    assert.equal(await value('SELECT count(*)::int FROM public.mambo_problems WHERE slug=$1', [groupSlug]), 0);
+  });
+  await test('per-user 6/min and 60/hour caps, retries remain idempotent at quota', async () => {
+    for (let batch = 0; batch < 10; batch++) {
+      let request, last;
+      for (let i = 0; i < 6; i++) {
+        request = randomUUID();
+        last = await submit(rateUser, 'MBO001', source, request);
+      }
+      assert.equal(await submit(rateUser, 'MBO001', source, request), last);
+      await assert.rejects(() => submit(rateUser), /giới hạn/);
+      await asOwner();
+      await db.query("UPDATE public.mambo_submissions SET created_at=now()-interval '5 minutes' WHERE user_id=$1", [rateUser]);
+    }
+    await assert.rejects(() => submit(rateUser), /giới hạn/);
+    await asOwner();
+    assert.equal(await value('SELECT count(*)::int FROM public.mambo_submissions WHERE user_id=$1', [rateUser]), 60);
+    await db.query("UPDATE public.mambo_submissions SET created_at=now()-interval '61 minutes' WHERE user_id=$1", [rateUser]);
+    assert.ok(await submit(rateUser));
+  });
+}
+
+try {
+  await exercise();
+  console.log('Passed ' + checks + ' PostgreSQL checks (in memory, single connection).');
+} finally {
+  await db.close();
+}

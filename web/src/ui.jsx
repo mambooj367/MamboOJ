@@ -1,0 +1,20 @@
+import React,{useEffect,useState} from 'react'
+import {href} from './api'
+const paths={
+ home:'M3 11 12 3l9 8v10h-6v-7H9v7H3z',book:'M3 4h7l2 2 2-2h7v15h-7l-2 2-2-2H3zM12 6v14',
+ send:'m3 10 18-7-6 18-4-7-8-4Zm8 4 10-11',cup:'M7 3h10v5a5 5 0 0 1-10 0zM7 5H3v2a4 4 0 0 0 5 4m9-6h4v2a4 4 0 0 1-5 4m-4 3v6m-4 1h8',
+ bars:'M4 20v-7h4v7zm6 0V4h4v16zm6 0v-11h4v11z',user:'M4 21v-2a7 7 0 0 1 7-6h2a7 7 0 0 1 7 6v2M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0',
+ gear:'M4 6h16M4 12h16M4 18h16M8 3v6m8 0v6m-6 0v6',sun:'M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0',
+ moon:'M20 15A9 9 0 0 1 9 4a9 9 0 1 0 11 11z',search:'M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0Zm-2 5 6 6',menu:'M3 6h18M3 12h18M3 18h18',flag:'M5 22V3m0 1c5-4 9 4 15 0v10c-6 4-10-4-15 0',timer:'M12 7v6l3 2M20 13a8 8 0 1 1-16 0 8 8 0 0 1 16 0M9 2h6',
+ pulse:'M2 12h5l3-8 5 16 3-8h4',code:'m8 6-6 6 6 6m8-12 6 6-6 6m-2-16-4 20',check:'m4 12 5 5L20 6',layers:'m2 8 10-5 10 5-10 5zm0 5 10 5 10-5m-20 5 10 5 10-5',logout:'M11 4H4v16h7m1-8h9m-4-4 4 4-4 4',
+}
+export function Icon({name,size=20}){return <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round"><path d={paths[name]}/></svg>}
+export const Link=({to,children,...props})=><a href={href(to)} {...props}>{children}</a>
+export function Alert({children}){return children?<div className="notice" role="status">{children}</div>:null}
+export function Empty({children}){return <p className="empty">{children}</p>}
+export function Level({value}){return <span className={'badge '+({'Dễ':'easy','Trung bình':'medium','Khó':'hard'}[value]||'')}>{value}</span>}
+export function Verdict({row}){const v=row.verdict||row.state;return <span className={'badge '+(v==='AC'?'easy':v==='Running'?'medium':row.state==='Finished'?'hard':'subtle')}>{v}</span>}
+export function Gate({session,profile}){if(!session)return <div className="panel callout"><Icon name="user" size={34}/><h2>Đăng nhập để tiếp tục</h2><p>Lịch sử nộp bài và tiến độ được lưu theo tài khoản.</p><Link className="button" to="account">Đăng nhập</Link></div>;if(!profile?.enabled)return <Alert>Tài khoản đang chờ quản trị viên duyệt quyền tham gia Beta.</Alert>;return null}
+export function PageTitle({title,subtitle,action}){return <div className="page-title"><div><h1>{title}</h1>{subtitle&&<p>{subtitle}</p>}</div>{action}</div>}
+export function Section({title,link,to,children}){return <section className="panel"><div className="panel-title"><h2>{title}</h2>{link&&<Link className="textlink" to={to}>{link}</Link>}</div>{children}</section>}
+export function Theme(){const [dark,setDark]=useState(()=>localStorage.getItem('mambo.theme')!=='light');useEffect(()=>{document.documentElement.dataset.theme=dark?'dark':'light';localStorage.setItem('mambo.theme',dark?'dark':'light')},[dark]);return <button className="icon-btn" onClick={()=>setDark(!dark)} aria-label={dark?'Giao diện sáng':'Giao diện tối'} title={dark?'Giao diện sáng':'Giao diện tối'}><Icon name={dark?'sun':'moon'}/></button>}

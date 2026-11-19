@@ -1,0 +1,70 @@
+# Supabase và Cloudflare Pages
+
+## Kết nối Supabase
+
+Project MamboOJ đang dùng `https://exybmhfdfgjasfxprxdw.supabase.co`. Các bảng và 24 đề đã được cài vào project này. Nếu phục hồi sang một project mới, mở SQL Editor của project mới và chạy các file `db/001_core.sql` đến `db/006_account_login.sql` theo thứ tự. Không áp lại các migration khởi tạo lên project đã cài. Tạo lại SQL seed bằng `python3 scripts/seed.py` nếu đã sửa catalog gốc.
+
+1. Mở **Authentication → Users → Add user → Create new user**, nhập thông tin của chính bạn và dùng tùy chọn xác nhận email ngay nếu dashboard cung cấp. Dùng mật khẩu riêng cho MamboOJ. Supabase tự sinh hồ sơ Mambo.
+2. Lấy UID của tài khoản vừa tạo. Dùng SQL Editor của project để cấp quyền cho **đúng UID của chủ dự án**.
+
+```sql
+update public.mambo_profiles
+set enabled=true, is_admin=true
+where id='THAY_BANG_UUID_CUA_CHU_DU_AN'::uuid
+returning id, handle, is_admin;
+```
+
+3. Kết quả phải đúng một dòng. Đăng nhập MamboOJ và kiểm tra mục **Quản trị**. Giữ việc duyệt thành viên trong Admin cho giai đoạn Beta.
+4. Trong **Authentication → URL Configuration**, đặt Site URL và allowlist callback đúng tên miền đang phục vụ. Email đăng ký và khôi phục sử dụng cấu hình ở phần Tài khoản bên dưới.
+5. Khi restore sang project mới, chỉ đưa publishable key vào frontend. Service-role key, mật khẩu DB và worker token không được dùng trong mã web.
+
+Project Free có thể bị tạm dừng khi ít hoạt động. Nếu giao diện báo dữ liệu không phản hồi, kiểm tra trạng thái project và Resume trong dashboard. Giao diện chỉ báo Pending sau khi DB xác nhận bài đã được lưu.
+
+## Cloudflare Pages
+
+**Direct Upload** dùng artifact được tạo từ nội dung của `dist/`, trong đó `index.html` nằm ở gốc ZIP.
+
+1. Mở **Workers & Pages → Create application → Pages → Direct Upload**. Chọn tài khoản và project MamboOJ của bạn.
+2. Đối với bản Beta giới hạn khách, cấu hình bảo vệ bằng Cloudflare Access cho đúng host trước khi chia sẻ URL. Chính sách Access cho preview không tự bảo vệ tên miền production. Kiểm tra cả hai bằng cửa sổ chưa đăng nhập nếu dùng hai môi trường.
+3. Upload gói frontend hoặc dùng Wrangler với phiên Cloudflare của bạn, ví dụ `npx wrangler pages deploy dist --project-name mambooj`.
+4. Cập nhật Site URL/allowlist trong Supabase rồi kiểm tra đăng nhập, mở đề và nộp bài. Kiểm tra tối thiểu trang `/#/problems/MBO001` và trạng thái worker.
+
+Với Git build, dùng một repo riêng tư, Node.js 22, lệnh `npm run build`, output `dist` và hai biến `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`. Nếu dùng repo source này, test ẩn có trong cây mã Git nhưng không được chứa trong `dist/`.
+
+## Bài tập và cuộc thi
+
+**Quản trị → Bài tập** cho phép tạo, sửa và lưu trữ đề. Nội dung hỗ trợ Markdown và LaTeX giữa cặp `$`. Đưa sample vào mục ví dụ. Tệp riêng tư chứa một mảng test hoặc object như sau.
+
+```json
+{
+  "cases": [
+    {"input":"2 3\n","expected":"5\n","group_no":1},
+    {"input":"100 200\n","expected":"300\n","group_no":2}
+  ],
+  "weights":{"1":40,"2":60}
+}
+```
+
+Tổng điểm trọng số là 100. Nhóm chỉ có điểm khi toàn bộ test của nhóm pass. Bản Beta so sánh token theo byte và bỏ qua khác biệt khoảng trắng, chưa có checker tùy chỉnh. Với mảng test gồm một nhóm, đặt `group_no: 1`. Chỉnh sửa bài có test sẵn có thể giữ test cũ bằng cách bỏ trống ô tệp. Sau khi cập nhật, bài nộp mới dùng phiên bản mới. **Chấm lại** tạo một lượt chấm cho submission đã kết thúc và lấy phiên bản đề hiện hành.
+
+Kỳ thi có thời gian bắt đầu/kết thúc và danh sách mã đề. Muốn giữ bí mật đề trước giờ thi, tạo đề riêng và bỏ chọn **Công bố trong kho bài**. ICPC xếp theo số bài AC rồi penalty gồm phút tới AC đầu tiên và 20 phút cho mỗi lần sai trước AC, bỏ qua CE. IOI lấy điểm cao nhất mỗi bài.
+
+## Sao lưu
+
+Dùng [hướng dẫn sao lưu bằng CLI của Supabase](https://supabase.com/docs/guides/platform/migrating-within-supabase/backup-restore) để lưu schema, dữ liệu Auth và dữ liệu các bảng Mambo, gồm schema `mambo_private`. Lưu file dump và gói đề ở nơi riêng. Diễn tập phục hồi trên project khác trước khi dựa vào bản sao. Khi restore, đăng ký worker key mới nếu bản cũ không còn được bảo quản.
+
+[Tài liệu Direct Upload](https://developers.cloudflare.com/pages/get-started/direct-upload/) · [Bảo vệ preview bằng Cloudflare Access](https://developers.cloudflare.com/pages/configuration/preview-deployments/) · [Supabase Project Pausing](https://supabase.com/docs/guides/platform/free-project-pausing) 
+
+## Tài khoản và email
+
+1. Trên project đang chạy migration 005, áp dụng `db/006_account_login.sql` một lần. Migration giữ nguyên UID, quyền và mật khẩu cũ. Tên hiển thị hợp lệ trước migration được dùng làm username. Tài khoản có tên trùng hoặc tên ngoài định dạng nhận username tự sinh. Tính năng **Quên tên đăng nhập** gửi danh sách vào email nhận thư.
+2. Deploy Edge Function từ thư mục gốc với Supabase CLI đã đăng nhập. Cấu hình `verify_jwt = false` cho endpoint này để người chưa đăng nhập có thể gọi API. Backend xác thực mật khẩu qua Supabase Auth, xác thực mã khi kích hoạt/đặt lại mật khẩu và giới hạn tần suất ở PostgreSQL.
+
+   ```bash
+   supabase functions deploy mambo-account --project-ref exybmhfdfgjasfxprxdw
+   ```
+
+3. Trong Supabase Dashboard, mở **Edge Functions → Secrets** và đặt `MAMBO_RESEND_API_KEY` cùng `MAMBO_MAIL_FROM` theo `supabase/.env.example`. Đối với Beta, địa chỉ thử nghiệm `onboarding@resend.dev` có thể gửi tới email của chính tài khoản Resend. Để gửi cho nhiều hộp thư, dùng địa chỉ gửi thuộc tên miền bạn đã xác minh trong Resend. Tắt click tracking trên tên miền gửi thư xác thực. Giữ API key ở Supabase. `MAMBO_SITE_URL` mặc định là `https://mambooj.pages.dev` và quyết định địa chỉ trong liên kết email. Khi phát triển, dùng `MAMBO_AUTH_ORIGINS` để cho phép origin của frontend thử nghiệm.
+4. Deploy bản frontend mới. Thử đăng ký hai username bằng cùng một email. Mở từng thư để đặt hai mật khẩu, rồi đăng nhập từng tài khoản. Kiểm tra **Quên tên đăng nhập** gửi cả hai tên. Dùng **Quên mật khẩu** với một username và kiểm tra mật khẩu của tài khoản còn lại vẫn đăng nhập được. Các tài khoản mới vẫn chờ quản trị viên duyệt trước khi được nộp bài.
+
+Quản trị viên có thể kiểm tra lỗi gửi thư trong nhật ký Edge Function và bảng điều khiển Resend. Các yêu cầu khôi phục trả thông báo chung để tránh lộ địa chỉ nào đã đăng ký.

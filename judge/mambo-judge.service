@@ -1,0 +1,22 @@
+[Unit]
+Description=MamboOJ sequential judge
+Wants=network-online.target
+After=network-online.target isolate.service
+Requires=isolate.service
+
+[Service]
+Type=simple
+User=mambo-judge
+Group=mambo-judge
+EnvironmentFile=/etc/mambo-judge.env
+Environment=JUDGE_STATE=/var/lib/mambo-judge
+WorkingDirectory=/opt/mambo-oj
+ExecStart=/usr/bin/python3 /opt/mambo-oj/judge/main.py run
+Restart=on-failure
+RestartSec=15
+UMask=0022
+KillMode=control-group
+TimeoutStopSec=45
+
+[Install]
+WantedBy=multi-user.target
