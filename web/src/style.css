@@ -53,6 +53,7 @@ hr{border:0;border-top:1px solid var(--line)}
 .panel+.panel{margin-top:12px}.right-panels>.panel{margin:0}
 .panel-title{min-height:55px;display:flex;align-items:center;justify-content:space-between;padding:13px 18px;gap:12px}
 .textlink{color:var(--primary);font-size:13px;font-weight:670;background:none;border:0;padding:0;text-align:left}
+.textlink.danger{color:var(--rose)}
 .textlink:hover{text-decoration:underline}
 .scroll{overflow-x:auto;max-width:100%}
 table{width:100%;border-collapse:collapse;text-align:left;font-size:14px}

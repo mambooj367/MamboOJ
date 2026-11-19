@@ -2,7 +2,7 @@
 
 ## Kết nối Supabase
 
-Project MamboOJ đang dùng `https://exybmhfdfgjasfxprxdw.supabase.co`. Các bảng và 24 đề đã được cài vào project này. Nếu phục hồi sang một project mới, mở SQL Editor của project mới và chạy các file `db/001_core.sql` đến `db/006_account_login.sql` theo thứ tự. Không áp lại các migration khởi tạo lên project đã cài. Tạo lại SQL seed bằng `python3 scripts/seed.py` nếu đã sửa catalog gốc.
+Project MamboOJ đang dùng `https://exybmhfdfgjasfxprxdw.supabase.co`. Các bảng và 24 đề đã được cài vào project này. Nếu phục hồi sang một project mới, mở SQL Editor của project mới và chạy các file `db/001_core.sql` đến `db/007_member_rejection.sql` theo thứ tự. Không áp lại các migration khởi tạo lên project đã cài. Tạo lại SQL seed bằng `python3 scripts/seed.py` nếu đã sửa catalog gốc.
 
 1. Mở **Authentication → Users → Add user → Create new user**, nhập thông tin của chính bạn và dùng tùy chọn xác nhận email ngay nếu dashboard cung cấp. Dùng mật khẩu riêng cho MamboOJ. Supabase tự sinh hồ sơ Mambo.
 2. Lấy UID của tài khoản vừa tạo. Dùng SQL Editor của project để cấp quyền cho **đúng UID của chủ dự án**.
@@ -19,6 +19,8 @@ returning id, handle, is_admin;
 5. Khi restore sang project mới, chỉ đưa publishable key vào frontend. Service-role key, mật khẩu DB và worker token không được dùng trong mã web.
 
 Project Free có thể bị tạm dừng khi ít hoạt động. Nếu giao diện báo dữ liệu không phản hồi, kiểm tra trạng thái project và Resume trong dashboard. Giao diện chỉ báo Pending sau khi DB xác nhận bài đã được lưu.
+
+Áp dụng `db/007_member_rejection.sql` một lần trên project đã chạy migration 006 trước khi triển khai giao diện có nút **Từ chối**. Quản trị viên có thể duyệt lại thành viên đã từ chối trong mục **Thành viên**.
 
 ## Cloudflare Pages
 

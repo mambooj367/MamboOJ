@@ -91,7 +91,17 @@ export function Admin({profile,session,health,reloadCatalog}){
  {edit&&<ContestForm key={edit.item?.id||'new'} item={edit.item} problemList={query.data?.problems||[]} lineup={query.data?.lineup?.filter(p=>p.contest_id===edit.item?.id)} save={save} cancel={()=>setEdit(null)}/>}
  <div className="list">{query.data?.contests?.map(c=><div key={c.id}><Link to={'contests/'+c.id}>{c.title}</Link><small>{c.mode} · {dateText(c.starts_at)}</small>{Date.now()<Date.parse(c.starts_at)&&<button className="textlink" onClick={()=>setEdit({item:c})}>Sửa</button>}</div>)}</div>
  {!query.data?.contests?.length&&<Empty>{query.loading?'Đang tải…':'Chưa có kỳ thi.'}</Empty>}</>}
- {tab==='profiles'&&<div className="scroll"><table><thead><tr><th>Thành viên</th><th>Quyền</th><th>Trạng thái</th><th>Thao tác</th></tr></thead><tbody>{items.map(p=><tr key={p.id}><td><Link to={'profile/'+p.id}>{p.handle}</Link></td><td>{p.is_admin?'Quản trị viên':'Thành viên'}</td><td>{p.enabled?'Đã duyệt':'Chưa duyệt'}</td><td>{!p.is_admin&&<button disabled={busy} className="textlink" onClick={()=>save(()=>rpc('set_member',{p_id:p.id,p_enabled:!p.enabled}),'Đã đổi quyền truy cập.')}>{p.enabled?'Tạm khóa':'Duyệt'}</button>}</td></tr>)}</tbody></table></div>}
+ {tab==='profiles'&&<div className="scroll"><table>
+ <thead><tr><th>Thành viên</th><th>Quyền</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
+ <tbody>{items.map(p=><tr key={p.id}>
+  <td><Link to={'profile/'+p.id}>{p.handle}</Link></td>
+  <td>{p.is_admin?'Quản trị viên':'Thành viên'}</td>
+  <td>{p.enabled?'Đã duyệt':p.rejected?'Đã từ chối':'Chưa duyệt'}</td>
+  <td>{!p.is_admin&&<div className="inline">
+   <button disabled={busy} className="textlink" onClick={()=>save(()=>rpc('set_member',{p_id:p.id,p_enabled:!p.enabled}),'Đã đổi quyền truy cập.')}>{p.enabled?'Tạm khóa':'Duyệt'}</button>
+   {!p.enabled&&!p.rejected&&<button disabled={busy} className="textlink danger" onClick={()=>save(()=>rpc('reject_member',{p_id:p.id}),'Đã từ chối yêu cầu tham gia.')}>Từ chối</button>}
+  </div>}</td>
+ </tr>)}</tbody></table></div>}
  {tab==='submissions'&&<><div className="scroll"><table><thead><tr><th>Mã bài</th><th>Kết quả</th><th>Đã nộp</th><th/></tr></thead><tbody>{items.map(s=><tr key={s.id}><td><Link to={'submissions/'+s.id}>{s.slug} · {s.id.slice(0,8)}</Link></td><td><Verdict row={s}/></td><td>{dateText(s.created_at)}</td><td>{s.state==='Finished'&&<button disabled={busy} className="textlink" onClick={()=>save(()=>rpc('rejudge',{p_id:s.id}),'Đã đưa bài vào hàng đợi.')}>Chấm lại</button>}</td></tr>)}</tbody></table></div>{!items.length&&<Empty>{query.loading?'Đang tải…':'Chưa có bài nộp.'}</Empty>}</>}
  </div></>
 }
