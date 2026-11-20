@@ -181,7 +181,7 @@ export function Submissions({session,profile,id,problems}){
   const query=useLoad(async()=>{
     if(!profile?.enabled)return []
     function submissions(rank){
-      const fields=id?'*':'id,slug,user_id,language,state,verdict,time_ms,score,created_at'
+      const fields=id?'*':'id,slug,user_id,contest_id,language,state,verdict,time_ms,score,created_at'
       const query=rows('submissions',fields+',submitter:mambo_profiles(handle,username'+(rank?',banner_rank':'')+')')
       if(id)return query.eq('id',id).limit(1)
       const list=query.order('created_at',{ascending:false}).limit(100)
@@ -219,7 +219,7 @@ export function Submissions({session,profile,id,problems}){
       <thead><tr><th scope="col">{tr("Mã bài nộp")}</th><th>{tr("Bài tập")}</th><th>{tr("Người nộp")}</th><th>{tr("Ngôn ngữ")}</th><th>{tr("Kết quả")}</th><th>{tr("Thời gian")}</th><th>{tr("Điểm")}</th><th>{tr("Đã nộp")}</th></tr></thead>
       <tbody>{(query.data||[]).map(s=><tr key={s.id}>
         <td><Link className="textlink mono" to={'submissions/'+s.id} title={s.id}>{s.id.slice(0,8)}</Link></td>
-        <td><Link className="problem-link" to={'submissions/'+s.id}>{titleFor(s.slug)}</Link></td>
+        <td><Link className="problem-link" to={'problems/'+s.slug+(s.contest_id?'?contest='+encodeURIComponent(s.contest_id):'')}>{titleFor(s.slug)}</Link></td>
         <td><Submitter row={s}/></td><td>{langs[s.language]}</td><td><Verdict row={s}/></td><td>{usage(s.time_ms,'ms')}</td><td>{s.score??'—'}</td><td>{dateText(s.created_at,language)}</td>
       </tr>)}</tbody>
     </table></div>
