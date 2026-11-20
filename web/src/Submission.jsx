@@ -54,8 +54,8 @@ export function Detail({problem,contest}){
       {[[problem.input_format,tr("Dữ liệu vào")],[problem.output_format,tr("Dữ liệu ra")],[problem.constraints,tr("Ràng buộc")]].map(([body,title])=>body&&<section key={title}><h2>{title}</h2><Text text={body}/></section>)}
       {problem.samples?.length>0&&<section><h2>{tr("Ví dụ")}</h2>{problem.samples.map((sample,i)=><div className="sample" key={i}>{[['Input',sample.input],['Output',sample.output]].map(([label,content])=><div className="sample-box" key={label}><div><strong>{label}</strong><button className="textlink" type="button" onClick={e=>copy(content,e,tr)}>{tr("Sao chép")}</button></div><pre>{content}</pre></div>)}</div>)}</section>}
     </article><aside className="panel facts"><h2>{tr("Thông tin bài")}</h2><dl><dt>{tr("Độ khó")}</dt><dd><Level value={problem.difficulty}/></dd><dt>{tr("Thời gian")}</dt><dd>{(problem.time_ms/1000).toLocaleString(language==='en'?'en-US':'vi-VN')}{tr(" giây")}</dd><dt>{tr("Bộ nhớ")}</dt><dd>{problem.memory_mb} MiB</dd><dt>{tr("Điểm")}</dt><dd>{problem.points||100}</dd>
-      {problem.source&&<><dt>{tr('Nguồn')}</dt><dd className="attribution">{problem.source}</dd></>}
-      {problem.author&&<><dt>{tr('Tác giả / Người đăng')}</dt><dd className="attribution">{problem.author}</dd></>}
+      <dt>{tr('Người đăng')}</dt><dd className="attribution">{problem.author}</dd>
+      <dt>{tr('Nguồn')}</dt><dd className="attribution">{problem.source}</dd>
       </dl><ProblemTags key={problem.slug} tags={problem.tags}/></aside></div>
   </>
 }

@@ -155,6 +155,8 @@ async function exercise() {
     await asOwner();
     assert.equal(await value('SELECT count(*)::int FROM public.mambo_profiles'), 5);
     assert.equal(await value('SELECT count(*)::int FROM public.mambo_problems WHERE published'), 24);
+    assert.equal(await value(`SELECT count(*)::int FROM public.mambo_problems
+      WHERE revision=1 AND info->>'author'='Mambo367' AND info->>'source'=''`), 24);
     assert.equal(await value('SELECT sum(jsonb_array_length(cases))::int FROM mambo_private.testsets'), 168);
     assert.equal(await value(`SELECT count(*)::int FROM pg_class c JOIN pg_namespace n ON c.relnamespace=n.oid
       WHERE c.relkind='r' AND c.relrowsecurity AND ((n.nspname='public' AND c.relname LIKE 'mambo_%') OR n.nspname='mambo_private')`), 11);
