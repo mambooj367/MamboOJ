@@ -7,7 +7,7 @@ import 'prismjs/components/prism-python'
 import markdownIt from 'markdown-it'
 import katex from 'katex'
 import 'katex/dist/katex.min.css'
-import {db,value,rows,rpc,useLoad,dateText,langs,go,profilePath} from './api'
+import {db,value,rows,rpc,useLoad,dateText,langs,go,profilePath,resubmitPath} from './api'
 import {Alert,Empty,Gate,Icon,Link,MemberName,PageTitle,Rating,Verdict} from './ui'
 import {csesGroup} from './problemMetadata'
 import {accountRequest} from './Account'
@@ -89,15 +89,34 @@ function CodeEditor({language,code,change}){
       requestAnimationFrame(()=>field.setSelectionRange(pos+4,pos+4))
     }}/></div>
 }
-export function Submit({problem,contest,session,profile,health}){
+export function Submit({from,problem,contest,session,profile,health}){
+  const {tr}=useLanguage()
+  const query=useLoad(async()=>{
+    if(!from||!profile?.enabled)return null
+    const row=await value(rows('submissions','slug,contest_id,language').eq('id',from).maybeSingle())
+    if(!row||row.slug!==problem.slug||row.contest_id!==(contest||null))throw new Error('Bài nộp không khả dụng.')
+    const data=await rpc('source',{p_id:from})
+    if(typeof data?.source!=='string')throw new Error('Bài nộp không khả dụng.')
+    return {language:row.language,source:data.source}
+  },[from,problem.slug,contest,session?.user.id,profile?.enabled])
+  if(from&&!profile?.enabled)return <><PageTitle title={tr('Nộp lại')}/><Gate session={session} profile={profile}/></>
+  if(from&&!query.data)return <>
+    <Link to={'submissions/'+encodeURIComponent(from)} className="textlink">‹ {tr('Chi tiết bài nộp')}</Link>
+    <PageTitle title={tr('Nộp lại')}/>
+    {query.error?<Alert>{tr(query.error)}</Alert>:<Empty>{tr('Đang tải…')}</Empty>}
+  </>
+  return <SubmitForm problem={problem} contest={contest} session={session} profile={profile} health={health} from={from} draft={query.data}/>
+}
+
+function SubmitForm({problem,contest,session,profile,health,from,draft}){
  const {tr}=useLanguage()
 
-  const [language,setLanguage]=useState('cpp17'),[code,setCode]=useState(CPP_TEMPLATE),[error,setError]=useState(''),[busy,setBusy]=useState(false)
+  const [language,setLanguage]=useState(draft?.language||'cpp17'),[code,setCode]=useState(draft?.source??CPP_TEMPLATE),[error,setError]=useState(''),[busy,setBusy]=useState(false)
   const request=useRef(null);const inFlight=useRef(false)
   const [captcha,setCaptcha]=useState(''),[captchaAttempt,setCaptchaAttempt]=useState(0)
-  const canSubmit=Boolean(db&&profile?.enabled&&problem&&(!captchaProtection||captcha))
+  const canSubmit=Boolean(db&&profile?.enabled&&problem&&(language!=='cpp23'||health?.languages?.cpp23)&&(!captchaProtection||captcha))
   function updateLanguage(next){
-    if(code===CPP_TEMPLATE||code===PY_TEMPLATE)setCode(next==='py3'?PY_TEMPLATE:CPP_TEMPLATE)
+    if(!draft&&(code===CPP_TEMPLATE||code===PY_TEMPLATE))setCode(next==='py3'?PY_TEMPLATE:CPP_TEMPLATE)
     setLanguage(next)
   }
   async function submit(e){
@@ -125,8 +144,8 @@ export function Submit({problem,contest,session,profile,health}){
     }
   }
   const detail='problems/'+problem.slug+(contest?'?contest='+encodeURIComponent(contest):'')
-  return <><Link to={detail} className="textlink">‹ {tr('Đề bài')}</Link>
-    <PageTitle title={tr("Nộp bài")} subtitle={problem.slug+' · '+problem.title}/>
+  return <><Link to={from?'submissions/'+encodeURIComponent(from):detail} className="textlink">‹ {tr(from?'Chi tiết bài nộp':'Đề bài')}</Link>
+    <PageTitle title={tr(from?'Nộp lại':'Nộp bài')} subtitle={problem.slug+' · '+problem.title}/>
     <form className="panel submit-panel" onSubmit={submit}>
       <div className="form-row">
         <label>{tr("Ngôn ngữ")}<select value={language} onChange={e=>updateLanguage(e.target.value)}>{Object.entries(langs).map(([k,v])=><option key={k} value={k} disabled={k==='cpp23'&&!health?.languages?.cpp23}>{v}{k==='cpp23'&&!health?.languages?.cpp23?tr(" · Chưa hỗ trợ"):''}</option>)}</select></label>
@@ -137,7 +156,7 @@ export function Submit({problem,contest,session,profile,health}){
         ?<SignupCaptcha onToken={setCaptcha} attempt={captchaAttempt} action="submit"/>
         :<Alert>{tr('CAPTCHA chưa được cấu hình.')}</Alert>)}
       <Alert>{error}</Alert>
-      <div className="form-actions"><span>{db&&!health?.online?tr("Bài nộp sẽ chờ trong hàng đợi khi worker ngoại tuyến."):''}</span><button className="button" disabled={!canSubmit||busy}><Icon name="send" size={18}/>{busy?tr("Đang gửi"):tr("Gửi bài")}</button></div>
+      <div className="form-actions"><span>{db&&!health?.online?tr("Bài nộp sẽ chờ trong hàng đợi khi worker ngoại tuyến."):''}</span><button className="button" disabled={!canSubmit||busy}><Icon name="send" size={18}/>{tr(busy?'Đang gửi':from?'Nộp lại':'Gửi bài')}</button></div>
     </form>
     {db?<Gate session={session} profile={profile}/>:<Alert>{tr("Website chưa kết nối Supabase. Bạn vẫn có thể đọc đề và viết mã trong trình soạn thảo.")}</Alert>}
   </>
@@ -207,7 +226,7 @@ export function Submissions({session,profile,id,problems}){
       <TestcaseProgress progress={row.test_progress} finished={row.state==='Finished'}/>
       <div className="inline">
         {(profile.is_admin||row.user_id===session.user.id)&&<button className="button secondary" disabled={busy} onClick={()=>action(async()=>{if(!showSource)setSource(await rpc('source',{p_id:id}));setShowSource(!showSource)})}>{showSource?tr("Ẩn mã nguồn"):tr("Xem mã nguồn")}</button>}
-        {profile.is_admin&&row.state==='Finished'&&<button className="button secondary" disabled={busy} onClick={()=>action(async()=>{await rpc('rejudge',{p_id:id});setShowSource(false);query.refresh()})}>{tr("Chấm lại")}</button>}
+        {(profile.is_admin||row.user_id===session.user.id)&&row.state==='Finished'&&<Link className="button secondary" to={resubmitPath(row)}>{tr('Nộp lại')}</Link>}
       </div>
       {showSource&&source&&<><pre className="source">{source.source}</pre>{source.diagnostic&&<pre className="source diagnostic">{source.diagnostic}</pre>}</>}
     </section>}

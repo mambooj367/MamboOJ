@@ -82,7 +82,7 @@ function App(){
      case 'submit': {
        if(shouldLoadDetail&&selected.loading)return <Empty>{tr('Đang tải đề bài…')}</Empty>
        if(!problem)return <><Alert>{selected.error}</Alert><Empty>{tr(id?'Không tìm thấy bài hoặc bài chưa mở.':'Mở đề bài để nộp code.')}</Empty><Link className="button secondary" to="problems">{tr('Kho bài tập')}</Link></>
-       return <Submit key={routeKey+':'+userId} {...shared} problem={problem} contest={contestId} health={health.data}/>
+       return <Submit key={routeKey+':'+userId} {...shared} problem={problem} contest={contestId} from={route.params.get('from')} health={health.data}/>
      }
      case 'submissions':return <Submissions key={routeKey+':'+userId} {...shared} id={id} problems={problems}/>
      case 'contests':return <Contest key={routeKey+':'+userId} {...shared} id={id}/>

@@ -1,6 +1,6 @@
 import {useLanguage} from './language'
 import React,{useState} from 'react'
-import {db,rows,rpc,value,useLoad,dateText,profilePath} from './api'
+import {db,rows,rpc,value,useLoad,dateText,profilePath,resubmitPath} from './api'
 import {Alert,Empty,Gate,Link,MemberName,PageTitle,Section,Verdict} from './ui'
 import {csesCategories,csesGroup,problemTextFields,validRating} from './problemMetadata'
 import {CsesImport} from './CsesImport'
@@ -160,6 +160,6 @@ export function Admin({profile,session,health,reloadCatalog}){
    {!p.enabled&&!p.rejected&&<button disabled={busy} className="textlink danger" onClick={()=>save(()=>rpc('reject_member',{p_id:p.id}),tr("Đã từ chối yêu cầu tham gia."))}>{tr("Từ chối")}</button>}
   </div>}</td>
  </tr>)}</tbody></table></div>}
- {tab==='submissions'&&<><div className="scroll"><table><thead><tr><th>{tr("Mã bài")}</th><th>{tr("Kết quả")}</th><th>{tr("Đã nộp")}</th><th/></tr></thead><tbody>{items.map(s=><tr key={s.id}><td><Link to={'submissions/'+s.id}>{s.slug} · {s.id.slice(0,8)}</Link></td><td><Verdict row={s}/></td><td>{dateText(s.created_at,language)}</td><td>{s.state==='Finished'&&<button disabled={busy} className="textlink" onClick={()=>save(()=>rpc('rejudge',{p_id:s.id}),tr("Đã đưa bài vào hàng đợi."))}>{tr("Chấm lại")}</button>}</td></tr>)}</tbody></table></div>{!items.length&&<Empty>{query.loading?tr("Đang tải…"):tr("Chưa có bài nộp.")}</Empty>}</>}
+ {tab==='submissions'&&<><div className="scroll"><table><thead><tr><th>{tr("Mã bài")}</th><th>{tr("Kết quả")}</th><th>{tr("Đã nộp")}</th><th/></tr></thead><tbody>{items.map(s=><tr key={s.id}><td><Link to={'submissions/'+s.id}>{s.slug} · {s.id.slice(0,8)}</Link></td><td><Verdict row={s}/></td><td>{dateText(s.created_at,language)}</td><td>{s.state==='Finished'&&<Link className="textlink" to={resubmitPath(s)}>{tr('Nộp lại')}</Link>}</td></tr>)}</tbody></table></div>{!items.length&&<Empty>{query.loading?tr("Đang tải…"):tr("Chưa có bài nộp.")}</Empty>}</>}
  </div></>
 }
