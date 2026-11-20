@@ -4,7 +4,7 @@ import {href} from './api'
 import {Icon,Link,Empty,Section,PageTitle,Level} from './ui'
 export function ProblemRows({items,solved=[]}){
  const {tr}=useLanguage()
- return <div className="scroll"><table><thead><tr><th>{tr("Mã bài")}</th><th>{tr("Bài tập")}</th><th>{tr("Độ khó")}</th><th className="align-r">{tr("Điểm")}</th></tr></thead><tbody>{items.map(p=><tr key={p.slug}><td className="mono id">{p.slug}</td><td><Link className="problem-link" to={'problems/'+p.slug}>{p.title} {solved.includes(p.slug)&&<span className="passed" aria-label={tr("Đã giải")}>✓</span>}</Link><small>{p.tags.join(' · ')}</small></td><td><Level value={p.difficulty}/></td><td className="mono align-r">{p.points||100}</td></tr>)}</tbody></table>{!items.length&&<Empty>{tr("Không tìm thấy bài phù hợp.")}</Empty>}</div>}
+ return <div className="scroll"><table><thead><tr><th>{tr("Mã bài")}</th><th>{tr("Bài tập")}</th><th>{tr("Độ khó")}</th><th className="align-r">{tr("Điểm")}</th></tr></thead><tbody>{items.map(p=><tr key={p.slug}><td className="mono id">{p.slug}</td><td><Link className="problem-link" to={'problems/'+p.slug}>{p.title} {solved.includes(p.slug)&&<span className="passed" aria-label={tr("Đã giải")}>✓</span>}</Link></td><td><Level value={p.difficulty}/></td><td className="mono align-r">{p.points||100}</td></tr>)}</tbody></table>{!items.length&&<Empty>{tr("Không tìm thấy bài phù hợp.")}</Empty>}</div>}
 export function Problemset({problems,stats,params}){
  const {tr}=useLanguage()
 
