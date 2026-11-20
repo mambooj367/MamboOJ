@@ -1,7 +1,7 @@
 import {useLanguage} from './language'
 import React,{useState} from 'react'
 import {db,rows,rpc,value,useLoad,dateText,profilePath} from './api'
-import {Alert,Empty,Gate,Link,PageTitle,Section,Verdict} from './ui'
+import {Alert,Empty,Gate,Link,MemberName,PageTitle,Section,Verdict} from './ui'
 import {csesCategories,csesGroup,problemTextFields,validRating} from './problemMetadata'
 import {CsesImport} from './CsesImport'
 
@@ -144,7 +144,7 @@ export function Admin({profile,session,health,reloadCatalog}){
  {tab==='profiles'&&<div className="scroll"><table>
  <thead><tr><th>{tr("Thành viên")}</th><th>{tr("Quyền")}</th><th>{tr("Rank banner")}</th><th>{tr("Trạng thái")}</th><th>{tr("Thao tác")}</th></tr></thead>
  <tbody>{items.map(p=><tr key={p.id}>
-  <td><Link to={profilePath(p)}>{p.handle}</Link></td>
+  <td><Link to={profilePath(p)}><MemberName member={p}/></Link></td>
   <td>{p.is_admin?tr("Quản trị viên"):tr("Thành viên")}</td>
   <td>{Object.hasOwn(p,'banner_rank')&&<select className="banner-rank-select" aria-label={tr('Rank banner')+' · '+p.handle}
     value={p.banner_rank||''} disabled={busy}

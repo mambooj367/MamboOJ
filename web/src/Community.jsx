@@ -1,13 +1,15 @@
 import {useLanguage} from './language'
 import React from 'react'
-import {rows,rpc,value,useLoad,dateText,profilePath,db} from './api'
-import {Alert,Empty,Gate,Icon,Link,PageTitle,Section} from './ui'
+import {rows,rpc,value,useLoad,dateText,profilePath,profileRanks,db} from './api'
+import {Alert,Empty,Gate,Icon,Link,MemberName,PageTitle,Section} from './ui'
 import {localizeProblem} from './problemMetadata'
 
 async function rankings(contestId){
   const args={p_contest:contestId||null}
   const response=await db.rpc('mambo_standings_with_usernames',args)
-  return response.error?.code==='PGRST202'?rpc('standings',args):value(response)
+  const entries=await (response.error?.code==='PGRST202'?rpc('standings',args):value(response))
+  const ranks=await profileRanks(entries.map(row=>row.user_id))
+  return entries.map(row=>({...row,banner_rank:ranks.get(row.user_id)}))
 }
 
 const active=c=>Date.parse(c.starts_at)<=Date.now()&&Date.now()<Date.parse(c.ends_at)
@@ -50,6 +52,6 @@ export function Standings({contestId,session,profile}){
   const {entries,contest}=query.data||{}
   return <>{contestId&&<Link to={'contests/'+contestId} className="textlink">{tr("‹ Về kỳ thi")}</Link>}<PageTitle title={tr("Bảng xếp hạng")} subtitle={contest?.title||(!contestId?tr("Luyện tập"):null)}/>
     <Alert>{query.error}</Alert><section className="panel"><div className="scroll"><table><thead><tr><th>{tr("Hạng")}</th><th>{tr("Thành viên")}</th><th>{tr("Bài đã giải")}</th><th>{tr("Điểm")}</th>{contest?.mode==='ICPC'&&<th>Penalty</th>}</tr></thead><tbody>
-    {entries?.map(r=><tr key={r.user_id}><td className="mono">#{r.place}</td><td><Link className="problem-link" to={profilePath({username:r.username,id:r.user_id})}>{r.handle}</Link></td><td>{r.solved}</td><td>{Number(r.points).toLocaleString(language==='en'?'en-US':'vi-VN')}</td>{contest?.mode==='ICPC'&&<td>{r.penalty}{tr(" phút")}</td>}</tr>)}
+    {entries?.map(r=><tr key={r.user_id}><td className="mono">#{r.place}</td><td><Link className="problem-link" to={profilePath({username:r.username,id:r.user_id})}><MemberName member={r}/></Link></td><td>{r.solved}</td><td>{Number(r.points).toLocaleString(language==='en'?'en-US':'vi-VN')}</td>{contest?.mode==='ICPC'&&<td>{r.penalty}{tr(" phút")}</td>}</tr>)}
     </tbody></table></div>{!entries?.length&&<Empty>{query.loading?tr("Đang tải…"):tr("Chưa có kết quả để xếp hạng.")}</Empty>}</section></>
 }

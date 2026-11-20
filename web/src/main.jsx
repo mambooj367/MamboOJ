@@ -2,7 +2,7 @@ import {LanguageProvider,useLanguage} from './language'
 import React,{lazy,Suspense,useEffect,useMemo,useState} from 'react'
 import {createRoot} from 'react-dom/client'
 import {db,profilePath,readRoute,rows,rpc,useLoad,value} from './api'
-import {Alert,Empty,Icon,Link,Theme} from './ui'
+import {Alert,Empty,Icon,Link,MemberName,Theme} from './ui'
 import {Home,Problemset} from './Problems'
 import {Contest,Standings} from './Community'
 import {Account} from './Account'
@@ -108,7 +108,7 @@ function App(){
    <div className="content">
     <header className="topbar"><button className="icon-btn mobile-menu" aria-label={tr("Mở điều hướng")} aria-controls="navigation" aria-expanded={expanded} onClick={()=>setExpanded(!expanded)}><Icon name="menu"/></button>
       <span className="breadcrumb">MamboOJ <b>/</b> <strong>{title}</strong></span>
-      <div className="top-actions"><select className="language-select" aria-label={tr('Ngôn ngữ')} value={language} onChange={e=>setLanguage(e.target.value)}><option value="vi">Tiếng Việt</option><option value="en">English</option></select><Theme/><Link className="button secondary account-button" to={accountTarget}><Icon name="user" size={17}/>{profile?.handle||(session?tr("Tài khoản"):tr("Đăng nhập"))}</Link></div>
+      <div className="top-actions"><select className="language-select" aria-label={tr('Ngôn ngữ')} value={language} onChange={e=>setLanguage(e.target.value)}><option value="vi">Tiếng Việt</option><option value="en">English</option></select><Theme/><Link className="button secondary account-button" to={accountTarget}><Icon name="user" size={17}/><MemberName member={profile} fallback={session?tr("Tài khoản"):tr("Đăng nhập")}/></Link></div>
     </header>
     <main id="main-content" className="main" tabIndex={-1}>
      <Alert>{authError||member.error||(list.error?tr("Không tải được kho bài. Hãy thử lại sau."):'')}</Alert>

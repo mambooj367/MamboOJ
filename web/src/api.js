@@ -20,6 +20,16 @@ export function rpc(name,args={}) {
   return value(db.rpc('mambo_'+name,args))
 }
 export function rows(table,columns='*') { return db.from('mambo_'+table).select(columns) }
+export async function profileRanks(ids){
+  const unique=[...new Set(ids)]
+  const batches=[]
+  for(let start=0;start<unique.length;start+=100){
+    batches.push(rows('profiles','id,banner_rank').in('id',unique.slice(start,start+100)))
+  }
+  const results=await Promise.all(batches)
+  const profiles=await Promise.all(results.map(result=>result.error?.code==='42703'?[]:value(result)))
+  return new Map(profiles.flat().map(row=>[row.id,row.banner_rank]))
+}
 export function useLoad(fn,deps,interval=0) {
   const [state,setState]=useState({data:null,loading:true,error:''})
   const [revision,reload]=useState(0)

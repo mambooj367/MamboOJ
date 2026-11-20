@@ -8,7 +8,7 @@ import markdownIt from 'markdown-it'
 import katex from 'katex'
 import 'katex/dist/katex.min.css'
 import {db,value,rows,rpc,useLoad,dateText,langs,go,profilePath} from './api'
-import {Alert,Empty,Gate,Icon,Link,PageTitle,Rating,Verdict} from './ui'
+import {Alert,Empty,Gate,Icon,Link,MemberName,PageTitle,Rating,Verdict} from './ui'
 import {csesGroup} from './problemMetadata'
 import {accountRequest} from './Account'
 import {captchaProtection,SignupCaptcha,signupSiteKey} from './SignupCaptcha'
@@ -165,15 +165,30 @@ function TestcaseProgress({progress,finished}){
     </table></div>
   </section>
 }
+function Submitter({row}){
+  const member=row.submitter
+  if(!member)return '—'
+  return <>
+    <Link className="problem-link" to={profilePath({username:member.username,id:row.user_id})}><MemberName member={member}/></Link>
+    {member.username&&member.username!==member.handle&&<small>@{member.username}</small>}
+  </>
+}
+
 export function Submissions({session,profile,id,problems}){
  const {tr,language}=useLanguage()
 
   const [all,setAll]=useState(false),[error,setError]=useState(''),[busy,setBusy]=useState(false),[showSource,setShowSource]=useState(false),[source,setSource]=useState(null)
   const query=useLoad(async()=>{
     if(!profile?.enabled)return []
-    if(id){const row=await value(rows('submissions').eq('id',id).maybeSingle());return row?[row]:[]}
-    const list=rows('submissions','id,slug,user_id,language,state,verdict,time_ms,score,created_at,submitter:mambo_profiles(handle,username)').order('created_at',{ascending:false}).limit(100)
-    return value(all?list:list.eq('user_id',session.user.id))
+    function submissions(rank){
+      const fields=id?'*':'id,slug,user_id,language,state,verdict,time_ms,score,created_at'
+      const query=rows('submissions',fields+',submitter:mambo_profiles(handle,username'+(rank?',banner_rank':'')+')')
+      if(id)return query.eq('id',id).limit(1)
+      const list=query.order('created_at',{ascending:false}).limit(100)
+      return all?list:list.eq('user_id',session.user.id)
+    }
+    const result=await submissions(true)
+    return value(result.error?.code==='42703'?submissions(false):result)
   },[session?.user.id,profile?.enabled,id,all],id?1800:6000)
   if(!profile?.enabled)return <><PageTitle title={tr("Bài nộp")}/><Gate session={session} profile={profile}/></>
   const row=query.data?.[0]
@@ -187,7 +202,7 @@ export function Submissions({session,profile,id,problems}){
     <Alert>{query.error||error}</Alert>
     {!row?<Empty>{query.loading?tr("Đang tải…"):tr("Bài nộp không khả dụng.")}</Empty>:<section className="panel article">
       <div className="inline"><Verdict row={row}/><span>{tr(explanations[row.verdict||row.state])}</span></div>
-      <dl className="submission-facts"><dt>{tr("Ngôn ngữ")}</dt><dd>{langs[row.language]}</dd><dt>{tr("Trình biên dịch")}</dt><dd>{row.compiler||'—'}</dd><dt>{tr("Thời gian chạy")}</dt><dd>{usage(row.time_ms,'ms')}</dd><dt>{tr("Bộ nhớ đỉnh")}</dt><dd>{row.memory_kb==null?'—':(row.memory_kb/1024).toFixed(1)+' MiB'}</dd><dt>{tr("Điểm")}</dt><dd>{row.score??'—'}</dd><dt>{tr("Thời điểm nộp")}</dt><dd>{dateText(row.created_at,language)}</dd></dl>
+      <dl className="submission-facts"><dt>{tr("Người nộp")}</dt><dd><Submitter row={row}/></dd><dt>{tr("Ngôn ngữ")}</dt><dd>{langs[row.language]}</dd><dt>{tr("Trình biên dịch")}</dt><dd>{row.compiler||'—'}</dd><dt>{tr("Thời gian chạy")}</dt><dd>{usage(row.time_ms,'ms')}</dd><dt>{tr("Bộ nhớ đỉnh")}</dt><dd>{row.memory_kb==null?'—':(row.memory_kb/1024).toFixed(1)+' MiB'}</dd><dt>{tr("Điểm")}</dt><dd>{row.score??'—'}</dd><dt>{tr("Thời điểm nộp")}</dt><dd>{dateText(row.created_at,language)}</dd></dl>
       {!!row.groups?.length&&<div className="scroll"><table><thead><tr><th>{tr("Nhóm test")}</th><th>{tr("Đạt")}</th><th>{tr("Kết quả")}</th><th>{tr("Điểm")}</th></tr></thead><tbody>{row.groups.map(g=><tr key={g.group}><td>{g.group}</td><td>{g.passed}/{g.total}</td><td>{g.verdict}</td><td>{g.score}</td></tr>)}</tbody></table></div>}
       <TestcaseProgress progress={row.test_progress} finished={row.state==='Finished'}/>
       <div className="inline">
@@ -200,10 +215,7 @@ export function Submissions({session,profile,id,problems}){
   return <><PageTitle title={tr("Bài nộp")}/>
     <Alert>{query.error}</Alert><section className="panel">
     <div className="tabs"><button className={!all?'active':''} onClick={()=>setAll(false)}>{tr("Của tôi")}</button><button className={all?'active':''} onClick={()=>setAll(true)}>{tr("Tất cả")}</button></div>
-    <div className="scroll"><table><thead><tr><th>{tr("Bài tập")}</th><th>{tr("Người nộp")}</th><th>{tr("Ngôn ngữ")}</th><th>{tr("Kết quả")}</th><th>{tr("Thời gian")}</th><th>{tr("Điểm")}</th><th>{tr("Đã nộp")}</th></tr></thead><tbody>{(query.data||[]).map(s=><tr key={s.id}><td><Link className="problem-link" to={'submissions/'+s.id}>{titleFor(s.slug)}</Link><small className="mono">{s.id.slice(0,8)}</small></td><td>{s.submitter?<>
-      <Link className="problem-link" to={profilePath({username:s.submitter.username,id:s.user_id})}>{s.submitter.handle}</Link>
-      {s.submitter.username&&s.submitter.username!==s.submitter.handle&&<small>@{s.submitter.username}</small>}
-    </>:'—'}</td><td>{langs[s.language]}</td><td><Verdict row={s}/></td><td>{usage(s.time_ms,'ms')}</td><td>{s.score??'—'}</td><td>{dateText(s.created_at,language)}</td></tr>)}</tbody></table></div>
+    <div className="scroll"><table><thead><tr><th>{tr("Bài tập")}</th><th>{tr("Người nộp")}</th><th>{tr("Ngôn ngữ")}</th><th>{tr("Kết quả")}</th><th>{tr("Thời gian")}</th><th>{tr("Điểm")}</th><th>{tr("Đã nộp")}</th></tr></thead><tbody>{(query.data||[]).map(s=><tr key={s.id}><td><Link className="problem-link" to={'submissions/'+s.id}>{titleFor(s.slug)}</Link><small className="mono">{s.id.slice(0,8)}</small></td><td><Submitter row={s}/></td><td>{langs[s.language]}</td><td><Verdict row={s}/></td><td>{usage(s.time_ms,'ms')}</td><td>{s.score??'—'}</td><td>{dateText(s.created_at,language)}</td></tr>)}</tbody></table></div>
     {!query.data?.length&&<Empty>{query.loading?tr("Đang tải…"):tr("Chưa có bài nộp nào.")}</Empty>}
     </section></>
 }

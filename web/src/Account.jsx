@@ -1,7 +1,7 @@
 import {useLanguage} from './language'
 import React,{useState} from 'react'
 import {db,go,rpc,useLoad,value} from './api'
-import {Alert,Link,PageTitle} from './ui'
+import {Alert,Link,MemberName,PageTitle} from './ui'
 import {SignupCaptcha,signupSiteKey} from './SignupCaptcha'
 
 const titles={
@@ -99,7 +99,7 @@ export function Account({session,profile,mode,params}){
   const showUsername=login||signup||current==='forgot-password'
   return <><PageTitle title={tr("Tài khoản")}/><section className="panel narrow article">
     {!db?<Alert>{tr("Website chưa kết nối Supabase. Tài khoản và bài nộp khả dụng sau khi thiết lập kết nối.")}</Alert>:session&&!finish?
-      <><h2>{profile?.handle||tr("Tài khoản MamboOJ")}</h2>
+      <><h2><MemberName member={profile} fallback={tr("Tài khoản MamboOJ")}/></h2>
         {username.data&&<p>{tr("Tên đăng nhập ")}<strong>{username.data}</strong></p>}
         <div className="inline"><Link className="button" to={safeNext}>{tr("Tiếp tục")}</Link><button className="button secondary" onClick={logout}>{tr("Đăng xuất")}</button></div></>:
       <>
