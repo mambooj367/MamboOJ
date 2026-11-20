@@ -116,7 +116,9 @@ export function Admin({profile,session,health,reloadCatalog}){
    const [contests,problems,lineup]=await Promise.all([value(rows('contests').order('starts_at',{ascending:false})),value(rows('problems','slug,archived').order('slug')),value(rows('contest_problems').order('position'))])
    return {contests,problems,lineup}
   }
-  return {items:await value(rows(tab).order(tab==='problems'?'slug':'created_at',{ascending:tab==='problems'}).limit(150))}
+  const query=tab==='profiles'?rows('profiles').eq('is_admin',false)
+    :tab==='submissions'?rows('submissions','*,submitter:mambo_profiles!inner(is_admin)').eq('submitter.is_admin',false):rows(tab)
+  return {items:await value(query.order(tab==='problems'?'slug':'created_at',{ascending:tab==='problems'}).limit(150))}
  },[profile?.enabled,profile?.is_admin,tab])
  if(!profile?.enabled||!profile?.is_admin)return <><PageTitle title={tr("Quản trị")}/>{profile?.enabled?<Alert>{tr("Trang này cần quyền quản trị viên.")}</Alert>:<Gate profile={profile} session={session}/>}</>
  const items=query.data?.items||[]

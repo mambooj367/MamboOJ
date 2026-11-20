@@ -201,13 +201,15 @@ export function Submissions({session,profile,id,problems}){
     if(!profile?.enabled)return []
     function submissions(rank){
       const fields=id?'*':'id,slug,user_id,contest_id,language,state,verdict,time_ms,score,created_at'
-      const query=rows('submissions',fields+',submitter:mambo_profiles(handle,username'+(rank?',banner_rank':'')+')')
+      const join=all&&!id?'!inner':''
+      const query=rows('submissions',fields+',submitter:mambo_profiles'+join+'(handle,username,is_admin'+(rank?',banner_rank':'')+')')
       if(id)return query.eq('id',id).limit(1)
       const list=query.order('created_at',{ascending:false}).limit(100)
-      return all?list:list.eq('user_id',session.user.id)
+      return all?list.eq('submitter.is_admin',false):list.eq('user_id',session.user.id)
     }
     const result=await submissions(true)
-    return value(result.error?.code==='42703'?submissions(false):result)
+    const entries=await value(result.error?.code==='42703'?submissions(false):result)
+    return id?entries.filter(row=>!row.submitter?.is_admin||row.user_id===session.user.id):entries
   },[session?.user.id,profile?.enabled,id,all],id?1800:6000)
   if(!profile?.enabled)return <><PageTitle title={tr("Bài nộp")}/><Gate session={session} profile={profile}/></>
   const row=query.data?.[0]

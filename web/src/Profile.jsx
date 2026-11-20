@@ -1,5 +1,5 @@
 import React,{useEffect,useRef,useState} from 'react'
-import {db,dateText,go,href,langs,profilePath,profileRanks,rows,rpc,useLoad,value} from './api'
+import {db,dateText,go,href,langs,profilePath,profileDisplayInfo,rows,rpc,useLoad,value} from './api'
 import {useLanguage} from './language'
 import {Alert,Empty,Gate,Icon,Link,MemberName,PageTitle,Rating,Section,Verdict} from './ui'
 import {validRating} from './problemMetadata'
@@ -26,10 +26,10 @@ async function profileData(name,isOwn,viewer){
   }
   const member=await value(lookup)
   if(!member)return null
-  const [avatar,activity,ranks]=await Promise.all([
-    rpc('profile_avatar',{p_user:member.id}),rpc('profile_activity',{p_user:member.id}),profileRanks([member.id]),
+  const [avatar,activity,profiles]=await Promise.all([
+    rpc('profile_avatar',{p_user:member.id}),rpc('profile_activity',{p_user:member.id}),profileDisplayInfo([member.id]),
   ])
-  return {member:{...member,banner_rank:ranks.get(member.id)},avatar,activity,verdicts:activity.verdicts}
+  return {member:{...member,banner_rank:profiles.get(member.id)?.banner_rank},avatar,activity,verdicts:activity.verdicts}
 }
 
 function Avatar({image,name}){
@@ -218,8 +218,9 @@ export function Profile({identifier,params,session,profile,problems,refresh}){
   const query=useLoad(()=>profile?.enabled&&name?profileData(name,selfRequest,profile):null,[name,profile?.enabled,userId])
   const {member,avatar,activity,verdicts}=query.data||{}
   const own=member?.id===userId
+  const visibleTabs=member?.is_admin&&!own?tabs.filter(([id])=>id!=='submissions'):tabs
   const tabName=params.get('tab')
-  const tab=tabs.some(([id])=>id===tabName)||tabName==='edit'&&own?tabName:'overview'
+  const tab=visibleTabs.some(([id])=>id===tabName)||tabName==='edit'&&own?tabName:'overview'
   useEffect(()=>{
     if(!member?.username)return
     const suffix=params.toString()
@@ -231,7 +232,7 @@ export function Profile({identifier,params,session,profile,problems,refresh}){
   if(!member)return <><PageTitle title={tr('Hồ sơ')}/><Alert>{query.error}</Alert><Empty>{tr(query.loading?'Đang tải…':'Hồ sơ không khả dụng.')}</Empty></>
 
   const base=profilePath(member)
-  const links=own?[...tabs,['edit','Chỉnh sửa hồ sơ']]:tabs
+  const links=own?[...visibleTabs,['edit','Chỉnh sửa hồ sơ']]:visibleTabs
   const solved=Object.values(activity.problems).filter(problem=>problem.solved).length
   const cards=[
     ['check',solved,'Bài đã giải'],

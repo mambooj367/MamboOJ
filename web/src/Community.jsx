@@ -1,6 +1,6 @@
 import {useLanguage} from './language'
 import React from 'react'
-import {rows,rpc,value,useLoad,dateText,profilePath,profileRanks,db} from './api'
+import {rows,rpc,value,useLoad,dateText,profilePath,profileDisplayInfo,db} from './api'
 import {Alert,Empty,Gate,Icon,Link,MemberName,PageTitle,Section} from './ui'
 import {localizeProblem} from './problemMetadata'
 
@@ -8,8 +8,13 @@ async function rankings(contestId){
   const args={p_contest:contestId||null}
   const response=await db.rpc('mambo_standings_with_usernames',args)
   const entries=await (response.error?.code==='PGRST202'?rpc('standings',args):value(response))
-  const ranks=await profileRanks(entries.map(row=>row.user_id))
-  return entries.map(row=>({...row,banner_rank:ranks.get(row.user_id)}))
+  const profiles=await profileDisplayInfo(entries.map(row=>row.user_id))
+  const excluded=entries.filter(row=>profiles.get(row.user_id)?.is_admin)
+  return entries.filter(row=>!profiles.get(row.user_id)?.is_admin).map(row=>({
+    ...row,
+    place:Number(row.place)-excluded.filter(admin=>Number(admin.place)<Number(row.place)).length,
+    banner_rank:profiles.get(row.user_id)?.banner_rank,
+  }))
 }
 
 const active=c=>Date.parse(c.starts_at)<=Date.now()&&Date.now()<Date.parse(c.ends_at)
