@@ -18,7 +18,9 @@ async function loadHistory(userId){
 
 const plot={left:60,right:846,top:14,bottom:237,width:880,height:272}
 const fullRange={start:0,end:1}
+const fullView={horizontal:fullRange,vertical:fullRange}
 const plotWidth=plot.right-plot.left
+const plotHeight=plot.bottom-plot.top
 const chartBands=ratingBands.filter(([,color],index)=>color!==ratingBands[index-1]?.[1])
 
 function boundedRange(start,span){
@@ -34,11 +36,25 @@ function zoomRange(range,anchor,factor,minZoom){
 }
 
 function pointerPosition(event){
-  const rect=event.currentTarget.getBoundingClientRect()
-  return {
-    x:(event.clientX-rect.left)*plot.width/rect.width,
-    y:(event.clientY-rect.top)*plot.height/rect.height,
-  }
+  const point=new DOMPoint(event.clientX,event.clientY).matrixTransform(event.currentTarget.getScreenCTM().inverse())
+  return {horizontal:(point.x-plot.left)/plotWidth,vertical:(point.y-plot.top)/plotHeight}
+}
+
+const inside=position=>position>=0&&position<=1
+const clamp=position=>Math.max(0,Math.min(1,position))
+
+function selectedRange(range,start,end,size,minZoom){
+  const fraction=Math.abs(end-start)
+  if(fraction*size<10)return range
+  const currentSpan=range.end-range.start
+  const span=Math.max(minZoom,fraction*currentSpan)
+  const center=range.start+(start+end)/2*currentSpan
+  return boundedRange(center-span/2,span)
+}
+
+function selectionAxis(start,end,size){
+  const span=Math.abs(end-start)
+  return span*size<10?{start:0,end:1}:{start:Math.min(start,end),end:Math.max(start,end)}
 }
 
 function ratingScale(values){
@@ -57,7 +73,8 @@ export function RatingHistory({userId,currentRating=0,demoHistory=null}){
   const pointerAnchor=useRef(null)
   const [selected,setSelected]=useState(null)
   const [inspected,setInspected]=useState(null)
-  const [range,setRange]=useState(fullRange)
+  const [view,setView]=useState(fullView)
+  const {horizontal,vertical}=view
   const [drag,setDrag]=useState(null)
   const history=demoHistory||query.data||[]
   const title=tr('Lịch sử rating')
@@ -69,35 +86,48 @@ export function RatingHistory({userId,currentRating=0,demoHistory=null}){
     entry,
     time:timeSpan?(Date.parse(entry.recorded_at)-startTime)/timeSpan:history.length>1?index/(history.length-1):.5,
   }))
-  const visible=timeline.filter(point=>point.time>=range.start&&point.time<=range.end)
+  const fullScale=ratingScale([first?.rating_before??currentRating,...history.map(entry=>entry.rating_after)])
+  const fullRatingSpan=fullScale.max-fullScale.min
+  const verticalFraction=rating=>(fullScale.max-rating)/fullRatingSpan
+  const visible=timeline.filter(({entry,time})=>{
+    const rating=verticalFraction(entry.rating_after)
+    return time>=horizontal.start&&time<=horizontal.end&&rating>=vertical.start&&rating<=vertical.end
+  })
   const displayed=visible.find(({entry})=>entry.contest_id===selected)||visible.at(-1)
-  const zoomSpan=range.end-range.start
+  const zoomSpan=horizontal.end-horizontal.start
+  const verticalSpan=vertical.end-vertical.start
   const minZoom=Math.min(.125,1/Math.max(1,history.length-1))
   const canZoom=history.length>1
-  const zoomed=zoomSpan<1
-  const scaleValues=visible.length&&zoomed?visible.map(({entry})=>entry.rating_after)
-    :[first?.rating_before??currentRating,...history.map(entry=>entry.rating_after)]
-  const {min,max,step}=ratingScale(scaleValues)
-  const x=time=>plot.left+plotWidth*(time-range.start)/zoomSpan
-  const y=rating=>plot.bottom-(plot.bottom-plot.top)*(rating-min)/(max-min)
-  const yTicks=Array.from({length:(max-min)/step+1},(_,index)=>min+index*step)
+  const zoomed=zoomSpan<1||verticalSpan<1
+  const min=fullScale.max-vertical.end*fullRatingSpan
+  const max=fullScale.max-vertical.start*fullRatingSpan
+  const step=Math.max(1,Math.round(fullScale.step*verticalSpan))
+  const firstTick=Math.ceil(min/step)*step
+  const x=time=>plot.left+plotWidth*(time-horizontal.start)/zoomSpan
+  const y=rating=>plot.top+plotHeight*(verticalFraction(rating)-vertical.start)/verticalSpan
+  const yTicks=Array.from({length:Math.floor((max-firstTick)/step)+1},(_,index)=>firstTick+index*step)
   const dateAxis=new Intl.DateTimeFormat(language,timeSpan*zoomSpan<86400000
     ?{hour:'2-digit',minute:'2-digit'}:{day:'numeric',month:'short',year:'2-digit'})
-  const xTicks=timeSpan?Array.from({length:5},(_,index)=>range.start+zoomSpan*index/4):history.length?[.5]:[]
+  const xTicks=timeSpan?Array.from({length:5},(_,index)=>horizontal.start+zoomSpan*index/4):history.length?[.5]:[]
 
   useEffect(()=>{
     if(!canZoom)return
     const svg=chart.current
+    function zoom(anchor,factor){
+      setInspected(null)
+      setView(current=>({
+        horizontal:zoomRange(current.horizontal,anchor.horizontal,factor,minZoom),
+        vertical:zoomRange(current.vertical,anchor.vertical,factor,minZoom),
+      }))
+    }
     function wheel(event){
       if(event.ctrlKey||!event.deltaY||Math.abs(event.deltaX)>Math.abs(event.deltaY))return
-      const {x:position,y:height}=pointerPosition(event)
-      if(position<plot.left||position>plot.right||height<plot.top||height>plot.bottom)return
+      const anchor=pointerPosition(event)
+      if(!inside(anchor.horizontal)||!inside(anchor.vertical))return
       event.preventDefault()
-      const anchor=(position-plot.left)/plotWidth
       const unit=event.deltaMode===1?16:event.deltaMode===2?plot.height:1
       const factor=Math.exp(Math.max(-1,Math.min(1,event.deltaY*unit*.0025)))
-      setInspected(null)
-      setRange(current=>zoomRange(current,anchor,factor,minZoom))
+      zoom(anchor,factor)
     }
     function keydown(event){
       if(event.defaultPrevented||event.ctrlKey||event.metaKey||event.altKey)return
@@ -106,8 +136,7 @@ export function RatingHistory({userId,currentRating=0,demoHistory=null}){
       const minus=['-','−'].includes(event.key)||event.code==='NumpadSubtract'
       if((!plus&&!minus)||(pointerAnchor.current===null&&!svg.contains(document.activeElement)))return
       event.preventDefault()
-      setInspected(null)
-      setRange(current=>zoomRange(current,pointerAnchor.current??.5,minus?2:.5,minZoom))
+      zoom(pointerAnchor.current??{horizontal:.5,vertical:.5},minus?2:.5)
     }
     svg.addEventListener('wheel',wheel,{passive:false})
     window.addEventListener('keydown',keydown)
@@ -117,34 +146,29 @@ export function RatingHistory({userId,currentRating=0,demoHistory=null}){
     }
   },[canZoom,minZoom])
 
-  function pointerTime(position){
-    return range.start+zoomSpan*Math.max(0,Math.min(1,(position-plot.left)/plotWidth))
-  }
-
   function beginDrag(event){
     if(!canZoom||event.pointerType==='touch'||event.button!==0||event.target.closest('.rating-point'))return
-    const {x:position,y:height}=pointerPosition(event)
-    if(position<plot.left||position>plot.right||height<plot.top||height>plot.bottom)return
+    const start=pointerPosition(event)
+    if(!inside(start.horizontal)||!inside(start.vertical))return
     event.currentTarget.setPointerCapture(event.pointerId)
-    const time=pointerTime(position)
     setInspected(null)
-    setDrag({pointerId:event.pointerId,start:time,end:time})
+    setDrag({pointerId:event.pointerId,start,end:start})
   }
 
   function moveDrag(event){
-    const {x:position}=pointerPosition(event)
-    if(event.pointerType!=='touch')pointerAnchor.current=Math.max(0,Math.min(1,(position-plot.left)/plotWidth))
-    if(drag?.pointerId===event.pointerId)setDrag({...drag,end:pointerTime(position)})
+    const position=pointerPosition(event)
+    const end={horizontal:clamp(position.horizontal),vertical:clamp(position.vertical)}
+    if(event.pointerType!=='touch')pointerAnchor.current=inside(position.horizontal)&&inside(position.vertical)?position:null
+    if(drag?.pointerId===event.pointerId)setDrag({...drag,end})
   }
 
   function endDrag(event){
     if(drag?.pointerId!==event.pointerId)return
-    const end=pointerTime(pointerPosition(event).x)
-    const span=Math.abs(end-drag.start)
-    if(span/zoomSpan*plotWidth>=10){
-      const chosenSpan=Math.max(minZoom,span)
-      setRange(boundedRange((end+drag.start-chosenSpan)/2,chosenSpan))
-    }
+    const end=pointerPosition(event)
+    setView(current=>({
+      horizontal:selectedRange(current.horizontal,drag.start.horizontal,clamp(end.horizontal),plotWidth,minZoom),
+      vertical:selectedRange(current.vertical,drag.start.vertical,clamp(end.vertical),plotHeight,minZoom),
+    }))
     setDrag(null)
   }
 
@@ -156,13 +180,18 @@ export function RatingHistory({userId,currentRating=0,demoHistory=null}){
   const hasTooltip=inspected&&detail?.contest_id===inspected
   const tooltipX=hasTooltip?Math.min(plot.right-188,Math.max(plot.left,x(displayed.time)+12)):0
   const tooltipY=hasTooltip?Math.max(plot.top,Math.min(plot.bottom-49,y(detail.rating_after)-52)):0
+  const selection=drag&&(Math.abs(drag.start.horizontal-drag.end.horizontal)*plotWidth>=10||
+    Math.abs(drag.start.vertical-drag.end.vertical)*plotHeight>=10)?{
+      horizontal:selectionAxis(drag.start.horizontal,drag.end.horizontal,plotWidth),
+      vertical:selectionAxis(drag.start.vertical,drag.end.vertical,plotHeight),
+    }:null
 
   return <Section title={title}>
     <div className="rating-chart-body">
       <Alert>{query.error}</Alert>
       <div className="rating-chart-controls" role="group" aria-label={tr('Thu phóng biểu đồ')}>
         {canZoom&&<small>{tr('Lăn chuột hoặc dùng phím + và − để thu phóng.')}</small>}
-        <button type="button" className="textlink" onClick={()=>{setRange(fullRange);setInspected(null)}} disabled={!zoomed}>{tr('Về toàn bộ lịch sử')}</button>
+        <button type="button" className="textlink" onClick={()=>{setView(fullView);setInspected(null)}} disabled={!zoomed}>{tr('Về toàn bộ lịch sử')}</button>
       </div>
       <div className="scroll rating-chart-scroll">
         <svg ref={chart} className="rating-chart" viewBox={`0 0 ${plot.width} ${plot.height}`} role="group" aria-label={title}
@@ -202,8 +231,10 @@ export function RatingHistory({userId,currentRating=0,demoHistory=null}){
               <circle className="rating-point-dot" cx={x(time)} cy={y(entry.rating_after)} r={entry===detail?6:4}/>
             </g>
           })}
-          {drag&&<rect className="rating-selection" x={Math.min(x(drag.start),x(drag.end))} y={plot.top}
-            width={Math.abs(x(drag.start)-x(drag.end))} height={plot.bottom-plot.top}/>}
+          {selection&&<rect className="rating-selection"
+            x={plot.left+plotWidth*selection.horizontal.start} y={plot.top+plotHeight*selection.vertical.start}
+            width={plotWidth*(selection.horizontal.end-selection.horizontal.start)}
+            height={plotHeight*(selection.vertical.end-selection.vertical.start)}/>}
           {hasTooltip&&<g className="rating-tooltip" transform={`translate(${tooltipX} ${tooltipY})`} aria-hidden="true">
             <rect width={188} height={46} rx={7}/>
             <text x={10} y={17}>{detail.rating_after} ({change}) · {tr('Hạng')} #{detail.place}</text>
