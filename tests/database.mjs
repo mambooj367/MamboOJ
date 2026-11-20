@@ -361,7 +361,11 @@ async function exercise() {
   await test('revision-pinning, administrative rejudge, duplicate finish and CE diagnostics', async () => {
     await asMember(admin);
     const original = await value("SELECT info FROM public.mambo_problems WHERE slug='MBO001'");
-    assert.equal(await saveProblem({ ...original, title: 'Revised title' }, null, null, true), 2);
+    const attribution = { source: 'Practice archive', author: 'MamboOJ editors' };
+    await assert.rejects(() => saveProblem({ ...original, source: {} }, null, null, true), /tối đa 300/);
+    assert.equal(await saveProblem({ ...original, ...attribution, title: 'Revised title' }, null, null, true), 2);
+    const revised = await value("SELECT info FROM public.mambo_problems WHERE slug='MBO001'");
+    assert.deepEqual({source: revised.source, author: revised.author}, attribution);
     assert.equal((await getSubmission(first)).revision, 1);
     await asMember(bob);
     await rejectsPermission(() => value('SELECT public.mambo_rejudge($1)', [first]));

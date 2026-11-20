@@ -1,3 +1,4 @@
+import {LanguageProvider,useLanguage} from './language'
 import React,{lazy,Suspense,useEffect,useState} from 'react'
 import {createRoot} from 'react-dom/client'
 import {db,readRoute,rows,rpc,useLoad,value} from './api'
@@ -16,6 +17,8 @@ const Detail=lazy(()=>import('./Submission').then(module=>({default:module.Detai
 const Submit=lazy(()=>import('./Submission').then(module=>({default:module.Submit})))
 const Submissions=lazy(()=>import('./Submission').then(module=>({default:module.Submissions})))
 function App(){
+ const {tr,language,setLanguage}=useLanguage()
+
  const [route,setRoute]=useState(readRoute),[session,setSession]=useState(null),[expanded,setExpanded]=useState(false)
  const [authError,setAuthError]=useState('')
  const [page='',id]=route.parts, contestId=route.params.get('contest')
@@ -56,43 +59,43 @@ function App(){
  const localProblem=id?problems.find(p=>p.slug===id):null
  const problem=shouldLoadDetail?(selected.data?.slug===id?selected.data:selected.error?localProblem:null):localProblem
  const shared={session,profile}
- const title=labels[page]??({account:'Tài khoản',profile:'Hồ sơ',admin:'Quản trị'}[page]||'MamboOJ')
+ const title=tr(labels[page]??({account:"Tài khoản",profile:"Hồ sơ",admin:"Quản trị"}[page]||'MamboOJ'))
  useEffect(()=>{document.title=title+' · MamboOJ'},[title])
  const routeKey=route.parts.join('/')+route.params.toString()
  function content(){
    switch(page){
      case '':return <Home problems={problems} stats={stats.data} health={health.data}/>
-     case 'problems':return id?(selected.loading&&shouldLoadDetail?<Empty>Đang tải đề bài…</Empty>:<><Alert>{selected.error}</Alert><Detail problem={problem} contest={contestId}/></>):<Problemset key={routeKey} problems={problems} stats={stats.data} params={route.params}/>
-     case 'submit':return id&&shouldLoadDetail&&selected.loading?<Empty>Đang tải đề bài…</Empty>:<Submit key={routeKey+':'+userId} {...shared} problem={problem} problems={id&&!problem?[]:problems} contest={contestId} health={health.data}/>
+     case 'problems':return id?(selected.loading&&shouldLoadDetail?<Empty>{tr("Đang tải đề bài…")}</Empty>:<><Alert>{selected.error}</Alert><Detail problem={problem} contest={contestId}/></>):<Problemset key={routeKey} problems={problems} stats={stats.data} params={route.params}/>
+     case 'submit':return id&&shouldLoadDetail&&selected.loading?<Empty>{tr("Đang tải đề bài…")}</Empty>:<Submit key={routeKey+':'+userId} {...shared} problem={problem} problems={id&&!problem?[]:problems} contest={contestId} health={health.data}/>
      case 'submissions':return <Submissions key={routeKey+':'+userId} {...shared} id={id} problems={problems}/>
      case 'contests':return <Contest key={routeKey+':'+userId} {...shared} id={id}/>
      case 'standings':return <Standings key={routeKey+':'+userId} {...shared} contestId={id}/>
      case 'profile':return <Profile key={routeKey+':'+userId} {...shared} userId={id} problems={problems} refresh={member.refresh}/>
      case 'account':return <Account key={routeKey} {...shared} mode={id} params={route.params}/>
      case 'admin':return <Admin key={userId} {...shared} health={health.data} reloadCatalog={list.refresh}/>
-     default:return <><Empty>Trang không tồn tại.</Empty><Link className="button" to="">Về tổng quan</Link></>
+     default:return <><Empty>{tr("Trang không tồn tại.")}</Empty><Link className="button" to="">{tr("Về tổng quan")}</Link></>
    }
  }
  const links=[...nav,['profile','Hồ sơ','user'],...(profile?.is_admin?[['admin','Quản trị','gear']]:[])]
  const accountTarget=session?'account':'account?next='+encodeURIComponent(route.parts.join('/')+(route.params.toString()?'?'+route.params:''))
  return <div className="shell">
-   <a className="skip" href="#main-content" onClick={e=>{e.preventDefault();document.getElementById('main-content').focus()}}>Chuyển đến nội dung</a>
+   <a className="skip" href="#main-content" onClick={e=>{e.preventDefault();document.getElementById('main-content').focus()}}>{tr("Chuyển đến nội dung")}</a>
    <aside className={'sidebar'+(expanded?' open':'')} id="navigation">
     <Link className="brand" to=""><img src="/mark.svg" width="42" height="42" alt=""/><span>Mambo<span>OJ</span><small>Online Judge</small></span></Link>
-    <nav aria-label="Điều hướng chính">{links.map(([path,label,icon])=><Link className={page===path?'nav-link selected':'nav-link'} aria-current={page===path?'page':undefined} key={path} to={path}><Icon name={icon}/><span>{label}</span></Link>)}</nav>
-    <div className="sidebar-bottom"><div className={'state-dot '+(health.data?.online?'online':'')}/><span>{!db?'Chưa kết nối':health.data?.online?'Judge Online':health.data?'Judge Offline':'Chưa có tín hiệu'}</span></div>
+    <nav aria-label={tr("Điều hướng chính")}>{links.map(([path,label,icon])=><Link className={page===path?'nav-link selected':'nav-link'} aria-current={page===path?'page':undefined} key={path} to={path}><Icon name={icon}/><span>{tr(label)}</span></Link>)}</nav>
+    <div className="sidebar-bottom"><div className={'state-dot '+(health.data?.online?'online':'')}/><span>{!db?tr("Chưa kết nối"):health.data?.online?'Judge Online':health.data?'Judge Offline':tr("Chưa có tín hiệu")}</span></div>
    </aside>
-   {expanded&&<button aria-label="Đóng điều hướng" onClick={()=>setExpanded(false)} className="mobile-overlay"/>}
+   {expanded&&<button aria-label={tr("Đóng điều hướng")} onClick={()=>setExpanded(false)} className="mobile-overlay"/>}
    <div className="content">
-    <header className="topbar"><button className="icon-btn mobile-menu" aria-label="Mở điều hướng" aria-controls="navigation" aria-expanded={expanded} onClick={()=>setExpanded(!expanded)}><Icon name="menu"/></button>
+    <header className="topbar"><button className="icon-btn mobile-menu" aria-label={tr("Mở điều hướng")} aria-controls="navigation" aria-expanded={expanded} onClick={()=>setExpanded(!expanded)}><Icon name="menu"/></button>
       <span className="breadcrumb">MamboOJ <b>/</b> <strong>{title}</strong></span>
-      <div className="top-actions"><Theme/><Link className="button secondary account-button" to={accountTarget}><Icon name="user" size={17}/>{profile?.handle||(session?'Tài khoản':'Đăng nhập')}</Link></div>
+      <div className="top-actions"><select className="language-select" aria-label={tr('Ngôn ngữ')} value={language} onChange={e=>setLanguage(e.target.value)}><option value="vi">Tiếng Việt</option><option value="en">English</option></select><Theme/><Link className="button secondary account-button" to={accountTarget}><Icon name="user" size={17}/>{profile?.handle||(session?tr("Tài khoản"):tr("Đăng nhập"))}</Link></div>
     </header>
     <main id="main-content" className="main" tabIndex={-1}>
-     <Alert>{authError||member.error||(list.error?'Máy chủ dữ liệu chưa phản hồi. Đang hiển thị kho đề đã đóng gói.':'')}</Alert>
-     <Suspense fallback={<Empty>Đang tải…</Empty>}>{content()}</Suspense>
+     <Alert>{authError||member.error||(list.error?tr("Máy chủ dữ liệu chưa phản hồi. Đang hiển thị kho đề đã đóng gói."):'')}</Alert>
+     <Suspense fallback={<Empty>{tr("Đang tải…")}</Empty>}>{content()}</Suspense>
     </main>
    </div>
  </div>
 }
-createRoot(document.getElementById('root')).render(<App/>)
+createRoot(document.getElementById('root')).render(<LanguageProvider><App/></LanguageProvider>)

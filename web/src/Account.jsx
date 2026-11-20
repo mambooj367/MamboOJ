@@ -1,3 +1,4 @@
+import {useLanguage} from './language'
 import React,{useState} from 'react'
 import {db,go,rpc,useLoad,value} from './api'
 import {Alert,Link,PageTitle} from './ui'
@@ -38,6 +39,8 @@ async function accountRequest(body){
 }
 
 export function Account({session,profile,mode,params}){
+ const {tr}=useLanguage()
+
   const current=knownModes.has(mode)?mode:'login'
   const finish=modesWithToken.has(current)
   const signup=current==='signup'
@@ -57,7 +60,7 @@ export function Account({session,profile,mode,params}){
     if(pending)return
     const form=new FormData(event.currentTarget)
     if((finish||signup)&&form.get('password')!==form.get('repeatPassword')){
-      setNote('Hai mật khẩu chưa khớp.')
+      setNote(tr("Hai mật khẩu chưa khớp."))
       return
     }
     setPending(true)
@@ -93,38 +96,37 @@ export function Account({session,profile,mode,params}){
 
   const result=params.get('result')
   const showUsername=login||signup||current==='forgot-password'
-  return <><PageTitle title="Tài khoản"/><section className="panel narrow article">
-    {!db?<Alert>Website chưa kết nối Supabase. Tài khoản và bài nộp khả dụng sau khi thiết lập kết nối.</Alert>:session&&!finish?
-      <><h2>{profile?.handle||'Tài khoản MamboOJ'}</h2>
-        {username.data&&<p>Tên đăng nhập <strong>{username.data}</strong></p>}
-        <div className="inline"><Link className="button" to={safeNext}>Tiếp tục</Link><button className="button secondary" onClick={logout}>Đăng xuất</button></div></>:
+  return <><PageTitle title={tr("Tài khoản")}/><section className="panel narrow article">
+    {!db?<Alert>{tr("Website chưa kết nối Supabase. Tài khoản và bài nộp khả dụng sau khi thiết lập kết nối.")}</Alert>:session&&!finish?
+      <><h2>{profile?.handle||tr("Tài khoản MamboOJ")}</h2>
+        {username.data&&<p>{tr("Tên đăng nhập ")}<strong>{username.data}</strong></p>}
+        <div className="inline"><Link className="button" to={safeNext}>{tr("Tiếp tục")}</Link><button className="button secondary" onClick={logout}>{tr("Đăng xuất")}</button></div></>:
       <>
         {(login||signup)?<div className="tabs">
-          <Link className={login?'active':undefined} to={accountPath('login')}>Đăng nhập</Link>
-          <Link className={signup?'active':undefined} to={accountPath('signup')}>Đăng ký</Link>
-        </div>:<h2>{titles[current]}</h2>}
-        {(result==='registered'||result==='activated'||result==='reset')&&<Alert>{notices[result]}</Alert>}
-        {signup&&<p>Tài khoản cần được quản trị viên duyệt trong 7 ngày. Hãy lưu mật khẩu vì tài khoản này không có email khôi phục.</p>}
+          <Link className={login?'active':undefined} to={accountPath('login')}>{tr("Đăng nhập")}</Link>
+          <Link className={signup?'active':undefined} to={accountPath('signup')}>{tr("Đăng ký")}</Link>
+        </div>:<h2>{tr(titles[current])}</h2>}
+        {(result==='registered'||result==='activated'||result==='reset')&&<Alert>{tr(notices[result])}</Alert>}
+        {signup&&<p>{tr("Tài khoản cần được quản trị viên duyệt trong 7 ngày. Hãy lưu mật khẩu vì tài khoản này không có email khôi phục.")}</p>}
         {hasToken?<form className="form-stack" onSubmit={submit}>
-          {showUsername&&<label>Tên đăng nhập
-            <input name="username" required maxLength={signup?32:48} autoComplete="username" autoCapitalize="none" spellCheck={false}
+          {showUsername&&<label>{tr("Tên đăng nhập ")}<input name="username" required maxLength={signup?32:48} autoComplete="username" autoCapitalize="none" spellCheck={false}
               pattern={signup?'[A-Za-z0-9][A-Za-z0-9_\\-]{2,31}':undefined} aria-describedby={signup?'username-help':undefined}/>
-            {signup&&<small id="username-help">3–32 ký tự, gồm chữ cái tiếng Anh, số, gạch dưới hoặc gạch ngang. Bắt đầu bằng chữ hoặc số.</small>}
+            {signup&&<small id="username-help">{tr("3–32 ký tự, gồm chữ cái tiếng Anh, số, gạch dưới hoặc gạch ngang. Bắt đầu bằng chữ hoặc số.")}</small>}
           </label>}
           {!login&&!finish&&!signup&&<label>Email<input name="email" type="email" maxLength={254} required autoComplete="email"/></label>}
-          {(login||finish||signup)&&<label>{finish?'Mật khẩu mới':'Mật khẩu'}
+          {(login||finish||signup)&&<label>{finish?tr("Mật khẩu mới"):tr("Mật khẩu")}
             <input name="password" type="password" minLength={finish||signup?8:undefined} required autoComplete={login?'current-password':'new-password'}/>
           </label>}
-          {(finish||signup)&&<label>Nhập lại mật khẩu<input name="repeatPassword" type="password" required autoComplete="new-password"/></label>}
+          {(finish||signup)&&<label>{tr("Nhập lại mật khẩu")}<input name="repeatPassword" type="password" required autoComplete="new-password"/></label>}
           {signup&&signupSiteKey&&<SignupCaptcha onToken={setCaptcha} attempt={captchaAttempt}/>}
-          <button disabled={pending||!!(signup&&signupSiteKey&&!captcha)} className="button">{pending?'Đang xử lý…':login?'Đăng nhập':finish?'Lưu mật khẩu':signup?'Tạo tài khoản':'Gửi email'}</button>
-        </form>:<Alert>{errors.invalid_link}</Alert>}
+          <button disabled={pending||!!(signup&&signupSiteKey&&!captcha)} className="button">{pending?tr("Đang xử lý…"):login?tr("Đăng nhập"):finish?tr("Lưu mật khẩu"):signup?tr("Tạo tài khoản"):tr("Gửi email")}</button>
+        </form>:<Alert>{tr(errors.invalid_link)}</Alert>}
         <div className="inline account-links">
-          {login?<><Link className="textlink" to={accountPath('forgot-password')}>Quên mật khẩu</Link><Link className="textlink" to={accountPath('forgot-username')}>Quên tên đăng nhập</Link></>:
-            !signup&&<Link className="textlink" to={accountPath('login')}>Về đăng nhập</Link>}
-          {finish&&<Link className="textlink" to={accountPath(current==='activate'?'signup':'forgot-password')}>Yêu cầu liên kết mới</Link>}
+          {login?<><Link className="textlink" to={accountPath('forgot-password')}>{tr("Quên mật khẩu")}</Link><Link className="textlink" to={accountPath('forgot-username')}>{tr("Quên tên đăng nhập")}</Link></>:
+            !signup&&<Link className="textlink" to={accountPath('login')}>{tr("Về đăng nhập")}</Link>}
+          {finish&&<Link className="textlink" to={accountPath(current==='activate'?'signup':'forgot-password')}>{tr("Yêu cầu liên kết mới")}</Link>}
         </div>
       </>}
-    <Alert>{note}</Alert>
+    <Alert>{tr(note)}</Alert>
   </section></>
 }

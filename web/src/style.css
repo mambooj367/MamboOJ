@@ -123,3 +123,6 @@ select{appearance:none;padding-right:30px;background-image:linear-gradient(45deg
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{transition:none!important;scroll-behavior:auto!important}}
 
 .account-links { margin-top: 16px; }
+
+.language-select{width:auto;padding:5px 8px;font-size:12px}
+.attribution{overflow-wrap:anywhere}

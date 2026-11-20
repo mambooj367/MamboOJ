@@ -1,3 +1,4 @@
+import {useLanguage} from './language'
 import React,{useEffect,useState} from 'react'
 import {href} from './api'
 const paths={
@@ -12,9 +13,13 @@ export function Icon({name,size=20}){return <svg aria-hidden="true" width={size}
 export const Link=({to,children,...props})=><a href={href(to)} {...props}>{children}</a>
 export function Alert({children}){return children?<div className="notice" role="status">{children}</div>:null}
 export function Empty({children}){return <p className="empty">{children}</p>}
-export function Level({value}){return <span className={'badge '+({'Dễ':'easy','Trung bình':'medium','Khó':'hard'}[value]||'')}>{value}</span>}
+export function Level({value}){const {tr}=useLanguage();return <span className={'badge '+({'Dễ':'easy','Trung bình':'medium','Khó':'hard'}[value]||'')}>{tr(value)}</span>}
 export function Verdict({row}){const v=row.verdict||row.state;return <span className={'badge '+(v==='AC'?'easy':v==='Running'?'medium':row.state==='Finished'?'hard':'subtle')}>{v}</span>}
-export function Gate({session,profile}){if(!session)return <div className="panel callout"><Icon name="user" size={34}/><h2>Đăng nhập để tiếp tục</h2><p>Lịch sử nộp bài và tiến độ được lưu theo tài khoản.</p><Link className="button" to="account">Đăng nhập</Link></div>;if(!profile?.enabled)return <Alert>{profile?.rejected?'Yêu cầu tham gia Beta của tài khoản đã bị từ chối.':'Tài khoản đang chờ quản trị viên duyệt quyền tham gia Beta.'}</Alert>;return null}
+export function Gate({session,profile}){
+ const {tr}=useLanguage()
+ if(!session)return <div className="panel callout"><Icon name="user" size={34}/><h2>{tr("Đăng nhập để tiếp tục")}</h2><p>{tr("Lịch sử nộp bài và tiến độ được lưu theo tài khoản.")}</p><Link className="button" to="account">{tr("Đăng nhập")}</Link></div>;if(!profile?.enabled)return <Alert>{profile?.rejected?tr("Yêu cầu tham gia Beta của tài khoản đã bị từ chối."):tr("Tài khoản đang chờ quản trị viên duyệt quyền tham gia Beta.")}</Alert>;return null}
 export function PageTitle({title,subtitle,action}){return <div className="page-title"><div><h1>{title}</h1>{subtitle&&<p>{subtitle}</p>}</div>{action}</div>}
 export function Section({title,link,to,children}){return <section className="panel"><div className="panel-title"><h2>{title}</h2>{link&&<Link className="textlink" to={to}>{link}</Link>}</div>{children}</section>}
-export function Theme(){const [dark,setDark]=useState(()=>localStorage.getItem('mambo.theme')!=='light');useEffect(()=>{document.documentElement.dataset.theme=dark?'dark':'light';localStorage.setItem('mambo.theme',dark?'dark':'light')},[dark]);return <button className="icon-btn" onClick={()=>setDark(!dark)} aria-label={dark?'Giao diện sáng':'Giao diện tối'} title={dark?'Giao diện sáng':'Giao diện tối'}><Icon name={dark?'sun':'moon'}/></button>}
+export function Theme(){
+ const {tr}=useLanguage()
+ const [dark,setDark]=useState(()=>localStorage.getItem('mambo.theme')!=='light');useEffect(()=>{document.documentElement.dataset.theme=dark?'dark':'light';localStorage.setItem('mambo.theme',dark?'dark':'light')},[dark]);return <button className="icon-btn" onClick={()=>setDark(!dark)} aria-label={dark?tr("Giao diện sáng"):tr("Giao diện tối")} title={dark?tr("Giao diện sáng"):tr("Giao diện tối")}><Icon name={dark?'sun':'moon'}/></button>}

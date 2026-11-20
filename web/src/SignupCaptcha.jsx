@@ -1,3 +1,4 @@
+import {useLanguage} from './language'
 import React,{useEffect,useRef,useState} from 'react'
 
 export const signupSiteKey=import.meta.env.VITE_TURNSTILE_SITE_KEY
@@ -22,6 +23,8 @@ function loadTurnstile(){
 }
 
 export function SignupCaptcha({onToken,attempt}){
+ const {tr}=useLanguage()
+
   const container=useRef(null)
   const [failed,setFailed]=useState(false)
   const [retry,setRetry]=useState(0)
@@ -42,5 +45,5 @@ export function SignupCaptcha({onToken,attempt}){
       if(widget!==undefined)window.turnstile.remove(widget)
     }
   },[onToken,attempt,retry])
-  return <div><div ref={container}/>{failed&&<button type="button" className="textlink" onClick={()=>{onToken('');setFailed(false);setRetry(n=>n+1)}}>Thử lại xác minh CAPTCHA</button>}</div>
+  return <div><div ref={container}/>{failed&&<button type="button" className="textlink" onClick={()=>{onToken('');setFailed(false);setRetry(n=>n+1)}}>{tr("Thử lại xác minh CAPTCHA")}</button>}</div>
 }

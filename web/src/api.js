@@ -40,7 +40,7 @@ export function useLoad(fn,deps,interval=0) {
   return {...state,refresh:()=>reload(i=>i+1)}
 }
 export const langs={cpp11:'GNU C++11',cpp14:'GNU C++14',cpp17:'GNU C++17',cpp20:'GNU C++20',cpp23:'GNU C++23',py3:'Python 3'}
-export const dateText=s=>s?new Date(s).toLocaleString('vi-VN',{hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit',year:'numeric'}):'—'
+export const dateText=(s,language='vi')=>s?new Date(s).toLocaleString(language==='en'?'en-US':'vi-VN',{hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit',year:'numeric'}):'—'
 export const href=(p='')=>'#/'+p
 export const go=p=>{window.location.hash='/'+p}
 export function readRoute(){
