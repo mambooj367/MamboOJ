@@ -1,4 +1,4 @@
-import React,{useId,useState} from 'react'
+import React,{useEffect,useId,useRef,useState} from 'react'
 import {dateText,rows,useLoad,value} from './api'
 import {useLanguage} from './language'
 import {ratingAppearance,ratingBands} from './memberRating'
@@ -25,6 +25,20 @@ function boundedRange(start,span){
   return {start:left,end:left+span}
 }
 
+function zoomRange(range,anchor,factor,minZoom){
+  const currentSpan=range.end-range.start
+  const span=Math.min(1,Math.max(minZoom,currentSpan*factor))
+  return boundedRange(range.start+(currentSpan-span)*anchor,span)
+}
+
+function pointerPosition(event){
+  const rect=event.currentTarget.getBoundingClientRect()
+  return {
+    x:(event.clientX-rect.left)*plot.width/rect.width,
+    y:(event.clientY-rect.top)*plot.height/rect.height,
+  }
+}
+
 function ratingScale(values){
   const [low,high]=values.reduce(([min,max],value)=>[Math.min(min,value),Math.max(max,value)],[Infinity,-Infinity])
   const step=Math.max(50,Math.ceil((high-low)/250)*50)
@@ -33,15 +47,16 @@ function ratingScale(values){
   return {min,max,step}
 }
 
-export function RatingHistory({userId,currentRating=0}){
+export function RatingHistory({userId,currentRating=0,demoHistory=null}){
   const {tr,language}=useLanguage()
   const clipId=useId()
-  const query=useLoad(()=>loadHistory(userId),[userId])
+  const query=useLoad(()=>demoHistory||loadHistory(userId),[userId,demoHistory])
+  const chart=useRef(null)
   const [selected,setSelected]=useState(null)
   const [inspected,setInspected]=useState(null)
   const [range,setRange]=useState(fullRange)
   const [drag,setDrag]=useState(null)
-  const history=query.data||[]
+  const history=demoHistory||query.data||[]
   const title=tr('Lịch sử rating')
 
   const first=history[0],last=history.at(-1)
@@ -68,20 +83,23 @@ export function RatingHistory({userId,currentRating=0}){
   const xTicks=timeSpan?Array.from({length:5},(_,index)=>range.start+zoomSpan*index/4):history.length?[.5]:[]
   const lineColor=ratingAppearance(last?.rating_after??currentRating).color
 
-  function zoom(factor){
-    const span=Math.min(1,Math.max(minZoom,zoomSpan*factor))
-    const center=displayed?.time??(range.start+range.end)/2
-    setInspected(null)
-    setRange(boundedRange(center-span/2,span))
-  }
-
-  function pointerPosition(event){
-    const rect=event.currentTarget.getBoundingClientRect()
-    return {
-      x:(event.clientX-rect.left)*plot.width/rect.width,
-      y:(event.clientY-rect.top)*plot.height/rect.height,
+  useEffect(()=>{
+    if(!canZoom)return
+    const svg=chart.current
+    function wheel(event){
+      if(event.ctrlKey||!event.deltaY||Math.abs(event.deltaX)>Math.abs(event.deltaY))return
+      const {x:position,y:height}=pointerPosition(event)
+      if(position<plot.left||position>plot.right||height<plot.top||height>plot.bottom)return
+      event.preventDefault()
+      const anchor=(position-plot.left)/plotWidth
+      const unit=event.deltaMode===1?16:event.deltaMode===2?plot.height:1
+      const factor=Math.exp(Math.max(-1,Math.min(1,event.deltaY*unit*.0025)))
+      setInspected(null)
+      setRange(current=>zoomRange(current,anchor,factor,minZoom))
     }
-  }
+    svg.addEventListener('wheel',wheel,{passive:false})
+    return ()=>svg.removeEventListener('wheel',wheel)
+  },[canZoom,minZoom])
 
   function pointerTime(position){
     return range.start+zoomSpan*Math.max(0,Math.min(1,(position-plot.left)/plotWidth))
@@ -114,6 +132,8 @@ export function RatingHistory({userId,currentRating=0}){
 
   const detail=displayed?.entry
   const rank=detail?ratingAppearance(detail.rating_after):null
+  const delta=detail?detail.rating_after-detail.rating_before:0
+  const change=delta>0?'+'+delta:String(delta)
   const hasTooltip=inspected&&detail?.contest_id===inspected
   const tooltipX=hasTooltip?Math.min(plot.right-188,Math.max(plot.left,x(displayed.time)+12)):0
   const tooltipY=hasTooltip?Math.max(plot.top,Math.min(plot.bottom-49,y(detail.rating_after)-52)):0
@@ -122,14 +142,18 @@ export function RatingHistory({userId,currentRating=0}){
     <div className="rating-chart-body">
       <Alert>{query.error}</Alert>
       <div className="rating-chart-controls" role="group" aria-label={tr('Thu phóng biểu đồ')}>
-        <button type="button" className="button secondary" onClick={()=>zoom(.5)} disabled={!canZoom||zoomSpan<=minZoom+1e-9}>
-          {tr('Phóng to')}
-        </button>
-        <button type="button" className="button secondary" onClick={()=>zoom(2)} disabled={!zoomed}>{tr('Thu nhỏ')}</button>
+        {canZoom&&<small>{tr('Lăn chuột hoặc dùng phím + và − để thu phóng.')}</small>}
         <button type="button" className="textlink" onClick={()=>{setRange(fullRange);setInspected(null)}} disabled={!zoomed}>{tr('Về toàn bộ lịch sử')}</button>
       </div>
       <div className="scroll rating-chart-scroll">
-        <svg className="rating-chart" viewBox={`0 0 ${plot.width} ${plot.height}`} role="group" aria-label={title}
+        <svg ref={chart} className="rating-chart" viewBox={`0 0 ${plot.width} ${plot.height}`} role="group" aria-label={title}
+          tabIndex={canZoom?0:undefined} onKeyDown={event=>{
+            if(!canZoom||!['+','=','-'].includes(event.key))return
+            event.preventDefault()
+            const anchor=displayed?(displayed.time-range.start)/zoomSpan:.5
+            setInspected(null)
+            setRange(current=>zoomRange(current,anchor,event.key==='-'?2:.5,minZoom))
+          }}
           onPointerDown={beginDrag} onPointerMove={moveDrag} onPointerUp={endDrag} onPointerCancel={()=>setDrag(null)}>
           <defs><clipPath id={clipId}><rect x={plot.left} y={plot.top} width={plotWidth} height={plot.bottom-plot.top}/></clipPath></defs>
           {ratingBands.map(([start,color],index)=>{
@@ -168,7 +192,7 @@ export function RatingHistory({userId,currentRating=0}){
             width={Math.abs(x(drag.start)-x(drag.end))} height={plot.bottom-plot.top}/>}
           {hasTooltip&&<g className="rating-tooltip" transform={`translate(${tooltipX} ${tooltipY})`} aria-hidden="true">
             <rect width={188} height={46} rx={7}/>
-            <text x={10} y={17}>{detail.rating_after} (+{detail.rating_after-detail.rating_before}) · {tr('Hạng')} #{detail.place}</text>
+            <text x={10} y={17}>{detail.rating_after} ({change}) · {tr('Hạng')} #{detail.place}</text>
             <text className={'rating-rank-title rating-'+rank.color} x={10} y={35}>{rank.title}</text>
           </g>}
         </svg>
@@ -178,7 +202,7 @@ export function RatingHistory({userId,currentRating=0}){
         <small>{dateText(detail.recorded_at,language)}</small>
         <Link to={'standings/'+detail.contest_id+'?member='+encodeURIComponent(userId)} className="textlink">{tr('Hạng')} #{detail.place}</Link>
         <MemberRating value={detail.rating_after}/>
-        <span className="badge easy">+{detail.rating_after-detail.rating_before}</span>
+        <span className={'badge '+(delta>0?'easy':delta<0?'hard':'subtle')}>{change}</span>
         <small className={'rating-'+rank.color}>{rank.title}</small>
       </div>:<Empty>{tr(query.loading?'Đang tải…':history.length?'Không có điểm rating trong khoảng này.':'Chưa có lịch sử rating.')}</Empty>}
     </div>

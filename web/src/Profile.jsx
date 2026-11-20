@@ -4,6 +4,7 @@ import {useLanguage} from './language'
 import {Alert,Empty,Gate,Icon,Link,MemberName,MemberRating,PageTitle,Rating,Section,Verdict} from './ui'
 import {validRating} from './problemMetadata'
 import {RatingHistory} from './RatingHistory'
+import {canPreviewRating,ratingDemoDays,ratingDemoHistory} from './ratingDemo'
 import './profile.css'
 
 const DAY=86400000
@@ -233,9 +234,13 @@ export function Profile({identifier,params,session,profile,problems,refresh}){
   if(!member)return <><PageTitle title={tr('Hồ sơ')}/><Alert>{query.error}</Alert><Empty>{tr(query.loading?'Đang tải…':'Hồ sơ không khả dụng.')}</Empty></>
 
   const base=profilePath(member)
+  const canDemo=own&&canPreviewRating(profile)
+  const demo=canDemo&&tab==='overview'&&params.get('demo')==='1'
+  const displayMember=demo?{...member,rating:ratingDemoHistory.at(-1).rating_after}:member
+  const displayVerdicts=demo?{AC:34,WA:14,TLE:3}:verdicts
   const links=own?[...visibleTabs,['edit','Chỉnh sửa hồ sơ']]:visibleTabs
   const solved=Object.values(activity.problems).filter(problem=>problem.solved).length
-  const cards=[
+  const cards=demo?[['check',18,'Bài đã giải'],['cup',1820,'Tổng điểm'],['code',51,'Lượt nộp'],['flag',23,'Bài đã thử']]:[
     ['check',solved,'Bài đã giải'],
     ['cup',activity.points,'Tổng điểm'],
     ['code',activity.total,'Lượt nộp'],
@@ -245,9 +250,9 @@ export function Profile({identifier,params,session,profile,problems,refresh}){
   return <div className="member-profile">
     <header className="panel profile-header">
       <Avatar key={avatar||'fallback'} image={avatar} name={member.handle}/>
-      <div className="profile-identity"><h1><MemberName member={member}/></h1>{member.username&&<p>@{member.username}</p>}
+      <div className="profile-identity"><h1><MemberName member={displayMember}/></h1>{member.username&&<p>@{member.username}</p>}
         <small>{tr('Tham gia')} {dateText(member.created_at,language)}</small>
-        <div className="profile-rating"><small>Rating</small> <MemberRating value={member.rating}/></div>
+        <div className="profile-rating"><small>Rating</small> <MemberRating value={displayMember.rating}/></div>
       </div>
       {member.is_admin&&<span className="badge subtle">{tr('Quản trị viên')}</span>}
     </header>
@@ -257,13 +262,17 @@ export function Profile({identifier,params,session,profile,problems,refresh}){
     </nav>
     <Alert>{query.error||tr(notice)}</Alert>
     {tab==='overview'&&<>
+      {canDemo&&<div className="inline">
+        <Link className="button secondary" to={base+(demo?'':'?demo=1')}>{tr(demo?'Về dữ liệu thật':'Thử dữ liệu rating')}</Link>
+        {demo&&<span className="badge medium">{tr('Dữ liệu thử')}</span>}
+      </div>}
       <div className="profile-stat-grid">{cards.filter(([,count])=>count!=null).map(([icon,count,label])=><div className="stat" key={label}>
         <span className="square violet"><Icon name={icon}/></span><div><strong>{number.format(count)}</strong><small>{tr(label)}</small></div>
       </div>)}</div>
-      <RatingHistory key={member.id} userId={member.id} currentRating={member.rating}/>
-      {activity.today&&<ActivityCalendar days={activity.days} today={activity.today}/>}
+      <RatingHistory key={member.id+':'+Boolean(demo)} userId={member.id} currentRating={displayMember.rating} demoHistory={demo?ratingDemoHistory:null}/>
+      {activity.today&&<ActivityCalendar days={demo?ratingDemoDays(activity.today):activity.days} today={activity.today}/>}
       <Section title={tr('Kết quả nộp bài')}>
-        {Object.keys(verdicts).length?<div className="verdict-counts">{Object.entries(verdicts).map(([result,count])=><span className="badge subtle" key={result}>{result} · {count}</span>)}</div>:<Empty>{tr('Chưa có bài nộp.')}</Empty>}
+        {Object.keys(displayVerdicts).length?<div className="verdict-counts">{Object.entries(displayVerdicts).map(([result,count])=><span className="badge subtle" key={result}>{result} · {count}</span>)}</div>:<Empty>{tr('Chưa có bài nộp.')}</Empty>}
       </Section>
     </>}
     {tab==='problems'&&<ProfileProblems key={member.id} problems={problems} activity={activity}/>}

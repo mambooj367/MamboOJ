@@ -3,6 +3,7 @@ import React,{useEffect,useRef,useState} from 'react'
 import {rows,value,useLoad,dateText,profilePath,profileDisplayInfo,db} from './api'
 import {Alert,Empty,Gate,Icon,Link,MemberName,MemberRating,PageTitle,Section} from './ui'
 import {localizeProblem} from './problemMetadata'
+import {ratingDemoContest} from './ratingDemo'
 
 async function standingsPage(contestId,offset=0){
   const args={p_contest:contestId||null}
@@ -40,21 +41,23 @@ export function Contest({id,session,profile}){
   const query=useLoad(async()=>{
     if(!profile?.enabled)return null
     if(!id)return {contests:await value(rows('contests').order('starts_at',{ascending:false}))}
+    if(id.startsWith('rating-demo-'))return ratingDemoContest(id,profile)
     const contest=await value(rows('contests').eq('id',id).maybeSingle())
     if(!contest||Date.now()<Date.parse(contest.starts_at))return {contest}
     const links=await value(rows('contest_problems','slug,position').eq('contest_id',id).order('position'))
     const problems=links.length?await value(rows('problems','slug,info').in('slug',links.map(r=>r.slug))):[]
     return {contest,lineup:links.map(l=>({...l,problem:problems.find(p=>p.slug===l.slug)?.info})).filter(l=>l.problem)}
-  },[id,profile?.enabled],20000)
+  },[id,profile?.id,profile?.enabled,profile?.is_admin,profile?.username],20000)
   if(!profile?.enabled)return <><PageTitle title={tr("Kỳ thi")}/><Gate session={session} profile={profile}/></>
   const contest=query.data?.contest
-  if(id)return <><Link to="contests" className="textlink">{tr("‹ Danh sách kỳ thi")}</Link><PageTitle title={contest?.title||tr("Kỳ thi")} subtitle={contest&&tr(phase(contest))+' · '+contest.mode}
+  const demo=query.data?.demo
+  if(id)return <><Link to={demo?profilePath(profile)+'?demo=1':'contests'} className="textlink">{tr(demo?'Về hồ sơ thử':'‹ Danh sách kỳ thi')}</Link><PageTitle title={contest?.title||tr("Kỳ thi")} subtitle={contest&&tr(demo?'Dữ liệu thử':phase(contest))+' · '+contest.mode}
     action={contest&&<Link to={'standings/'+id} className="button secondary"><Icon name="bars"/>{tr(" Bảng xếp hạng")}</Link>}/>
     <Alert>{query.error}</Alert>
     {contest?<><section className="panel article"><div className="form-row"><div><small>{tr("Bắt đầu")}</small><strong className="block">{dateText(contest.starts_at,language)}</strong></div><div><small>{tr("Kết thúc")}</small><strong className="block">{dateText(contest.ends_at,language)}</strong></div></div></section>
-    <Section title={tr("Đề thi")}>{query.data?.lineup?.length?<div className="list">
+    {!demo&&<Section title={tr("Đề thi")}>{query.data?.lineup?.length?<div className="list">
      {query.data.lineup.map(x=><Link key={x.slug} to={'problems/'+x.slug+'?contest='+id}><span>{x.position}. {localizeProblem(x.problem,language).title}</span><small>{x.slug}</small></Link>)}
-    </div>:<Empty>{tr("Đề bài hiển thị khi kỳ thi bắt đầu.")}</Empty>}</Section></>:<Empty>{query.loading?tr("Đang tải…"):tr("Kỳ thi không khả dụng.")}</Empty>}</>
+    </div>:<Empty>{tr("Đề bài hiển thị khi kỳ thi bắt đầu.")}</Empty>}</Section>}</>:<Empty>{query.loading?tr("Đang tải…"):tr("Kỳ thi không khả dụng.")}</Empty>}</>
   return <><PageTitle title={tr("Kỳ thi")}/><Alert>{query.error}</Alert>
     <div className="tiles">{query.data?.contests?.map(c=><Link key={c.id} to={'contests/'+c.id} className="panel tile"><span className="badge subtle">{c.mode} · {tr(phase(c))}</span><h2>{c.title}</h2><small>{dateText(c.starts_at,language)} – {dateText(c.ends_at,language)}</small></Link>)}</div>
     {!query.data?.contests?.length&&<Empty>{query.loading?tr("Đang tải…"):tr("Chưa có kỳ thi nào.")}</Empty>}</>
@@ -64,9 +67,10 @@ export function Standings({contestId,memberId,session,profile}){
 
   const query=useLoad(async()=>{
     if(!profile?.enabled)return null
+    if(contestId?.startsWith('rating-demo-'))return ratingDemoContest(contestId,profile)
     const [entries,contest]=await Promise.all([rankings(contestId),contestId?value(rows('contests','title,mode').eq('id',contestId).maybeSingle()):null])
     return {entries,contest}
-  },[contestId,profile?.enabled],20000)
+  },[contestId,profile?.id,profile?.enabled,profile?.is_admin,profile?.username],20000)
   const focusRow=useRef(null)
   const scrolled=useRef(false)
   useEffect(()=>{
@@ -76,8 +80,8 @@ export function Standings({contestId,memberId,session,profile}){
     }
   },[query.data])
   if(!profile?.enabled)return <><PageTitle title={tr("Bảng xếp hạng")}/><Gate session={session} profile={profile}/></>
-  const {entries,contest}=query.data||{}
-  return <>{contestId&&<Link to={'contests/'+contestId} className="textlink">{tr("‹ Về kỳ thi")}</Link>}<PageTitle title={tr("Bảng xếp hạng")} subtitle={contest?.title||(!contestId?tr("Luyện tập"):null)} action={<Link to="members" className="button secondary"><Icon name="search"/>{tr("Tìm thành viên")}</Link>}/>
+  const {entries,contest,demo}=query.data||{}
+  return <>{contestId&&<Link to={'contests/'+contestId} className="textlink">{tr("‹ Về kỳ thi")}</Link>}<PageTitle title={tr("Bảng xếp hạng")} subtitle={contest?(demo?contest.title+' · '+tr('Dữ liệu thử'):contest.title):!contestId?tr("Luyện tập"):null} action={<Link to="members" className="button secondary"><Icon name="search"/>{tr("Tìm thành viên")}</Link>}/>
     <Alert>{query.error}</Alert><section className="panel"><div className="scroll"><table><thead><tr><th>{tr("Hạng")}</th><th>{tr("Thành viên")}</th><th>{tr("Bài đã giải")}</th><th>{tr("Điểm")}</th><th>Rating</th>{contest?.mode==='ICPC'&&<th>Penalty</th>}</tr></thead><tbody>
     {entries?.map(r=>{
       const focused=r.user_id===memberId

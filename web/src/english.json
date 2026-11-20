@@ -1,8 +1,11 @@
 {
+  "Thử dữ liệu rating": "Preview rating data",
+  "Về dữ liệu thật": "Show live data",
+  "Dữ liệu thử": "Demo data",
+  "Về hồ sơ thử": "Back to preview profile",
+  "Lăn chuột hoặc dùng phím + và − để thu phóng.": "Scroll or use + and − to zoom.",
   "Lịch sử rating": "Rating history",
   "Chưa có lịch sử rating.": "No rating history yet.",
-  "Phóng to": "Zoom in",
-  "Thu nhỏ": "Zoom out",
   "Thu phóng biểu đồ": "Chart zoom",
   "Về toàn bộ lịch sử": "Reset zoom",
   "Không có điểm rating trong khoảng này.": "No rating entries in this range.",

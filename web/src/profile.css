@@ -34,8 +34,8 @@
 
 .rating-chart-body{padding:0 16px 14px}
 .rating-chart-controls{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;margin-bottom:10px}
-.rating-chart-controls .button{min-height:30px;padding:5px 9px;font-size:12px}
 .rating-chart{display:block;width:100%;min-width:540px;font:12px Inter,system-ui,sans-serif;user-select:none}
+.rating-chart:focus-visible{outline:2px solid var(--primary);outline-offset:-2px}
 .rating-chart text{fill:var(--muted)}
 .rating-band{fill:currentColor;opacity:.15}
 .rating-band:nth-child(even){opacity:.21}
