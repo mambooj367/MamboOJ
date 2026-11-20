@@ -172,8 +172,8 @@ select{appearance:none;padding-right:30px;background-image:linear-gradient(45deg
 .rating-candidate{color:#ff83ff}
 .rating-master{color:#ff981a}
 .rating-grandmaster{color:#ff7474}
-.standing-highlight td{background:color-mix(in srgb,var(--accent) 14%,var(--panel))}
-.standing-highlight td:first-child{box-shadow:3px 0 0 var(--primary) inset}
+.standing-highlight td{background:color-mix(in srgb,#ffd14e 40%,var(--panel))}
+.standing-highlight td:first-child{box-shadow:3px 0 0 #ffd14e inset}
 [data-theme=light] .rating-unrated,[data-theme=light] .rating-newbie{color:#686868}
 [data-theme=light] .rating-pupil{color:#008000}
 [data-theme=light] .rating-specialist{color:#06766f}

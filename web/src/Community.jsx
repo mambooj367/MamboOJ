@@ -35,7 +35,7 @@ async function rankings(contestId){
 const active=c=>Date.parse(c.starts_at)<=Date.now()&&Date.now()<Date.parse(c.ends_at)
 const phase=c=>active(c)?'Đang diễn ra':Date.now()>=Date.parse(c.ends_at)?'Đã kết thúc':'Sắp diễn ra'
 
-export function Contest({id,session,profile}){
+export function Contest({id,memberId,session,profile}){
  const {tr,language}=useLanguage()
 
   const query=useLoad(async()=>{
@@ -57,12 +57,14 @@ export function Contest({id,session,profile}){
     {contest?<><section className="panel article"><div className="form-row"><div><small>{tr("Bắt đầu")}</small><strong className="block">{dateText(contest.starts_at,language)}</strong></div><div><small>{tr("Kết thúc")}</small><strong className="block">{dateText(contest.ends_at,language)}</strong></div></div></section>
     {!demo&&<Section title={tr("Đề thi")}>{query.data?.lineup?.length?<div className="list">
      {query.data.lineup.map(x=><Link key={x.slug} to={'problems/'+x.slug+'?contest='+id}><span>{x.position}. {localizeProblem(x.problem,language).title}</span><small>{x.slug}</small></Link>)}
-    </div>:<Empty>{tr("Đề bài hiển thị khi kỳ thi bắt đầu.")}</Empty>}</Section>}</>:<Empty>{query.loading?tr("Đang tải…"):tr("Kỳ thi không khả dụng.")}</Empty>}</>
+    </div>:<Empty>{tr("Đề bài hiển thị khi kỳ thi bắt đầu.")}</Empty>}</Section>}
+    {memberId&&<Standings contestId={id} memberId={memberId} session={session} profile={profile} embedded/>}
+    </>:<Empty>{query.loading?tr("Đang tải…"):tr("Kỳ thi không khả dụng.")}</Empty>}</>
   return <><PageTitle title={tr("Kỳ thi")}/><Alert>{query.error}</Alert>
     <div className="tiles">{query.data?.contests?.map(c=><Link key={c.id} to={'contests/'+c.id} className="panel tile"><span className="badge subtle">{c.mode} · {tr(phase(c))}</span><h2>{c.title}</h2><small>{dateText(c.starts_at,language)} – {dateText(c.ends_at,language)}</small></Link>)}</div>
     {!query.data?.contests?.length&&<Empty>{query.loading?tr("Đang tải…"):tr("Chưa có kỳ thi nào.")}</Empty>}</>
 }
-export function Standings({contestId,memberId,session,profile}){
+export function Standings({contestId,memberId,session,profile,embedded=false}){
  const {tr,language}=useLanguage()
 
   const query=useLoad(async()=>{
@@ -72,20 +74,23 @@ export function Standings({contestId,memberId,session,profile}){
     return {entries,contest}
   },[contestId,profile?.id,profile?.enabled,profile?.is_admin,profile?.username],20000)
   const focusRow=useRef(null)
-  const scrolled=useRef(false)
-  useEffect(()=>{
-    if(!scrolled.current&&focusRow.current){
-      focusRow.current.scrollIntoView({block:'center'})
-      scrolled.current=true
-    }
-  },[query.data])
-  if(!profile?.enabled)return <><PageTitle title={tr("Bảng xếp hạng")}/><Gate session={session} profile={profile}/></>
+  const [flash,setFlash]=useState(true)
   const {entries,contest,demo}=query.data||{}
-  return <>{contestId&&<Link to={'contests/'+contestId} className="textlink">{tr("‹ Về kỳ thi")}</Link>}<PageTitle title={tr("Bảng xếp hạng")} subtitle={contest?(demo?contest.title+' · '+tr('Dữ liệu thử'):contest.title):!contestId?tr("Luyện tập"):null} action={<Link to="members" className="button secondary"><Icon name="search"/>{tr("Tìm thành viên")}</Link>}/>
-    <Alert>{query.error}</Alert><section className="panel"><div className="scroll"><table><thead><tr><th>{tr("Hạng")}</th><th>{tr("Thành viên")}</th><th>{tr("Bài đã giải")}</th><th>{tr("Điểm")}</th><th>Rating</th>{contest?.mode==='ICPC'&&<th>Penalty</th>}</tr></thead><tbody>
+  const hasFocusRow=Boolean(memberId&&entries?.some(row=>row.user_id===memberId))
+  useEffect(()=>{
+    if(!hasFocusRow)return
+    focusRow.current?.scrollIntoView({block:'center'})
+    const timer=setTimeout(()=>setFlash(false),1000)
+    return ()=>clearTimeout(timer)
+  },[hasFocusRow])
+  if(!profile?.enabled)return <><PageTitle title={tr("Bảng xếp hạng")}/><Gate session={session} profile={profile}/></>
+  return <>{!embedded&&<>{contestId&&<Link to={'contests/'+contestId} className="textlink">{tr("‹ Về kỳ thi")}</Link>}<PageTitle title={tr("Bảng xếp hạng")} subtitle={contest?(demo?contest.title+' · '+tr('Dữ liệu thử'):contest.title):!contestId?tr("Luyện tập"):null} action={<Link to="members" className="button secondary"><Icon name="search"/>{tr("Tìm thành viên")}</Link>}/></>}
+    <Alert>{query.error}</Alert><section className="panel">
+    {embedded&&<div className="panel-title"><h2>{tr('Bảng xếp hạng')}</h2></div>}
+    <div className="scroll"><table><thead><tr><th>{tr("Hạng")}</th><th>{tr("Thành viên")}</th><th>{tr("Bài đã giải")}</th><th>{tr("Điểm")}</th><th>Rating</th>{contest?.mode==='ICPC'&&<th>Penalty</th>}</tr></thead><tbody>
     {entries?.map(r=>{
       const focused=r.user_id===memberId
-      return <tr key={r.user_id} ref={focused?focusRow:null} className={focused?'standing-highlight':undefined}>
+      return <tr key={r.user_id} ref={focused?focusRow:null} className={focused&&flash?'standing-highlight':undefined}>
         <td className="mono">#{r.place}</td><td><Link className="problem-link" to={profilePath({username:r.username,id:r.user_id})}><MemberName member={r}/></Link></td>
         <td>{r.solved}</td><td>{Number(r.points).toLocaleString(language==='en'?'en-US':'vi-VN')}</td><td><MemberRating value={r.rating}/></td>
         {contest?.mode==='ICPC'&&<td>{r.penalty}{tr(" phút")}</td>}
