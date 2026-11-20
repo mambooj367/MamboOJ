@@ -51,18 +51,23 @@ export function Detail({problem,contest,readingOnly=false}){
   const category=csesGroup(problem)
   const back=contest?'contests/'+contest:category?'problems?folder=cses&group='+category:'problems'
   return <><Link to={back} className="textlink">‹ {contest?tr("Về kỳ thi"):category?tr('Thư mục CSES'):tr("Kho bài tập")}</Link>
-    <PageTitle title={problem.title} subtitle={problem.slug} action={!readingOnly&&<Link to={to} className="button"><Icon name="send" size={17}/>{tr(" Nộp bài")}</Link>}/>
+    <PageTitle title={problem.title} subtitle={problem.slug}/>
     {readingOnly&&<Alert>{tr('Bài này đang chờ nhập bộ test hoặc kiểu chấm phù hợp để mở nộp bài.')}</Alert>}
-    <div className="detail-grid"><article className="panel article">
-      <Text text={problem.statement}/>
-      {[[problem.input_format,tr("Dữ liệu vào")],[problem.output_format,tr("Dữ liệu ra")],[problem.constraints,tr("Ràng buộc")]].map(([body,title])=>body&&<section key={title}><h2>{title}</h2><Text text={body}/></section>)}
-      {problem.samples?.length>0&&<section><h2>{tr("Ví dụ")}</h2>{problem.samples.map((sample,i)=><div className="sample" key={i}>{[['Input',sample.input],['Output',sample.output]].map(([label,content])=><div className="sample-box" key={label}><div><strong>{label}</strong><button className="textlink" type="button" onClick={e=>copy(content,e,tr)}>{tr("Sao chép")}</button></div><pre>{content}</pre></div>)}</div>)}</section>}
-    </article><aside className="panel facts"><h2>{tr("Thông tin bài")}</h2><dl><dt>Rating</dt><dd><Rating value={problem.rating}/></dd><dt>{tr("Thời gian")}</dt><dd>{(problem.time_ms/1000).toLocaleString(language==='en'?'en-US':'vi-VN')}{tr(" giây")}</dd><dt>{tr("Bộ nhớ")}</dt><dd>{problem.memory_mb} MiB</dd><dt>{tr("Điểm")}</dt><dd>{problem.points||100}</dd>
+    <div className="detail-grid"><aside className="problem-sidebar">
+      {readingOnly
+        ?<button className="button" disabled><Icon name="send" size={17}/>{tr('Nộp bài')}</button>
+        :<Link to={to} className="button"><Icon name="send" size={17}/>{tr('Nộp bài')}</Link>}
+      <div className="panel facts"><h2>{tr("Thông tin bài")}</h2><dl><dt>Rating</dt><dd><Rating value={problem.rating}/></dd><dt>{tr("Thời gian")}</dt><dd>{(problem.time_ms/1000).toLocaleString(language==='en'?'en-US':'vi-VN')}{tr(" giây")}</dd><dt>{tr("Bộ nhớ")}</dt><dd>{problem.memory_mb} MiB</dd><dt>{tr("Điểm")}</dt><dd>{problem.points||100}</dd>
       <dt>{tr('Người đăng')}</dt><dd className="attribution">{problem.author}</dd>
       <dt>{tr('Nguồn')}</dt><dd className="attribution">{category&&problem.cses_id?<a className="textlink" href={'https://cses.fi/problemset/task/'+problem.cses_id} target="_blank" rel="noreferrer">CSES</a>:problem.source}</dd>
       </dl>
       {category&&problem.cses_id&&<p className="cses-credit"><small>{tr('Đề CSES được định dạng lại và dịch sang tiếng Việt.')} <a className="textlink" href="https://github.com/ntanthedev/CSES-Problems-set" target="_blank" rel="noreferrer">ntanthedev</a> · <a className="textlink" href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noreferrer">CC BY-SA 4.0</a></small></p>}
-      <ProblemTags key={problem.slug} tags={problem.tags}/></aside></div>
+      <ProblemTags key={problem.slug} tags={problem.tags}/></div>
+    </aside><article className="panel article">
+      <Text text={problem.statement}/>
+      {[[problem.input_format,tr("Dữ liệu vào")],[problem.output_format,tr("Dữ liệu ra")],[problem.constraints,tr("Ràng buộc")]].map(([body,title])=>body&&<section key={title}><h2>{title}</h2><Text text={body}/></section>)}
+      {problem.samples?.length>0&&<section><h2>{tr("Ví dụ")}</h2>{problem.samples.map((sample,i)=><div className="sample" key={i}>{[['Input',sample.input],['Output',sample.output]].map(([label,content])=><div className="sample-box" key={label}><div><strong>{label}</strong><button className="textlink" type="button" onClick={e=>copy(content,e,tr)}>{tr("Sao chép")}</button></div><pre>{content}</pre></div>)}</div>)}</section>}
+    </article></div>
   </>
 }
 function CodeEditor({language,code,change}){
@@ -82,14 +87,12 @@ function CodeEditor({language,code,change}){
       requestAnimationFrame(()=>field.setSelectionRange(pos+4,pos+4))
     }}/></div>
 }
-export function Submit({problem,problems,contest,session,profile,health}){
+export function Submit({problem,contest,session,profile,health}){
  const {tr}=useLanguage()
 
   const [language,setLanguage]=useState('cpp17'),[code,setCode]=useState(CPP_TEMPLATE),[error,setError]=useState(''),[busy,setBusy]=useState(false)
   const request=useRef(null);const inFlight=useRef(false)
-  const current=problem||(!contest?problems[0]:null)
-  const canSubmit=Boolean(db&&profile?.enabled&&current)
-  const options=contest?(current?[current]:[]):problems
+  const canSubmit=Boolean(db&&profile?.enabled&&problem)
   function updateLanguage(next){
     if(code===CPP_TEMPLATE||code===PY_TEMPLATE)setCode(next==='py3'?PY_TEMPLATE:CPP_TEMPLATE)
     setLanguage(next)
@@ -98,7 +101,7 @@ export function Submit({problem,problems,contest,session,profile,health}){
     e.preventDefault()
     if(!canSubmit||inFlight.current)return
     if(!code.trim()||new TextEncoder().encode(code).length>65536){setError(tr("Nhập mã nguồn có dung lượng tối đa 64 KiB."));return}
-    const fields={p_slug:current.slug,p_language:language,p_source:code,p_contest:contest||null}
+    const fields={p_slug:problem.slug,p_language:language,p_source:code,p_contest:contest||null}
     const signature=JSON.stringify(fields)
     if(request.current?.signature!==signature)request.current={signature,id:crypto.randomUUID()}
     inFlight.current=true;setBusy(true);setError('')
@@ -109,10 +112,11 @@ export function Submit({problem,problems,contest,session,profile,health}){
     }catch(e){setError(e.message)}
     finally{inFlight.current=false;setBusy(false)}
   }
-  return <><PageTitle title={tr("Nộp bài")} subtitle={current?.title}/>
+  const detail='problems/'+problem.slug+(contest?'?contest='+encodeURIComponent(contest):'')
+  return <><Link to={detail} className="textlink">‹ {tr('Đề bài')}</Link>
+    <PageTitle title={tr("Nộp bài")} subtitle={problem.slug+' · '+problem.title}/>
     <form className="panel submit-panel" onSubmit={submit}>
       <div className="form-row">
-        <label>{tr("Bài tập")}<select value={current?.slug||''} onChange={e=>go('submit/'+e.target.value)}>{!options.length&&<option value="">{tr("Chọn một bài đang mở")}</option>}{options.map(p=><option value={p.slug} key={p.slug}>{p.slug} · {p.title}</option>)}</select></label>
         <label>{tr("Ngôn ngữ")}<select value={language} onChange={e=>updateLanguage(e.target.value)}>{Object.entries(langs).map(([k,v])=><option key={k} value={k} disabled={k==='cpp23'&&!health?.languages?.cpp23}>{v}{k==='cpp23'&&!health?.languages?.cpp23?tr(" · Chưa hỗ trợ"):''}</option>)}</select></label>
       </div>
       <div className="code-label"><Icon name="code" size={18}/>{tr(" Mã nguồn")}</div>
@@ -178,7 +182,7 @@ export function Submissions({session,profile,id,problems}){
       {showSource&&source&&<><pre className="source">{source.source}</pre>{source.diagnostic&&<pre className="source diagnostic">{source.diagnostic}</pre>}</>}
     </section>}
   </>
-  return <><PageTitle title={tr("Bài nộp")} action={<Link to="submit" className="button"><Icon name="send"/>{tr(" Nộp bài")}</Link>}/>
+  return <><PageTitle title={tr("Bài nộp")}/>
     <Alert>{query.error}</Alert><section className="panel">
     <div className="tabs"><button className={!all?'active':''} onClick={()=>setAll(false)}>{tr("Của tôi")}</button><button className={all?'active':''} onClick={()=>setAll(true)}>{tr("Tất cả")}</button></div>
     <div className="scroll"><table><thead><tr><th>{tr("Bài tập")}</th><th>{tr("Người nộp")}</th><th>{tr("Ngôn ngữ")}</th><th>{tr("Kết quả")}</th><th>{tr("Thời gian")}</th><th>{tr("Điểm")}</th><th>{tr("Đã nộp")}</th></tr></thead><tbody>{(query.data||[]).map(s=><tr key={s.id}><td><Link className="problem-link" to={'submissions/'+s.id}>{titleFor(s.slug)}</Link><small className="mono">{s.id.slice(0,8)}</small></td><td>{s.submitter?<>

@@ -85,7 +85,10 @@ tr:last-child td{border:0}td small{display:block;margin-top:2px}
 input:not([type=checkbox]),textarea,select{border:1px solid var(--line);background:var(--input);border-radius:8px;padding:9px 11px;min-width:0;font-size:14px}
 select{appearance:none;padding-right:30px;background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);background-position:calc(100% - 15px) 53%,calc(100% - 10px) 53%;background-size:5px 5px;background-repeat:no-repeat}
 .search input{border:0;width:100%;background:transparent}.search input:focus-visible{outline:0}.search:focus-within{outline:2px solid var(--primary);outline-offset:3px}
-.detail-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(215px,263px);align-items:start;gap:18px}
+.detail-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(215px,263px);grid-template-areas:"statement sidebar";align-items:start;gap:18px}
+.detail-grid>.article{grid-area:statement}
+.problem-sidebar{grid-area:sidebar;display:grid;gap:12px}
+@media(max-width:570px){.detail-grid{grid-template-areas:"sidebar" "statement"}}
 .article,.facts{padding:20px}.facts h2{margin-bottom:10px}
 .facts dl,.submission-facts{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:8px 14px;font-size:14px}
 .facts dt,.submission-facts dt{color:var(--muted)}.facts dd,.submission-facts dd{margin:0;overflow-wrap:anywhere}

@@ -10,7 +10,7 @@ import {Admin} from './Admin'
 import {localizeProblem} from './problemMetadata'
 import './style.css'
 
-const nav=[['','Tổng quan','home'],['problems','Kho bài','book'],['submit','Nộp bài','send'],['submissions','Bài nộp','code'],['contests','Kỳ thi','cup'],['standings','Xếp hạng','bars']]
+const nav=[['','Tổng quan','home'],['problems','Kho bài','book'],['submissions','Bài nộp','code'],['contests','Kỳ thi','cup'],['standings','Xếp hạng','bars']]
 const labels=Object.fromEntries(nav.map(([path,label])=>[path,label]))
 const validId=s=>/^[A-Za-z0-9_-]{1,48}$/.test(s||'')
 const Profile=lazy(()=>import('./Profile').then(module=>({default:module.Profile})))
@@ -65,7 +65,7 @@ function App(){
  const localProblem=id?problems.find(p=>p.slug===id):null
  const problem=shouldLoadDetail?(selected.data?.slug===id?localizeProblem(selected.data,language):selected.error?localProblem:null):localProblem
  const shared={session,profile}
- const title=tr(labels[page]??({account:"Tài khoản",profile:"Hồ sơ",admin:"Quản trị"}[page]||'MamboOJ'))
+ const title=tr(labels[page]??({account:"Tài khoản",profile:"Hồ sơ",admin:"Quản trị",submit:"Nộp bài"}[page]||'MamboOJ'))
  useEffect(()=>{document.title=title+' · MamboOJ'},[title])
  const routeKey=route.parts.join('/')+route.params.toString()
  function content(){
@@ -77,7 +77,11 @@ function App(){
        const csesId=/^CSES([1-9][0-9]{0,6})$/.exec(id)?.[1]
        return <><Alert>{selected.error}</Alert>{csesId&&!problem&&!contestId?<CsesProblem id={csesId}/>:<Detail problem={problem} contest={contestId}/>}</>
      }
-     case 'submit':return id&&shouldLoadDetail&&selected.loading?<Empty>{tr("Đang tải đề bài…")}</Empty>:<Submit key={routeKey+':'+userId} {...shared} problem={problem} problems={id&&!problem?[]:problems} contest={contestId} health={health.data}/>
+     case 'submit': {
+       if(shouldLoadDetail&&selected.loading)return <Empty>{tr('Đang tải đề bài…')}</Empty>
+       if(!problem)return <><Alert>{selected.error}</Alert><Empty>{tr(id?'Không tìm thấy bài hoặc bài chưa mở.':'Mở đề bài để nộp code.')}</Empty><Link className="button secondary" to="problems">{tr('Kho bài tập')}</Link></>
+       return <Submit key={routeKey+':'+userId} {...shared} problem={problem} contest={contestId} health={health.data}/>
+     }
      case 'submissions':return <Submissions key={routeKey+':'+userId} {...shared} id={id} problems={problems}/>
      case 'contests':return <Contest key={routeKey+':'+userId} {...shared} id={id}/>
      case 'standings':return <Standings key={routeKey+':'+userId} {...shared} contestId={id}/>
