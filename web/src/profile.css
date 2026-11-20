@@ -51,4 +51,8 @@
 .rating-tooltip rect{fill:var(--sidebar);stroke:var(--line)}
 .rating-tooltip text{fill:var(--text)}
 .rating-tooltip .rating-rank-title{fill:currentColor}
-.rating-chart-detail{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:12px}
+.rating-chart-footer{block-size:64px;overflow:auto;border-top:1px solid var(--line);padding:12px 2px 4px}
+.rating-chart-detail{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap}
+.rating-chart-detail .problem-link{overflow-wrap:anywhere}
+.rating-chart-status{font-size:14px;color:var(--muted)}
+@media(max-width:670px){.rating-chart-footer{block-size:84px}}

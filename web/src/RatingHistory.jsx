@@ -2,7 +2,7 @@ import React,{useEffect,useId,useRef,useState} from 'react'
 import {dateText,go,rows,useLoad,value} from './api'
 import {useLanguage} from './language'
 import {ratingAppearance,ratingBands} from './memberRating'
-import {Alert,Empty,Link,MemberRating,Section} from './ui'
+import {Alert,Link,MemberRating,Section} from './ui'
 
 async function loadHistory(userId){
   const history=[]
@@ -19,6 +19,7 @@ async function loadHistory(userId){
 const plot={left:60,right:846,top:14,bottom:237,width:880,height:272}
 const fullRange={start:0,end:1}
 const fullView={horizontal:fullRange,vertical:fullRange}
+const minTimeZoom=1/1024
 const plotWidth=plot.right-plot.left
 const plotHeight=plot.bottom-plot.top
 const chartBands=ratingBands.filter(([,color],index)=>color!==ratingBands[index-1]?.[1])
@@ -96,8 +97,7 @@ export function RatingHistory({userId,currentRating=0,demoHistory=null}){
   const displayed=visible.find(({entry})=>entry.contest_id===selected)||visible.at(-1)
   const zoomSpan=horizontal.end-horizontal.start
   const verticalSpan=vertical.end-vertical.start
-  const minZoom=Math.min(.125,1/Math.max(1,history.length-1))
-  const canZoom=history.length>1
+  const minRatingZoom=Math.max(minTimeZoom,10/fullRatingSpan)
   const zoomed=zoomSpan<1||verticalSpan<1
   const min=fullScale.max-vertical.end*fullRatingSpan
   const max=fullScale.max-vertical.start*fullRatingSpan
@@ -111,13 +111,12 @@ export function RatingHistory({userId,currentRating=0,demoHistory=null}){
   const xTicks=timeSpan?Array.from({length:5},(_,index)=>horizontal.start+zoomSpan*index/4):history.length?[.5]:[]
 
   useEffect(()=>{
-    if(!canZoom)return
     const svg=chart.current
     function zoom(anchor,factor){
       setInspected(null)
       setView(current=>({
-        horizontal:zoomRange(current.horizontal,anchor.horizontal,factor,minZoom),
-        vertical:zoomRange(current.vertical,anchor.vertical,factor,minZoom),
+        horizontal:zoomRange(current.horizontal,anchor.horizontal,factor,minTimeZoom),
+        vertical:zoomRange(current.vertical,anchor.vertical,factor,minRatingZoom),
       }))
     }
     function wheel(event){
@@ -144,10 +143,10 @@ export function RatingHistory({userId,currentRating=0,demoHistory=null}){
       svg.removeEventListener('wheel',wheel)
       window.removeEventListener('keydown',keydown)
     }
-  },[canZoom,minZoom])
+  },[minRatingZoom])
 
   function beginDrag(event){
-    if(!canZoom||event.pointerType==='touch'||event.button!==0||event.target.closest('.rating-point'))return
+    if(event.pointerType==='touch'||event.button!==0||event.target.closest('.rating-point'))return
     const start=pointerPosition(event)
     if(!inside(start.horizontal)||!inside(start.vertical))return
     event.currentTarget.setPointerCapture(event.pointerId)
@@ -166,8 +165,8 @@ export function RatingHistory({userId,currentRating=0,demoHistory=null}){
     if(drag?.pointerId!==event.pointerId)return
     const end=pointerPosition(event)
     setView(current=>({
-      horizontal:selectedRange(current.horizontal,drag.start.horizontal,clamp(end.horizontal),plotWidth,minZoom),
-      vertical:selectedRange(current.vertical,drag.start.vertical,clamp(end.vertical),plotHeight,minZoom),
+      horizontal:selectedRange(current.horizontal,drag.start.horizontal,clamp(end.horizontal),plotWidth,minTimeZoom),
+      vertical:selectedRange(current.vertical,drag.start.vertical,clamp(end.vertical),plotHeight,minRatingZoom),
     }))
     setDrag(null)
   }
@@ -190,12 +189,12 @@ export function RatingHistory({userId,currentRating=0,demoHistory=null}){
     <div className="rating-chart-body">
       <Alert>{query.error}</Alert>
       <div className="rating-chart-controls" role="group" aria-label={tr('Thu phóng biểu đồ')}>
-        {canZoom&&<small>{tr('Lăn chuột hoặc dùng phím + và − để thu phóng.')}</small>}
+        <small>{tr('Lăn chuột hoặc dùng phím + và − để thu phóng.')}</small>
         <button type="button" className="textlink" onClick={()=>{setView(fullView);setInspected(null)}} disabled={!zoomed}>{tr('Về toàn bộ lịch sử')}</button>
       </div>
       <div className="scroll rating-chart-scroll">
         <svg ref={chart} className="rating-chart" viewBox={`0 0 ${plot.width} ${plot.height}`} role="group" aria-label={title}
-          tabIndex={canZoom?0:undefined} onPointerEnter={moveDrag} onPointerLeave={()=>{pointerAnchor.current=null}}
+          tabIndex={0} onPointerEnter={moveDrag} onPointerLeave={()=>{pointerAnchor.current=null}}
           onPointerDown={beginDrag} onPointerMove={moveDrag} onPointerUp={endDrag} onPointerCancel={()=>setDrag(null)}>
           <defs><clipPath id={clipId}><rect x={plot.left} y={plot.top} width={plotWidth} height={plot.bottom-plot.top}/></clipPath></defs>
           {chartBands.map(([start,color],index)=>{
@@ -213,9 +212,9 @@ export function RatingHistory({userId,currentRating=0,demoHistory=null}){
             <text textAnchor={xTicks.length===1?'middle':index===0?'start':index===xTicks.length-1?'end':'middle'}
               x={x(time)} y={plot.bottom+21}>{dateAxis.format(startTime+timeSpan*time)}</text>
           </g>)}
-          {timeline.length>1&&<polyline clipPath={`url(#${clipId})`} className="rating-line"
+          {timeline.length>1&&visible.length>0&&<polyline clipPath={`url(#${clipId})`} className="rating-line"
             points={timeline.map(({entry,time})=>x(time)+','+y(entry.rating_after)).join(' ')}/>}
-          {!history.length&&<line className="rating-line rating-baseline"
+          {!history.length&&<line clipPath={`url(#${clipId})`} className="rating-line rating-baseline"
             x1={plot.left} x2={plot.right} y1={y(currentRating)} y2={y(currentRating)}/>}
           {visible.map(({entry,time})=>{
             const select=()=>{setSelected(entry.contest_id);setInspected(entry.contest_id)}
@@ -242,14 +241,16 @@ export function RatingHistory({userId,currentRating=0,demoHistory=null}){
           </g>}
         </svg>
       </div>
-      {detail?<div className="rating-chart-detail" aria-live="polite">
-        <Link to={contestPath(detail)} className="problem-link">{detail.contest?.title||tr('Kỳ thi')}</Link>
-        <small>{dateText(detail.recorded_at,language)}</small>
-        <Link to={'standings/'+detail.contest_id+'?member='+encodeURIComponent(userId)} className="textlink">{tr('Hạng')} #{detail.place}</Link>
-        <MemberRating value={detail.rating_after}/>
-        <span className={'badge '+(delta>0?'easy':delta<0?'hard':'subtle')}>{change}</span>
-        <small className={'rating-'+rank.color}>{rank.title}</small>
-      </div>:<Empty>{tr(query.loading?'Đang tải…':history.length?'Không có điểm rating trong khoảng này.':'Chưa có lịch sử rating.')}</Empty>}
+      <div className="rating-chart-footer" aria-live="polite">
+        {detail?<div className="rating-chart-detail">
+          <Link to={contestPath(detail)} className="problem-link">{detail.contest?.title||tr('Kỳ thi')}</Link>
+          <small>{dateText(detail.recorded_at,language)}</small>
+          <Link to={'standings/'+detail.contest_id+'?member='+encodeURIComponent(userId)} className="textlink">{tr('Hạng')} #{detail.place}</Link>
+          <MemberRating value={detail.rating_after}/>
+          <span className={'badge '+(delta>0?'easy':delta<0?'hard':'subtle')}>{change}</span>
+          <small className={'rating-'+rank.color}>{rank.title}</small>
+        </div>:<p className="rating-chart-status">{tr(query.loading?'Đang tải…':history.length?'Không có điểm rating trong khoảng này.':'Chưa có lịch sử rating.')}</p>}
+      </div>
     </div>
   </Section>
 }
