@@ -2,6 +2,7 @@ import {useLanguage} from './language'
 import React,{useEffect,useState} from 'react'
 import {go,href} from './api'
 import {validRating} from './problemMetadata'
+import {ratingAppearance} from './memberRating'
 const paths={
  home:'M3 11 12 3l9 8v10h-6v-7H9v7H3z',book:'M3 4h7l2 2 2-2h7v15h-7l-2 2-2-2H3zM12 6v14',
  folder:'M3 7V5h7l2 2h9v13H3z',
@@ -32,10 +33,11 @@ export function MemberName({member,fallback}){
  return <span className="member-name"><span className="member-handle">{member?.handle||fallback}</span>{rank&&<span className={'badge rank-badge rank-'+member.banner_rank}>{rank}</span>}</span>
 }
 export function Rating({value}){return validRating(value)?<span className="badge subtle">*{value}</span>:<span aria-hidden="true">—</span>}
-const memberRatingColors=[[2400,'grandmaster'],[2200,'master'],[1900,'candidate'],[1600,'expert'],[1400,'specialist'],[1200,'pupil'],[1,'newbie']]
 export function MemberRating({value=0}){
- const color=memberRatingColors.find(([min])=>value>=min)?.[1]||'unrated'
- return <span className={'badge member-rating rating-'+color}>{value}</span>
+ const {color,progress}=ratingAppearance(value)
+ return <span className={'member-rating rating-'+color}>
+  <span className="rating-orb" style={{'--rating-fill':(progress*100)+'%'}} aria-hidden="true"/>{value}
+ </span>
 }
 export function Verdict({row}){const v=row.verdict||row.state;return <span className={'badge '+(v==='AC'?'easy':v==='Running'?'medium':row.state==='Finished'?'hard':'subtle')}>{v}</span>}
 export function Gate({session,profile}){

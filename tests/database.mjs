@@ -160,7 +160,7 @@ async function setup() {
 
 async function exercise() {
   await setup();
-  await test('seed, Auth trigger/backfill, RLS on all 13 Mambo tables', async () => {
+  await test('seed, Auth trigger/backfill, RLS on all 14 Mambo tables', async () => {
     await asOwner();
     assert.equal(await value('SELECT count(*)::int FROM public.mambo_profiles'), 5);
     assert.equal(await value('SELECT count(*)::int FROM public.mambo_problems WHERE published'), 24);
@@ -168,7 +168,7 @@ async function exercise() {
       WHERE revision=1 AND info->>'author'='Mambo367' AND info->>'source'=''`), 24);
     assert.equal(await value('SELECT sum(jsonb_array_length(cases))::int FROM mambo_private.testsets'), 168);
     assert.equal(await value(`SELECT count(*)::int FROM pg_class c JOIN pg_namespace n ON c.relnamespace=n.oid
-      WHERE c.relkind='r' AND c.relrowsecurity AND ((n.nspname='public' AND c.relname LIKE 'mambo_%') OR n.nspname='mambo_private')`), 13);
+      WHERE c.relkind='r' AND c.relrowsecurity AND ((n.nspname='public' AND c.relname LIKE 'mambo_%') OR n.nspname='mambo_private')`), 14);
     await role('anon');
     assert.equal(await value('SELECT count(*)::int FROM public.mambo_problems'), 24);
     assert.equal((await value('SELECT public.mambo_health()')).online, false);
@@ -591,6 +591,15 @@ async function exercise() {
     assert.equal(await rating(alice), 10);
     assert.equal(await rating(rateUser), 0);
     assert.equal(await rating(admin), 0);
+    await asMember(alice);
+    assert.deepEqual(await rows(`SELECT user_id,rating_before,rating_after,place::int FROM public.mambo_rating_history
+      WHERE contest_id=$1 ORDER BY place`, [icpc]), [
+      { user_id: bob, rating_before: 0, rating_after: 100, place: 1 },
+      { user_id: alice, rating_before: 0, rating_after: 10, place: 2 },
+    ]);
+    await rejectsPermission(() => db.query('DELETE FROM public.mambo_rating_history WHERE user_id=$1', [alice]));
+    await role('anon');
+    await rejectsPermission(() => rows('SELECT * FROM public.mambo_rating_history'));
   });
   await test('CSES import requires an admin, preserves an existing version and queues a native submission', async () => {
     const bundle = JSON.parse(gunzipSync(await readFile(join(root, 'db/imports/mambo-cses-tests.json.gz'))));

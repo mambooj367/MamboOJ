@@ -31,3 +31,16 @@
 .profile-legend span{width:12px;height:12px;border-radius:3px}
 @media(max-width:960px){.profile-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:430px){.profile-header{gap:10px}.profile-stat-grid .stat{padding:8px}.profile-stat-grid .square{width:29px;height:29px}}
+
+.rating-chart-body{padding:0 16px 14px}
+.rating-chart{display:block;width:100%;min-width:540px;font:12px Inter,system-ui,sans-serif}
+.rating-chart text{fill:var(--muted)}
+.rating-band{fill:currentColor;opacity:.15}
+.rating-band:nth-child(even){opacity:.21}
+.rating-grid-line{stroke:var(--line);stroke-width:1}
+.rating-line{fill:none;stroke:currentColor;stroke-width:2.5;stroke-linejoin:round}
+.rating-point{cursor:pointer}
+.rating-point-target{fill:transparent}
+.rating-point-dot{fill:var(--panel);stroke:currentColor;stroke-width:2.5}
+.rating-point:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+.rating-chart-detail{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:12px}
