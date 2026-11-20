@@ -28,8 +28,9 @@ export function Alert({children}){return children?<div className="notice" role="
 export function Empty({children}){return <p className="empty">{children}</p>}
 const rankLabels=new Map([['admin','Admin'],['tester','Tester'],['orz','Orz']])
 export function MemberName({member,fallback}){
+ const {tr}=useLanguage()
  const rank=rankLabels.get(member?.banner_rank)
- return <span className="member-name"><span className="member-handle">{member?.handle||fallback}</span>{rank&&<span className={'badge rank-badge rank-'+member.banner_rank}>{rank}</span>}</span>
+ return <span className="member-name"><span className="member-handle">{member?.handle||fallback}</span>{member&&<span className={'badge rank-badge '+(rank?'rank-'+member.banner_rank:'rank-none')}>{rank||tr('Không có rank')}</span>}</span>
 }
 export function Rating({value}){return validRating(value)?<span className="badge subtle">*{value}</span>:<span aria-hidden="true">—</span>}
 export function Verdict({row}){const v=row.verdict||row.state;return <span className={'badge '+(v==='AC'?'easy':v==='Running'?'medium':row.state==='Finished'?'hard':'subtle')}>{v}</span>}

@@ -154,6 +154,8 @@ select{appearance:none;padding-right:30px;background-image:linear-gradient(45deg
 .rank-admin{color:var(--rose)}
 .rank-tester{color:var(--primary)}
 .rank-orz{color:var(--gold)}
+.rank-none{color:var(--muted)}
 .account-button .member-name{display:inline-flex;align-items:center;min-width:0}
 .account-button .member-handle{overflow:hidden;text-overflow:ellipsis}
 .account-button .rank-badge{flex:none}
+@media(max-width:570px){.account-button{max-width:min(180px,38vw)}}
