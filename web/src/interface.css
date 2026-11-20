@@ -1,0 +1,201 @@
+:root {
+  --motion-fast: 130ms;
+  --motion-normal: 210ms;
+  --motion-ease: cubic-bezier(.2,.75,.25,1);
+  --surface-rim: color-mix(in srgb, var(--primary) 17%, transparent);
+  --surface-shadow: color-mix(in srgb, var(--shadow) 55%, transparent);
+  --surface-wash: color-mix(in srgb, var(--primary) 4%, transparent);
+  --hover-wash: color-mix(in srgb, var(--accent) 10%, transparent);
+  --hover-line: color-mix(in srgb, var(--primary) 55%, var(--line));
+}
+
+body {
+  background: radial-gradient(ellipse 56rem 36rem at 74% 0%, var(--hover-wash), transparent 74%), var(--bg);
+}
+
+.sidebar {
+  background: linear-gradient(160deg, var(--surface-wash), transparent 44%), var(--sidebar);
+}
+
+.topbar {
+  background: linear-gradient(100deg, var(--surface-wash), transparent 70%), var(--sidebar);
+  box-shadow: 0 2px 12px -7px var(--surface-shadow);
+}
+
+.panel, .stat {
+  background-image: linear-gradient(155deg, var(--surface-wash), transparent 49%);
+  box-shadow: 0 1px 0 var(--surface-rim) inset, 0 12px 28px -20px var(--surface-shadow);
+}
+
+.profile-header {
+  background-image: radial-gradient(ellipse at 0 0, color-mix(in srgb, var(--accent) 22%, transparent), transparent 65%);
+}
+
+.hero {
+  box-shadow: 0 14px 36px -18px var(--surface-shadow), 0 1px 0 #d5beff50 inset;
+}
+
+.page-title h1 {
+  overflow-wrap: anywhere;
+}
+
+.page-title > div {
+  min-width: 0;
+}
+
+.page-title::before {
+  content: '';
+  flex: none;
+  align-self: stretch;
+  width: 3px;
+  margin-block: 5px;
+  border-radius: 3px;
+  background: linear-gradient(var(--primary), var(--accent));
+}
+
+.page-title > div:first-of-type {
+  flex: 1;
+}
+
+.panel-title {
+  background: linear-gradient(90deg, var(--surface-wash), transparent 76%);
+}
+
+th {
+  background-image: linear-gradient(var(--surface-wash), transparent);
+}
+
+tbody tr:nth-child(even) {
+  background-color: var(--surface-wash);
+}
+
+.notice {
+  border-inline-start: 3px solid var(--primary);
+  background-image: linear-gradient(100deg, var(--hover-wash), transparent 70%);
+}
+
+.button:not(.secondary) {
+  background-image: linear-gradient(120deg, transparent, #30207530);
+  border-color: color-mix(in srgb, var(--primary) 46%, var(--accent));
+  box-shadow: 0 1px 0 #ffffff22 inset, 0 5px 14px -7px var(--accent);
+}
+
+.button.secondary, .icon-btn, .language-select {
+  box-shadow: 0 1px 0 var(--surface-rim) inset;
+}
+
+.nav-link {
+  position: relative;
+}
+
+.nav-link.selected::before {
+  position: absolute;
+  inset-block: 10px;
+  inset-inline-start: 0;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--primary);
+  content: '';
+}
+
+.tabs :is(button, a) {
+  border-radius: 7px 7px 0 0;
+}
+
+.tabs :is(button, a).active {
+  background: linear-gradient(transparent, var(--hover-wash));
+}
+
+.tabs :is(button, a):focus-visible {
+  outline-offset: -3px;
+}
+
+:is(.editor, .search):focus-within {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px var(--hover-wash);
+}
+
+:is(.button, .icon-btn, .nav-link, .tile, .badge[href], .hero-logo, .hero-controls button, .tabs :is(button, a)) {
+  transition: background-color var(--motion-fast) var(--motion-ease),
+    border-color var(--motion-fast) var(--motion-ease), color var(--motion-fast) var(--motion-ease),
+    box-shadow var(--motion-normal) var(--motion-ease), translate var(--motion-normal) var(--motion-ease),
+    scale var(--motion-fast) var(--motion-ease);
+}
+
+:is(.textlink, .problem-link, .topics a, .list > a, .list > div, tbody tr) {
+  transition: color var(--motion-fast) var(--motion-ease), background-color var(--motion-fast) var(--motion-ease);
+}
+
+:is(.search, .editor, input:not([type=checkbox]), select, textarea) {
+  transition: border-color var(--motion-fast) var(--motion-ease), box-shadow var(--motion-fast) var(--motion-ease),
+    background-color var(--motion-fast) var(--motion-ease);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .button:not(.secondary, :disabled):hover {
+    box-shadow: 0 1px 0 #ffffff29 inset, 0 7px 20px -7px var(--accent);
+  }
+
+  :is(.button, .icon-btn, .tile, .badge[href]):not(:disabled):hover {
+    border-color: var(--hover-line);
+  }
+
+  :is(.button.secondary, .icon-btn, .language-select, .tabs :is(button, a)):not(:disabled):hover {
+    background-color: var(--raised);
+  }
+
+  .tile:hover {
+    box-shadow: 0 1px 0 var(--surface-rim) inset, 0 14px 26px -19px var(--surface-shadow);
+  }
+
+  :is(.topics a, .list > a, .list > div, tbody tr):hover {
+    background-color: var(--hover-wash);
+  }
+}
+
+:is(.button, .icon-btn):not(:disabled):active {
+  box-shadow: 0 1px 5px var(--surface-shadow) inset;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .page-title, .hero, .profile-header {
+    animation: interface-enter 240ms var(--motion-ease) both;
+  }
+
+  .mobile-overlay {
+    animation: interface-fade 170ms var(--motion-ease) both;
+  }
+
+  :is(.button, .icon-btn, .nav-link, .tile, .badge[href], .hero-logo, .hero-controls button, .tabs :is(button, a)):not(:disabled):active {
+    translate: 0 1px;
+    scale: .985;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  :is(.button, .icon-btn, .tile, .hero-logo):not(:active, :disabled):hover {
+    translate: 0 -2px;
+  }
+}
+
+@keyframes interface-enter {
+  from { opacity: .65; translate: 0 5px; }
+  to { opacity: 1; translate: 0 0; }
+}
+
+@keyframes interface-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@media (max-width: 570px) {
+  .page-title { gap: 9px; }
+  .page-title h1 { font-size: clamp(31px, 9vw, 39px); }
+  .breadcrumb :is(.breadcrumb-site, b) { display: none; }
+}
+
+@media (max-width: 350px) {
+  .topbar { gap: 6px; padding-inline: 8px; }
+  .top-actions { gap: 4px; }
+  .account-button { max-width: 35vw; }
+}

@@ -10,6 +10,7 @@ import {Admin} from './Admin'
 import {VisitCaptcha} from './VisitCaptcha'
 import {localizeProblem} from './problemMetadata'
 import './style.css'
+import './interface.css'
 
 const nav=[['','Tổng quan','home'],['problems','Kho bài','book'],['submissions','Bài nộp','code'],['contests','Kỳ thi','cup'],['standings','Xếp hạng','bars']]
 const labels=Object.fromEntries(nav.map(([path,label])=>[path,label]))
@@ -107,7 +108,7 @@ function App(){
    {expanded&&<button aria-label={tr("Đóng điều hướng")} onClick={()=>setExpanded(false)} className="mobile-overlay"/>}
    <div className="content">
     <header className="topbar"><button className="icon-btn mobile-menu" aria-label={tr("Mở điều hướng")} aria-controls="navigation" aria-expanded={expanded} onClick={()=>setExpanded(!expanded)}><Icon name="menu"/></button>
-      <span className="breadcrumb">MamboOJ <b>/</b> <strong>{title}</strong></span>
+      <span className="breadcrumb"><span className="breadcrumb-site">MamboOJ</span><b>/</b><strong>{title}</strong></span>
       <div className="top-actions"><select className="language-select" aria-label={tr('Ngôn ngữ')} value={language} onChange={e=>setLanguage(e.target.value)}><option value="vi">Tiếng Việt</option><option value="en">English</option></select><Theme/><Link className="button secondary account-button" to={accountTarget}><Icon name="user" size={17}/><MemberName member={profile} fallback={session?tr("Tài khoản"):tr("Đăng nhập")}/></Link></div>
     </header>
     <main id="main-content" className="main" tabIndex={-1}>

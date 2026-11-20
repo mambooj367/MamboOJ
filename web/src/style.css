@@ -28,7 +28,7 @@ hr{border:0;border-top:1px solid var(--line)}
 .icon-btn:hover,.button.secondary:hover{background:var(--raised)}
 .button{border:1px solid transparent;border-radius:9px;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:39px;padding:8px 15px;background:var(--accent);color:#fff;font-size:14px;font-weight:700;line-height:1.2;text-align:center}
 .button:hover{background:var(--accent-light)}.button.secondary{color:var(--text);background:var(--panel);border-color:var(--line)}
-.account-button{max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.account-button{max-width:228px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .main{max-width:1450px;margin:0 auto;padding:29px clamp(18px,3vw,42px) 48px}
 .hero{position:relative;overflow:hidden;display:flex;align-items:center;aspect-ratio:3/1;padding:clamp(12px,3vw,42px);border-radius:17px;border:1px solid #583884;background:#301447 url('/assets/mambo-purple-sunset.png') center/cover no-repeat}
 .hero--orz{background-image:url('/assets/mambo-orz-track.webp')}
