@@ -1,7 +1,7 @@
 import React,{useEffect,useRef,useState} from 'react'
 import {db,dateText,go,href,langs,profilePath,profileDisplayInfo,rows,rpc,useLoad,value} from './api'
 import {useLanguage} from './language'
-import {Alert,Empty,Gate,Icon,Link,MemberName,PageTitle,Rating,Section,Verdict} from './ui'
+import {Alert,Empty,Gate,Icon,Link,MemberName,MemberRating,PageTitle,Rating,Section,Verdict} from './ui'
 import {validRating} from './problemMetadata'
 import './profile.css'
 
@@ -29,7 +29,7 @@ async function profileData(name,isOwn,viewer){
   const [avatar,activity,profiles]=await Promise.all([
     rpc('profile_avatar',{p_user:member.id}),rpc('profile_activity',{p_user:member.id}),profileDisplayInfo([member.id]),
   ])
-  return {member:{...member,banner_rank:profiles.get(member.id)?.banner_rank},avatar,activity,verdicts:activity.verdicts}
+  return {member:{...member,banner_rank:profiles.get(member.id)?.banner_rank,rating:profiles.get(member.id)?.rating??0},avatar,activity,verdicts:activity.verdicts}
 }
 
 function Avatar({image,name}){
@@ -246,6 +246,7 @@ export function Profile({identifier,params,session,profile,problems,refresh}){
       <Avatar key={avatar||'fallback'} image={avatar} name={member.handle}/>
       <div className="profile-identity"><h1><MemberName member={member}/></h1>{member.username&&<p>@{member.username}</p>}
         <small>{tr('Tham gia')} {dateText(member.created_at,language)}</small>
+        <div className="profile-rating"><small>Rating</small> <MemberRating value={member.rating}/></div>
       </div>
       {member.is_admin&&<span className="badge subtle">{tr('Quản trị viên')}</span>}
     </header>

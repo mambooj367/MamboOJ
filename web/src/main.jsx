@@ -4,7 +4,7 @@ import {createRoot} from 'react-dom/client'
 import {db,profilePath,readRoute,rows,rpc,useLoad,value} from './api'
 import {Alert,Empty,Icon,Link,MemberName,Theme} from './ui'
 import {Home,Problemset} from './Problems'
-import {Contest,Standings} from './Community'
+import {Contest,Members,Standings} from './Community'
 import {Account} from './Account'
 import {Admin} from './Admin'
 import {VisitCaptcha} from './VisitCaptcha'
@@ -12,7 +12,7 @@ import {localizeProblem} from './problemMetadata'
 import './style.css'
 import './interface.css'
 
-const nav=[['','Tổng quan','home'],['problems','Kho bài','book'],['submissions','Bài nộp','code'],['contests','Kỳ thi','cup'],['standings','Xếp hạng','bars']]
+const nav=[['','Tổng quan','home'],['problems','Kho bài','book'],['submissions','Bài nộp','code'],['contests','Kỳ thi','cup'],['standings','Xếp hạng','bars'],['members','Thành viên','search']]
 const labels=Object.fromEntries(nav.map(([path,label])=>[path,label]))
 const validId=s=>/^[A-Za-z0-9_-]{1,48}$/.test(s||'')
 const Profile=lazy(()=>import('./Profile').then(module=>({default:module.Profile})))
@@ -87,6 +87,7 @@ function App(){
      case 'submissions':return <Submissions key={routeKey+':'+userId} {...shared} id={id} problems={problems}/>
      case 'contests':return <Contest key={routeKey+':'+userId} {...shared} id={id}/>
      case 'standings':return <Standings key={routeKey+':'+userId} {...shared} contestId={id}/>
+     case 'members':return <Members key={userId} {...shared}/>
      case 'profile':return <Profile key={String(id)+':'+userId} {...shared} identifier={id} params={route.params} problems={problems} refresh={member.refresh}/>
      case 'account':return <Account key={routeKey} {...shared} mode={id} params={route.params}/>
      case 'admin':return <Admin key={userId} {...shared} health={health.data} reloadCatalog={list.refresh}/>

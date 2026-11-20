@@ -32,6 +32,11 @@ export function MemberName({member,fallback}){
  return <span className="member-name"><span className="member-handle">{member?.handle||fallback}</span>{rank&&<span className={'badge rank-badge rank-'+member.banner_rank}>{rank}</span>}</span>
 }
 export function Rating({value}){return validRating(value)?<span className="badge subtle">*{value}</span>:<span aria-hidden="true">—</span>}
+const memberRatingColors=[[2400,'grandmaster'],[2200,'master'],[1900,'candidate'],[1600,'expert'],[1400,'specialist'],[1200,'pupil'],[1,'newbie']]
+export function MemberRating({value=0}){
+ const color=memberRatingColors.find(([min])=>value>=min)?.[1]||'unrated'
+ return <span className={'badge member-rating rating-'+color}>{value}</span>
+}
 export function Verdict({row}){const v=row.verdict||row.state;return <span className={'badge '+(v==='AC'?'easy':v==='Running'?'medium':row.state==='Finished'?'hard':'subtle')}>{v}</span>}
 export function Gate({session,profile}){
  const {tr}=useLanguage()

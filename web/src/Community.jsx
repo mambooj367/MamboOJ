@@ -1,19 +1,33 @@
 import {useLanguage} from './language'
-import React from 'react'
-import {rows,rpc,value,useLoad,dateText,profilePath,profileDisplayInfo,db} from './api'
-import {Alert,Empty,Gate,Icon,Link,MemberName,PageTitle,Section} from './ui'
+import React,{useState} from 'react'
+import {rows,value,useLoad,dateText,profilePath,profileDisplayInfo,db} from './api'
+import {Alert,Empty,Gate,Icon,Link,MemberName,MemberRating,PageTitle,Section} from './ui'
 import {localizeProblem} from './problemMetadata'
 
-async function rankings(contestId){
+async function standingsPage(contestId,offset=0){
   const args={p_contest:contestId||null}
-  const response=await db.rpc('mambo_standings_with_usernames',args)
-  const entries=await (response.error?.code==='PGRST202'?rpc('standings',args):value(response))
+  const response=await db.rpc('mambo_standings_with_usernames',args).range(offset,offset+249)
+  return value(response.error?.code==='PGRST202'?db.rpc('mambo_standings',args).range(offset,offset+249):response)
+}
+
+async function allPages(load){
+  const entries=[]
+  for(let offset=0;;offset+=250){
+    const page=await load(offset)
+    entries.push(...page)
+    if(page.length<250)return entries
+  }
+}
+
+async function rankings(contestId){
+  const entries=await allPages(offset=>standingsPage(contestId,offset))
   const profiles=await profileDisplayInfo(entries.map(row=>row.user_id))
   const excluded=entries.filter(row=>profiles.get(row.user_id)?.is_admin)
   return entries.filter(row=>!profiles.get(row.user_id)?.is_admin).map(row=>({
     ...row,
     place:Number(row.place)-excluded.filter(admin=>Number(admin.place)<Number(row.place)).length,
     banner_rank:profiles.get(row.user_id)?.banner_rank,
+    rating:profiles.get(row.user_id)?.rating??0,
   }))
 }
 
@@ -55,8 +69,60 @@ export function Standings({contestId,session,profile}){
   },[contestId,profile?.enabled],20000)
   if(!profile?.enabled)return <><PageTitle title={tr("Bảng xếp hạng")}/><Gate session={session} profile={profile}/></>
   const {entries,contest}=query.data||{}
-  return <>{contestId&&<Link to={'contests/'+contestId} className="textlink">{tr("‹ Về kỳ thi")}</Link>}<PageTitle title={tr("Bảng xếp hạng")} subtitle={contest?.title||(!contestId?tr("Luyện tập"):null)}/>
-    <Alert>{query.error}</Alert><section className="panel"><div className="scroll"><table><thead><tr><th>{tr("Hạng")}</th><th>{tr("Thành viên")}</th><th>{tr("Bài đã giải")}</th><th>{tr("Điểm")}</th>{contest?.mode==='ICPC'&&<th>Penalty</th>}</tr></thead><tbody>
-    {entries?.map(r=><tr key={r.user_id}><td className="mono">#{r.place}</td><td><Link className="problem-link" to={profilePath({username:r.username,id:r.user_id})}><MemberName member={r}/></Link></td><td>{r.solved}</td><td>{Number(r.points).toLocaleString(language==='en'?'en-US':'vi-VN')}</td>{contest?.mode==='ICPC'&&<td>{r.penalty}{tr(" phút")}</td>}</tr>)}
+  return <>{contestId&&<Link to={'contests/'+contestId} className="textlink">{tr("‹ Về kỳ thi")}</Link>}<PageTitle title={tr("Bảng xếp hạng")} subtitle={contest?.title||(!contestId?tr("Luyện tập"):null)} action={<Link to="members" className="button secondary"><Icon name="search"/>{tr("Tìm thành viên")}</Link>}/>
+    <Alert>{query.error}</Alert><section className="panel"><div className="scroll"><table><thead><tr><th>{tr("Hạng")}</th><th>{tr("Thành viên")}</th><th>{tr("Bài đã giải")}</th><th>{tr("Điểm")}</th><th>Rating</th>{contest?.mode==='ICPC'&&<th>Penalty</th>}</tr></thead><tbody>
+    {entries?.map(r=><tr key={r.user_id}><td className="mono">#{r.place}</td><td><Link className="problem-link" to={profilePath({username:r.username,id:r.user_id})}><MemberName member={r}/></Link></td><td>{r.solved}</td><td>{Number(r.points).toLocaleString(language==='en'?'en-US':'vi-VN')}</td><td><MemberRating value={r.rating}/></td>{contest?.mode==='ICPC'&&<td>{r.penalty}{tr(" phút")}</td>}</tr>)}
     </tbody></table></div>{!entries?.length&&<Empty>{query.loading?tr("Đang tải…"):tr("Chưa có kết quả để xếp hạng.")}</Empty>}</section></>
+}
+
+
+const memberMetrics=[['points','Điểm'],['solved','Bài đã giải'],['rating','Rating']]
+const foldName=value=>value.toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu,'').replaceAll('đ','d')
+
+export function Members({session,profile}){
+  const {tr,language}=useLanguage()
+  const [search,setSearch]=useState(''),[minimums,setMinimums]=useState({}),[sort,setSort]=useState('rating')
+  const query=useLoad(async()=>{
+    if(!profile?.enabled)return []
+    const [profiles,practice]=await Promise.all([
+      allPages(offset=>value(rows('profiles').eq('enabled',true).eq('is_admin',false).order('id').range(offset,offset+249))),
+      allPages(offset=>standingsPage(null,offset)),
+    ])
+    const totals=new Map(practice.map(entry=>[entry.user_id,entry]))
+    return profiles.map(member=>({...member,rating:member.rating??0,
+      points:Number(totals.get(member.id)?.points??0),solved:totals.get(member.id)?.solved??0}))
+  },[session?.user.id,profile?.enabled])
+  if(!profile?.enabled)return <><PageTitle title={tr('Thành viên')}/><Gate session={session} profile={profile}/></>
+  const searchText=foldName(search.trim().replace(/^@/,''))
+  const members=(query.data||[]).filter(member=>
+    (foldName(member.handle).includes(searchText)||foldName(member.username||'').includes(searchText))&&
+    memberMetrics.every(([field])=>member[field]>=Number(minimums[field]||0))
+  ).sort((a,b)=>b[sort]-a[sort]||a.handle.localeCompare(b.handle,language)||a.id.localeCompare(b.id))
+  const format=new Intl.NumberFormat(language)
+  return <>
+    <PageTitle title={tr('Thành viên')}/>
+    <Alert>{query.error}</Alert>
+    <div className="member-directory">
+      <aside className="panel article form-stack">
+        <label>{tr('Tìm thành viên')}<input type="search" value={search} placeholder={tr('Tên hiển thị hoặc tên đăng nhập')} onChange={e=>setSearch(e.target.value)}/></label>
+        {memberMetrics.map(([field,label])=><label key={field}>{tr(label)} {tr('tối thiểu')}
+          <input type="number" min="0" step={field==='points'?'any':'1'} value={minimums[field]??''} placeholder="0"
+            onChange={e=>setMinimums({...minimums,[field]:e.target.value})}/>
+        </label>)}
+        <label>{tr('Sắp xếp theo')}<select value={sort} onChange={e=>setSort(e.target.value)}>
+          {memberMetrics.map(([field,label])=><option key={field} value={field}>{tr(label)}</option>)}
+        </select></label>
+      </aside>
+      <section className="panel"><div className="scroll"><table>
+        <thead><tr><th>{tr('Thành viên')}</th><th>{tr('Điểm')}</th><th>{tr('Bài đã giải')}</th><th>Rating</th></tr></thead>
+        <tbody>{members.map(member=><tr key={member.id}>
+          <td><Link className="problem-link" to={profilePath(member)}><MemberName member={member}/></Link>
+            {member.username&&member.username!==member.handle&&<small>@{member.username}</small>}</td>
+          <td>{format.format(member.points)}</td><td>{member.solved}</td><td><MemberRating value={member.rating}/></td>
+        </tr>)}</tbody>
+      </table></div>
+      {!members.length&&<Empty>{tr(query.loading?'Đang tải…':'Không tìm thấy thành viên phù hợp.')}</Empty>}
+      </section>
+    </div>
+  </>
 }

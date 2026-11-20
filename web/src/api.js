@@ -24,12 +24,14 @@ export async function profileDisplayInfo(ids){
   const unique=[...new Set(ids)]
   const batches=[]
   for(let start=0;start<unique.length;start+=100){
-    batches.push(rows('profiles','id,banner_rank,is_admin').in('id',unique.slice(start,start+100)))
+    batches.push(unique.slice(start,start+100))
   }
-  const results=await Promise.all(batches)
-  const profiles=await Promise.all(results.map((result,index)=>result.error?.code==='42703'
-    ?value(rows('profiles','id,is_admin').in('id',unique.slice(index*100,index*100+100)))
-    :value(result)))
+  const profiles=await Promise.all(batches.map(async batch=>{
+    const select=columns=>rows('profiles',columns).in('id',batch)
+    let result=await select('id,banner_rank,is_admin,rating')
+    if(result.error?.code==='42703')result=await select('id,banner_rank,is_admin')
+    return value(result.error?.code==='42703'?select('id,is_admin'):result)
+  }))
   return new Map(profiles.flat().map(row=>[row.id,row]))
 }
 export function useLoad(fn,deps,interval=0) {

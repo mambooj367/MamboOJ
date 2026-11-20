@@ -141,7 +141,13 @@ export function Admin({profile,session,health,reloadCatalog}){
  <div className="scroll"><table><thead><tr><th>{tr("Mã bài")}</th><th>{tr("Tên bài")}</th><th>{tr("Trạng thái")}</th><th>{tr("Thao tác")}</th></tr></thead><tbody>{items.map(p=><tr key={p.slug}><td className="mono">{p.slug}</td><td>{p.info.title}</td><td>{p.archived?tr("Đã lưu trữ"):p.published?tr("Đã công bố"):tr("Ẩn")}</td><td><div className="inline"><button disabled={busy} className="textlink" onClick={()=>setEdit({item:p})}>{tr("Sửa")}</button>{!p.archived&&(archive===p.slug?<><button disabled={busy} className="textlink" onClick={()=>save(async()=>{await rpc('archive',{p_slug:p.slug});setArchive(null)},tr("Đã lưu trữ bài."))}>{tr("Xác nhận lưu trữ")}</button><button className="textlink" onClick={()=>setArchive(null)}>{tr("Hủy")}</button></>:<button className="textlink" onClick={()=>setArchive(p.slug)}>{tr("Lưu trữ")}</button>)}</div></td></tr>)}</tbody></table></div></>}
  {tab==='contests'&&<><div className="padded"><button className="button" disabled={busy} onClick={()=>setEdit({kind:'new'})}>{tr("Thêm kỳ thi")}</button></div>
  {edit&&<ContestForm key={edit.item?.id||'new'} item={edit.item} problemList={query.data?.problems||[]} lineup={query.data?.lineup?.filter(p=>p.contest_id===edit.item?.id)} save={save} cancel={()=>setEdit(null)}/>}
- <div className="list">{query.data?.contests?.map(c=><div key={c.id}><Link to={'contests/'+c.id}>{c.title}</Link><small>{c.mode} · {dateText(c.starts_at,language)}</small>{Date.now()<Date.parse(c.starts_at)&&<button className="textlink" onClick={()=>setEdit({item:c})}>{tr("Sửa")}</button>}</div>)}</div>
+ <div className="list">{query.data?.contests?.map(c=><div key={c.id}><Link to={'contests/'+c.id}>{c.title}</Link><small>{c.mode} · {dateText(c.starts_at,language)}</small>
+ {c.rating_finalized_at?<small>{tr('Đã chốt rating')}</small>:Object.hasOwn(c,'rating_finalized_at')&&Date.now()>=Date.parse(c.ends_at)&&
+   <button type="button" className="button secondary" disabled={busy} onClick={()=>{
+     if(window.confirm(tr('Chốt rating một lần theo kết quả hiện tại?')))
+       save(()=>rpc('finalize_contest_rating',{p_contest:c.id}),tr('Đã chốt rating'))
+   }}>{tr('Chốt rating')}</button>}
+ {Date.now()<Date.parse(c.starts_at)&&<button className="textlink" onClick={()=>setEdit({item:c})}>{tr("Sửa")}</button>}</div>)}</div>
  {!query.data?.contests?.length&&<Empty>{query.loading?tr("Đang tải…"):tr("Chưa có kỳ thi.")}</Empty>}</>}
  {tab==='profiles'&&<div className="scroll"><table>
  <thead><tr><th>{tr("Thành viên")}</th><th>{tr("Quyền")}</th><th>{tr("Rank banner")}</th><th>{tr("Trạng thái")}</th><th>{tr("Thao tác")}</th></tr></thead>

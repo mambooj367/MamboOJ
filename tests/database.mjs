@@ -574,6 +574,24 @@ async function exercise() {
     await db.query("UPDATE public.mambo_submissions SET created_at=now()-interval '61 minutes' WHERE user_id=$1", [rateUser]);
     assert.ok(await submit(rateUser));
   });
+  await test('contest rating starts at zero, requires admin and finalizes once after the contest', async () => {
+    const finalize = () => value('SELECT public.mambo_finalize_contest_rating($1)', [icpc]);
+    const rating = id => value('SELECT rating FROM public.mambo_profiles WHERE id=$1', [id]);
+    await asMember(alice);
+    assert.equal(await rating(alice), 0);
+    await rejectsPermission(finalize);
+    await asMember(admin);
+    await assert.rejects(finalize, /kỳ thi kết thúc/);
+    await asOwner();
+    await db.query("UPDATE public.mambo_contests SET ends_at=now()-interval '1 minute' WHERE id=$1", [icpc]);
+    await asMember(admin);
+    assert.equal(await finalize(), 2);
+    assert.equal(await finalize(), 0);
+    assert.equal(await rating(bob), 100);
+    assert.equal(await rating(alice), 10);
+    assert.equal(await rating(rateUser), 0);
+    assert.equal(await rating(admin), 0);
+  });
   await test('CSES import requires an admin, preserves an existing version and queues a native submission', async () => {
     const bundle = JSON.parse(gunzipSync(await readFile(join(root, 'db/imports/mambo-cses-tests.json.gz'))));
     const { info: cses, cases } = bundle.problems.find(item => item.info.slug === 'CSES1072');
