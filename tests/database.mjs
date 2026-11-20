@@ -151,7 +151,7 @@ async function setup() {
 
 async function exercise() {
   await setup();
-  await test('seed, Auth trigger/backfill, RLS on all 11 Mambo tables', async () => {
+  await test('seed, Auth trigger/backfill, RLS on all 12 Mambo tables', async () => {
     await asOwner();
     assert.equal(await value('SELECT count(*)::int FROM public.mambo_profiles'), 5);
     assert.equal(await value('SELECT count(*)::int FROM public.mambo_problems WHERE published'), 24);
@@ -159,7 +159,7 @@ async function exercise() {
       WHERE revision=1 AND info->>'author'='Mambo367' AND info->>'source'=''`), 24);
     assert.equal(await value('SELECT sum(jsonb_array_length(cases))::int FROM mambo_private.testsets'), 168);
     assert.equal(await value(`SELECT count(*)::int FROM pg_class c JOIN pg_namespace n ON c.relnamespace=n.oid
-      WHERE c.relkind='r' AND c.relrowsecurity AND ((n.nspname='public' AND c.relname LIKE 'mambo_%') OR n.nspname='mambo_private')`), 11);
+      WHERE c.relkind='r' AND c.relrowsecurity AND ((n.nspname='public' AND c.relname LIKE 'mambo_%') OR n.nspname='mambo_private')`), 12);
     await role('anon');
     assert.equal(await value('SELECT count(*)::int FROM public.mambo_problems'), 24);
     assert.equal((await value('SELECT public.mambo_health()')).online, false);
@@ -229,6 +229,29 @@ async function exercise() {
     await rejectsPermission(() => value('SELECT public.mambo_my_username()'));
     await asOwner();
     await db.query('DELETE FROM auth.users WHERE id IN ($1, $2)', newAccounts.map(([, id]) => id));
+  });
+  await test('username profile links and avatar changes obey membership and ownership', async () => {
+    const png = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+gv4QAAAAASUVORK5CYII=';
+    await role('anon');
+    await rejectsPermission(() => rows("SELECT * FROM public.mambo_profile_by_name('alice')"));
+    await asMember(bob);
+    assert.equal((await one("SELECT * FROM public.mambo_profile_by_name('aLiCe')")).id, alice);
+    assert.equal((await one('SELECT * FROM public.mambo_profile_by_name($1)', [alice])).username, 'Alice');
+    assert.deepEqual(await rows('SELECT * FROM public.mambo_profile_by_name($1)', [waitingMember]), []);
+    await asMember(waitingMember);
+    await rejectsPermission(() => value("SELECT public.mambo_update_profile('Pending',true,$1)", [png]));
+    await asMember(alice);
+    await assert.rejects(() => value("SELECT public.mambo_update_profile('Changed',true,$1)", ['data:image/png;base64,AAAA']), /không hợp lệ/);
+    assert.equal((await one("SELECT * FROM public.mambo_profile_by_name('Alice')")).handle, 'Alice');
+    await value("SELECT public.mambo_update_profile('Alice',true,$1)", [png]);
+    await asMember(bob);
+    assert.equal(await value('SELECT public.mambo_profile_avatar($1)', [alice]), png);
+    await value("SELECT public.mambo_update_profile('Bob',true,NULL)");
+    assert.equal(await value('SELECT public.mambo_profile_avatar($1)', [alice]), png);
+    await rejectsPermission(() => rows('SELECT image FROM mambo_private.profile_avatars'));
+    await asMember(alice);
+    await value("SELECT public.mambo_update_profile('Alice',true,NULL)");
+    assert.equal(await value('SELECT public.mambo_profile_avatar($1)', [alice]), null);
   });
   await test('password signup expires only for unapproved new accounts', async () => {
     await asOwner();
@@ -335,6 +358,12 @@ async function exercise() {
     const recorded = await getSubmission(first);
     assert.deepEqual([recorded.state, recorded.verdict, Number(recorded.score), recorded.time_ms,
       recorded.memory_kb, recorded.compiler], ['Finished', 'AC', 100, 17, 2400, caps.cpp17]);
+    await asMember(bob);
+    const activity = await value('SELECT public.mambo_profile_activity($1)', [alice]);
+    assert.deepEqual(activity.problems.MBO001, {solved: true, bestScore: 100, attempts: 1});
+    assert.deepEqual(activity.days, {[activity.today]: 1});
+    assert.equal(activity.points, 100);
+    assert.equal((await one('SELECT username FROM public.mambo_standings_with_usernames(NULL) WHERE user_id=$1', [alice])).username, 'Alice');
   });
   await test('expired leases cannot write; retries progress to JE on the third attempt', async () => {
     const job1 = await claim();

@@ -1,0 +1,259 @@
+import React,{useEffect,useRef,useState} from 'react'
+import {db,dateText,go,href,langs,profilePath,rows,rpc,useLoad,value} from './api'
+import {useLanguage} from './language'
+import {Alert,Empty,Gate,Icon,Level,Link,PageTitle,Section,Verdict} from './ui'
+import './profile.css'
+
+const DAY=86400000
+const PAGE_SIZE=25
+const tabs=[['overview','Giới thiệu'],['problems','Bài tập'],['submissions','Bài nộp']]
+const avatarTypes=['image/png','image/jpeg','image/webp']
+const profileStates={solved:'Đã giải',attempted:'Đã thử',new:'Chưa làm'}
+
+async function profileData(name,isOwn,viewer){
+  const lookup=await db.rpc('mambo_profile_by_name',{p_name:name}).maybeSingle()
+  if(lookup.error?.code==='PGRST202'){
+    const legacyId=/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(name)
+    const member=isOwn?viewer:legacyId?await value(rows('profiles').eq('id',name).maybeSingle()):null
+    if(!member)return null
+    const stats=await rpc('stats',{p_user:member.id})
+    const verdicts=stats?.verdicts||{}
+    return {member,verdicts,activity:{
+      problems:Object.fromEntries((stats?.solved||[]).map(slug=>[slug,{solved:true,bestScore:100}])),
+      total:Object.values(verdicts).reduce((sum,count)=>sum+count,0),
+    }}
+  }
+  const member=await value(lookup)
+  if(!member)return null
+  const [avatar,activity]=await Promise.all([
+    rpc('profile_avatar',{p_user:member.id}),rpc('profile_activity',{p_user:member.id}),
+  ])
+  return {member,avatar,activity,verdicts:activity.verdicts}
+}
+
+function Avatar({image,name}){
+  const [failed,setFailed]=useState(false)
+  return <div className="profile-avatar" aria-hidden="true">
+    {image&&!failed?<img src={image} alt="" onError={()=>setFailed(true)}/>:<span>{Array.from(name||'?').slice(0,2).join('').toUpperCase()}</span>}
+  </div>
+}
+
+function ActivityCalendar({days,today}){
+  const {tr,language}=useLanguage()
+  const [selected,setSelected]=useState(null)
+  const locale=language==='en'?'en-US':'vi-VN'
+  const last=Date.parse(today+'T00:00:00Z')
+  const finalWeekday=(new Date(last).getUTCDay()+6)%7
+  const first=last-(51*7+finalWeekday)*DAY
+  const dateLabel=new Intl.DateTimeFormat(locale,{dateStyle:'medium',timeZone:'UTC'})
+  const monthLabel=new Intl.DateTimeFormat(locale,{month:'short',timeZone:'UTC'})
+  const total=Object.values(days).reduce((sum,count)=>sum+count,0)
+  const describe=(date,count)=>dateLabel.format(date)+' · '+count+' '+tr('lượt nộp')
+  return <Section title={tr('Hoạt động nộp bài')}>
+    <div className="profile-activity">
+      <div className="profile-calendar-scroll">
+        <div className="profile-calendar">
+          <div className="profile-months">{Array.from({length:52},(_,i)=>{
+            const date=new Date(first+i*7*DAY)
+            const previous=new Date(+date-7*DAY)
+            const showMonth=i===0?new Date(+date+7*DAY).getUTCMonth()===date.getUTCMonth():date.getUTCMonth()!==previous.getUTCMonth()
+            const label=language==='vi'?'T'+(date.getUTCMonth()+1):monthLabel.format(date)
+            return <span key={i}>{showMonth?label:''}</span>
+          })}</div>
+          <div className="profile-days">
+            {Array.from({length:364},(_,i)=>{
+              const date=new Date(first+i*DAY)
+              const day=date.toISOString().slice(0,10)
+              const count=days[day]||0
+              const level=count>=10?4:count>=5?3:count>=2?2:count
+              return count?<button key={day} type="button" data-level={level} aria-label={describe(date,count)} title={describe(date,count)} aria-pressed={selected===day} onClick={()=>setSelected(day)}/>
+                :<span key={day} data-level="0" className={+date>last?'future':undefined}/>
+            })}
+          </div>
+        </div>
+      </div>
+      <div className="profile-activity-foot">
+        <span aria-live="polite">{selected?describe(new Date(selected+'T00:00:00Z'),days[selected]):total+' '+tr('lượt nộp trong 52 tuần')}</span>
+        <div className="profile-legend" aria-hidden="true">{tr('Ít')}{[0,1,2,3,4].map(level=><span data-level={level} key={level}/>)}{tr('Nhiều')}</div>
+      </div>
+    </div>
+  </Section>
+}
+
+function ProfileProblems({problems,activity}){
+  const {tr}=useLanguage()
+  const [filter,setFilter]=useState('all')
+  const bySlug=new Map(problems.map(problem=>[problem.slug,problem]))
+  for(const slug of Object.keys(activity.problems)){
+    if(!bySlug.has(slug))bySlug.set(slug,{slug,title:slug})
+  }
+  const entries=[...bySlug.values()].map(problem=>{
+    const attempt=activity.problems[problem.slug]
+    return {problem,attempt,state:attempt?.solved?'solved':attempt?'attempted':'new'}
+  }).filter(entry=>filter==='all'||entry.state===filter)
+  return <Section title={tr('Trạng thái làm bài')}>
+    <div className="profile-toolbar"><select aria-label={tr('Trạng thái')} value={filter} onChange={e=>setFilter(e.target.value)}>
+      <option value="all">{tr('Mọi trạng thái')}</option>
+      {Object.entries(profileStates).map(([key,label])=><option value={key} key={key}>{tr(label)}</option>)}
+    </select></div>
+    {!entries.length?<Empty>{tr('Không tìm thấy bài phù hợp.')}</Empty>:<div className="scroll"><table>
+      <thead><tr><th>{tr('Mã bài')}</th><th>{tr('Bài tập')}</th><th>{tr('Trạng thái')}</th><th>{tr('Điểm cao nhất')}</th></tr></thead>
+      <tbody>{entries.map(({problem,attempt,state})=><tr key={problem.slug}>
+        <td className="mono">{problem.slug}</td><td><Link className="problem-link" to={'problems/'+problem.slug}>{problem.title}</Link>{problem.difficulty&&<small><Level value={problem.difficulty}/></small>}</td>
+        <td><span className={'badge '+(state==='solved'?'easy':state==='attempted'?'medium':'subtle')}>{tr(profileStates[state])}</span></td>
+        <td>{attempt?.bestScore==null?'—':attempt.bestScore+'%'}</td>
+      </tr>)}</tbody>
+    </table></div>}
+  </Section>
+}
+
+function ProfileSubmissions({member,problems}){
+  const {tr,language}=useLanguage()
+  const [page,setPage]=useState(0)
+  const start=page*PAGE_SIZE
+  const query=useLoad(()=>value(rows('submissions','id,slug,language,state,verdict,time_ms,memory_kb,score,created_at')
+    .eq('user_id',member.id).order('created_at',{ascending:false}).order('id',{ascending:false}).range(start,start+PAGE_SIZE)),[member.id,page],6000)
+  const titles=new Map(problems.map(problem=>[problem.slug,problem.title]))
+  const items=query.data?.slice(0,PAGE_SIZE)||[]
+  return <Section title={tr('Lịch sử bài nộp')}>
+    <Alert>{query.error}</Alert>
+    {items.length?<div className="scroll"><table>
+      <thead><tr><th>{tr('Bài tập')}</th><th>{tr('Kết quả')}</th><th>{tr('Ngôn ngữ')}</th><th>{tr('Thời gian chạy')}</th><th>{tr('Bộ nhớ')}</th><th>{tr('Điểm')}</th><th>{tr('Đã nộp')}</th></tr></thead>
+      <tbody>{items.map(row=><tr key={row.id}>
+        <td><Link className="problem-link" to={'problems/'+row.slug}>{titles.get(row.slug)||row.slug}</Link><small>{row.slug}</small></td>
+        <td><Link to={'submissions/'+row.id}><Verdict row={row}/></Link></td>
+        <td>{langs[row.language]||row.language}</td><td>{row.time_ms==null?'—':row.time_ms+' ms'}</td>
+        <td>{row.memory_kb==null?'—':(row.memory_kb/1024).toFixed(1)+' MiB'}</td><td>{row.score??'—'}</td>
+        <td>{dateText(row.created_at,language)}</td>
+      </tr>)}</tbody>
+    </table></div>:<Empty>{tr(query.loading?'Đang tải…':'Chưa có bài nộp.')}</Empty>}
+    {(page>0||query.data?.length>PAGE_SIZE)&&<div className="inline profile-toolbar">
+      <button type="button" className="button secondary" disabled={page===0||query.loading} onClick={()=>setPage(i=>i-1)}>{tr('Trang trước')}</button>
+      <span>{tr('Trang')} {page+1}</span>
+      <button type="button" className="button secondary" disabled={!(query.data?.length>PAGE_SIZE)||query.loading} onClick={()=>setPage(i=>i+1)}>{tr('Trang sau')}</button>
+    </div>}
+  </Section>
+}
+
+async function resizeAvatar(file){
+  if(!avatarTypes.includes(file.type)||file.size>5*1024*1024)throw new Error('Chọn ảnh PNG, JPEG hoặc WebP tối đa 5 MiB.')
+  const bitmap=await createImageBitmap(file).catch(()=>{throw new Error('Không đọc được ảnh đại diện.')})
+  try{
+    const canvas=document.createElement('canvas')
+    canvas.width=canvas.height=160
+    const context=canvas.getContext('2d')
+    const side=Math.min(bitmap.width,bitmap.height)
+    context.drawImage(bitmap,(bitmap.width-side)/2,(bitmap.height-side)/2,side,side,0,0,160,160)
+    const image=canvas.toDataURL('image/webp',0.82)
+    if(image.length>65560)throw new Error('Ảnh đại diện quá lớn sau khi thu nhỏ.')
+    return image
+  }finally{bitmap.close()}
+}
+
+function ProfileSettings({member,avatar,afterSave}){
+  const {tr}=useLanguage()
+  const [image,setImage]=useState(undefined)
+  const [loading,setLoading]=useState(false)
+  const [saving,setSaving]=useState(false)
+  const [notice,setNotice]=useState('')
+  const fileInput=useRef(null)
+  const preview=image===undefined?avatar:image
+
+  async function readFile(event){
+    const file=event.target.files[0]
+    if(!file)return
+    setNotice('')
+    setLoading(true)
+    try{setImage(await resizeAvatar(file))}
+    catch(error){setNotice(error.message);if(fileInput.current)fileInput.current.value=''}
+    finally{setLoading(false)}
+  }
+
+  async function save(event){
+    event.preventDefault()
+    if(loading||saving)return
+    const handle=String(new FormData(event.currentTarget).get('handle')).trim()
+    setSaving(true)
+    setNotice('')
+    try{
+      if(member.username)await rpc('update_profile',{p_handle:handle,p_avatar_changed:image!==undefined,p_image:image??null})
+      else await rpc('rename',{p_handle:handle})
+      setImage(undefined)
+      if(fileInput.current)fileInput.current.value=''
+      afterSave()
+    }catch(error){setNotice(error.message)}
+    finally{setSaving(false)}
+  }
+
+  return <Section title={tr('Chỉnh sửa hồ sơ')}>
+    <form className="form-stack padded" onSubmit={save}>
+      {member.username&&<>
+        <Avatar key={preview||'fallback'} image={preview} name={member.handle}/>
+        <label>{tr('Ảnh đại diện')}<input ref={fileInput} type="file" accept={avatarTypes.join(',')} disabled={loading||saving} onChange={readFile}/><small>{tr('PNG, JPEG hoặc WebP, tối đa 5 MiB.')}</small></label>
+        {preview&&<button type="button" className="textlink" disabled={loading||saving} onClick={()=>{setImage(null);if(fileInput.current)fileInput.current.value=''}}>{tr('Xóa ảnh đại diện')}</button>}
+      </>}
+      <label>{tr('Tên hiển thị')}<input name="handle" defaultValue={member.handle} maxLength={60} required/></label>
+      <Alert>{tr(notice)}</Alert>
+      <div><button className="button" disabled={saving||loading}>{tr(saving?'Đang lưu…':'Lưu hồ sơ')}</button></div>
+    </form>
+  </Section>
+}
+
+export function Profile({identifier,params,session,profile,problems,refresh}){
+  const {tr,language}=useLanguage()
+  const [notice,setNotice]=useState('')
+  const userId=session?.user.id
+  const name=identifier||profile?.username||userId
+  const selfRequest=!identifier||identifier===userId
+  const query=useLoad(()=>profile?.enabled&&name?profileData(name,selfRequest,profile):null,[name,profile?.enabled,userId])
+  const {member,avatar,activity,verdicts}=query.data||{}
+  const own=member?.id===userId
+  const tabName=params.get('tab')
+  const tab=tabs.some(([id])=>id===tabName)||tabName==='edit'&&own?tabName:'overview'
+  useEffect(()=>{
+    if(!member?.username)return
+    const suffix=params.toString()
+    const route=profilePath(member)+(suffix?'?'+suffix:'')
+    if(location.pathname+location.search+location.hash!==href(route))go(route,{replace:true})
+  },[member?.username,params])
+
+  if(!profile?.enabled)return <><PageTitle title={tr('Hồ sơ')}/><Gate session={session} profile={profile}/></>
+  if(!member)return <><PageTitle title={tr('Hồ sơ')}/><Alert>{query.error}</Alert><Empty>{tr(query.loading?'Đang tải…':'Hồ sơ không khả dụng.')}</Empty></>
+
+  const base=profilePath(member)
+  const links=own?[...tabs,['edit','Chỉnh sửa hồ sơ']]:tabs
+  const solved=Object.values(activity.problems).filter(problem=>problem.solved).length
+  const cards=[
+    ['check',solved,'Bài đã giải'],
+    ['cup',activity.points,'Tổng điểm'],
+    ['code',activity.total,'Lượt nộp'],
+    ['flag',Object.keys(activity.problems).length,'Bài đã thử'],
+  ]
+  const number=new Intl.NumberFormat(language==='en'?'en-US':'vi-VN',{maximumFractionDigits:2})
+  return <div className="member-profile">
+    <header className="panel profile-header">
+      <Avatar key={avatar||'fallback'} image={avatar} name={member.handle}/>
+      <div className="profile-identity"><h1>{member.handle}</h1>{member.username&&<p>@{member.username}</p>}
+        <small>{tr('Tham gia')} {dateText(member.created_at,language)}</small>
+      </div>
+      {member.is_admin&&<span className="badge subtle">{tr('Quản trị viên')}</span>}
+    </header>
+    <nav className="panel tabs profile-tabs" aria-label={tr('Điều hướng hồ sơ')}>
+      {links.map(([id,label])=><Link key={id} className={tab===id?'active':undefined} aria-current={tab===id?'page':undefined}
+        to={base+(id==='overview'?'':'?tab='+id)}>{tr(label)}</Link>)}
+    </nav>
+    <Alert>{query.error||tr(notice)}</Alert>
+    {tab==='overview'&&<>
+      <div className="profile-stat-grid">{cards.filter(([,count])=>count!=null).map(([icon,count,label])=><div className="stat" key={label}>
+        <span className="square violet"><Icon name={icon}/></span><div><strong>{number.format(count)}</strong><small>{tr(label)}</small></div>
+      </div>)}</div>
+      {activity.today&&<ActivityCalendar days={activity.days} today={activity.today}/>}
+      <Section title={tr('Kết quả nộp bài')}>
+        {Object.keys(verdicts).length?<div className="verdict-counts">{Object.entries(verdicts).map(([result,count])=><span className="badge subtle" key={result}>{result} · {count}</span>)}</div>:<Empty>{tr('Chưa có bài nộp.')}</Empty>}
+      </Section>
+    </>}
+    {tab==='problems'&&<ProfileProblems key={member.id} problems={problems} activity={activity}/>}
+    {tab==='submissions'&&<ProfileSubmissions key={member.id} member={member} problems={problems}/>}
+    {tab==='edit'&&own&&<ProfileSettings key={member.id} member={member} avatar={avatar} afterSave={()=>{setNotice('Đã cập nhật hồ sơ.');query.refresh();refresh()}}/>}
+  </div>
+}

@@ -1,11 +1,11 @@
 import {LanguageProvider,useLanguage} from './language'
 import React,{lazy,Suspense,useEffect,useState} from 'react'
 import {createRoot} from 'react-dom/client'
-import {db,readRoute,rows,rpc,useLoad,value} from './api'
+import {db,profilePath,readRoute,rows,rpc,useLoad,value} from './api'
 import catalog from './catalog.json'
 import {Alert,Empty,Icon,Link,Theme} from './ui'
 import {Home,Problemset} from './Problems'
-import {Contest,Profile,Standings} from './Community'
+import {Contest,Standings} from './Community'
 import {Account} from './Account'
 import {Admin} from './Admin'
 import './style.css'
@@ -13,6 +13,7 @@ import './style.css'
 const nav=[['','Tổng quan','home'],['problems','Kho bài','book'],['submit','Nộp bài','send'],['submissions','Bài nộp','code'],['contests','Kỳ thi','cup'],['standings','Xếp hạng','bars']]
 const labels=Object.fromEntries(nav.map(([path,label])=>[path,label]))
 const validId=s=>/^[A-Za-z0-9_-]{1,48}$/.test(s||'')
+const Profile=lazy(()=>import('./Profile').then(module=>({default:module.Profile})))
 const Detail=lazy(()=>import('./Submission').then(module=>({default:module.Detail})))
 const Submit=lazy(()=>import('./Submission').then(module=>({default:module.Submit})))
 const Submissions=lazy(()=>import('./Submission').then(module=>({default:module.Submissions})))
@@ -26,7 +27,11 @@ function App(){
  useEffect(()=>{
   function change(){setRoute(readRoute());setExpanded(false);window.scrollTo(0,0)}
   window.addEventListener('hashchange',change)
-  return ()=>window.removeEventListener('hashchange',change)
+  window.addEventListener('popstate',change)
+  return ()=>{
+    window.removeEventListener('hashchange',change)
+    window.removeEventListener('popstate',change)
+  }
  },[])
  useEffect(()=>{
    if(!db)return
@@ -70,19 +75,22 @@ function App(){
      case 'submissions':return <Submissions key={routeKey+':'+userId} {...shared} id={id} problems={problems}/>
      case 'contests':return <Contest key={routeKey+':'+userId} {...shared} id={id}/>
      case 'standings':return <Standings key={routeKey+':'+userId} {...shared} contestId={id}/>
-     case 'profile':return <Profile key={routeKey+':'+userId} {...shared} userId={id} problems={problems} refresh={member.refresh}/>
+     case 'profile':return <Profile key={String(id)+':'+userId} {...shared} identifier={id} params={route.params} problems={problems} refresh={member.refresh}/>
      case 'account':return <Account key={routeKey} {...shared} mode={id} params={route.params}/>
      case 'admin':return <Admin key={userId} {...shared} health={health.data} reloadCatalog={list.refresh}/>
      default:return <><Empty>{tr("Trang không tồn tại.")}</Empty><Link className="button" to="">{tr("Về tổng quan")}</Link></>
    }
  }
- const links=[...nav,['profile','Hồ sơ','user'],...(profile?.is_admin?[['admin','Quản trị','gear']]:[])]
+ const links=[...nav,[profilePath(profile),'Hồ sơ','user'],...(profile?.is_admin?[['admin','Quản trị','gear']]:[])]
  const accountTarget=session?'account':'account?next='+encodeURIComponent(route.parts.join('/')+(route.params.toString()?'?'+route.params:''))
  return <div className="shell">
    <a className="skip" href="#main-content" onClick={e=>{e.preventDefault();document.getElementById('main-content').focus()}}>{tr("Chuyển đến nội dung")}</a>
    <aside className={'sidebar'+(expanded?' open':'')} id="navigation">
     <Link className="brand" to=""><img src="/mark.svg" width="42" height="42" alt=""/><span>Mambo<span>OJ</span><small>Online Judge</small></span></Link>
-    <nav aria-label={tr("Điều hướng chính")}>{links.map(([path,label,icon])=><Link className={page===path?'nav-link selected':'nav-link'} aria-current={page===path?'page':undefined} key={path} to={path}><Icon name={icon}/><span>{tr(label)}</span></Link>)}</nav>
+    <nav aria-label={tr("Điều hướng chính")}>{links.map(([path,label,icon])=>{
+      const current=page===path||page==='profile'&&path.startsWith('profile/')
+      return <Link className={current?'nav-link selected':'nav-link'} aria-current={current?'page':undefined} key={path} to={path}><Icon name={icon}/><span>{tr(label)}</span></Link>
+    })}</nav>
     <div className="sidebar-bottom"><div className={'state-dot '+(health.data?.online?'online':'')}/><span>{!db?tr("Chưa kết nối"):health.data?.online?'Judge Online':health.data?'Judge Offline':tr("Chưa có tín hiệu")}</span></div>
    </aside>
    {expanded&&<button aria-label={tr("Đóng điều hướng")} onClick={()=>setExpanded(false)} className="mobile-overlay"/>}

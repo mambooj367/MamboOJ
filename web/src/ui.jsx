@@ -1,6 +1,6 @@
 import {useLanguage} from './language'
 import React,{useEffect,useState} from 'react'
-import {href} from './api'
+import {go,href} from './api'
 const paths={
  home:'M3 11 12 3l9 8v10h-6v-7H9v7H3z',book:'M3 4h7l2 2 2-2h7v15h-7l-2 2-2-2H3zM12 6v14',
  send:'m3 10 18-7-6 18-4-7-8-4Zm8 4 10-11',cup:'M7 3h10v5a5 5 0 0 1-10 0zM7 5H3v2a4 4 0 0 0 5 4m9-6h4v2a4 4 0 0 1-5 4m-4 3v6m-4 1h8',
@@ -10,7 +10,18 @@ const paths={
  pulse:'M2 12h5l3-8 5 16 3-8h4',code:'m8 6-6 6 6 6m8-12 6 6-6 6m-2-16-4 20',check:'m4 12 5 5L20 6',layers:'m2 8 10-5 10 5-10 5zm0 5 10 5 10-5m-20 5 10 5 10-5',logout:'M11 4H4v16h7m1-8h9m-4-4 4 4-4 4',
 }
 export function Icon({name,size=20}){return <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round"><path d={paths[name]}/></svg>}
-export const Link=({to,children,...props})=><a href={href(to)} {...props}>{children}</a>
+export function Link({to,children,onClick,...props}){
+  const target=href(to)
+  function navigate(event){
+    onClick?.(event)
+    if(event.defaultPrevented||event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey||props.target||props.download)return
+    if(target.startsWith('/profile')||location.pathname!=='/'){
+      event.preventDefault()
+      go(to)
+    }
+  }
+  return <a href={target} {...props} onClick={navigate}>{children}</a>
+}
 export function Alert({children}){return children?<div className="notice" role="status">{children}</div>:null}
 export function Empty({children}){return <p className="empty">{children}</p>}
 export function Level({value}){const {tr}=useLanguage();return <span className={'badge '+({'Dễ':'easy','Trung bình':'medium','Khó':'hard'}[value]||'')}>{tr(value)}</span>}

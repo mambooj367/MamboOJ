@@ -1,6 +1,6 @@
 import {useLanguage} from './language'
 import React,{useState} from 'react'
-import {rows,rpc,value,useLoad,dateText} from './api'
+import {rows,rpc,value,useLoad,dateText,profilePath} from './api'
 import {Alert,Empty,Gate,Link,PageTitle,Section,Verdict} from './ui'
 
 const emptyProblem={slug:'',title:'',difficulty:'Dễ',tags:[],statement:'',input_format:'',output_format:'',constraints:'',samples:[],time_ms:2000,memory_mb:256,output_kb:1024,points:100,editorial:'',complexity:'',source:'',author:''}
@@ -105,7 +105,7 @@ export function Admin({profile,session,health,reloadCatalog}){
  {tab==='profiles'&&<div className="scroll"><table>
  <thead><tr><th>{tr("Thành viên")}</th><th>{tr("Quyền")}</th><th>{tr("Trạng thái")}</th><th>{tr("Thao tác")}</th></tr></thead>
  <tbody>{items.map(p=><tr key={p.id}>
-  <td><Link to={'profile/'+p.id}>{p.handle}</Link></td>
+  <td><Link to={profilePath(p)}>{p.handle}</Link></td>
   <td>{p.is_admin?tr("Quản trị viên"):tr("Thành viên")}</td>
   <td>{p.enabled?tr("Đã duyệt"):p.rejected?tr("Đã từ chối"):tr("Chưa duyệt")}</td>
   <td>{!p.is_admin&&<div className="inline">

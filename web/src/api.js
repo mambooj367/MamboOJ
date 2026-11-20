@@ -41,9 +41,24 @@ export function useLoad(fn,deps,interval=0) {
 }
 export const langs={cpp11:'GNU C++11',cpp14:'GNU C++14',cpp17:'GNU C++17',cpp20:'GNU C++20',cpp23:'GNU C++23',py3:'Python 3'}
 export const dateText=(s,language='vi')=>s?new Date(s).toLocaleString(language==='en'?'en-US':'vi-VN',{hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit',year:'numeric'}):'—'
-export const href=(p='')=>'#/'+p
-export const go=p=>{window.location.hash='/'+p}
+export function profilePath(profile){
+  const name=profile?.username||profile?.id
+  return name?'profile/'+encodeURIComponent(name):'profile'
+}
+
+export const href=(path='')=>/^profile(?:[/?]|$)/.test(path)?'/'+path:'/#/'+path
+
+export function go(path,{replace=false}={}){
+  const target=href(path)
+  if(target===location.pathname+location.search+location.hash)return
+  if(replace)history.replaceState(null,'',target)
+  else history.pushState(null,'',target)
+  window.dispatchEvent(new PopStateEvent('popstate'))
+}
+
 export function readRoute(){
-  const [path,query='']=window.location.hash.replace(/^#\/?/,'').split('?')
+  const {pathname,search,hash}=window.location
+  const route=hash?hash.replace(/^#\/?/,''):/^\/profile(?:\/|$)/.test(pathname)?pathname.slice(1)+search:''
+  const [path,query='']=route.split('?')
   return {parts:path.split('/').filter(Boolean).map(s=>{try{return decodeURIComponent(s)}catch{return s}}),params:new URLSearchParams(query)}
 }
