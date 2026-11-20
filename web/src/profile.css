@@ -37,7 +37,8 @@
 .rating-chart{display:block;width:100%;min-width:540px;font:12px Inter,system-ui,sans-serif;user-select:none}
 .rating-chart:focus-visible{outline:2px solid var(--primary);outline-offset:-2px}
 .rating-chart text{fill:var(--muted)}
-.rating-band{fill:currentColor;opacity:.12}
+.rating-band{fill:currentColor;opacity:.21}
+[data-theme=light] .rating-band{opacity:.17}
 .rating-grid-line{stroke:var(--line);stroke-width:1}
 .rating-line{fill:none;stroke:var(--gold);stroke-width:2.5;stroke-linejoin:round}
 .rating-baseline{stroke:var(--muted);stroke-dasharray:5 5}
