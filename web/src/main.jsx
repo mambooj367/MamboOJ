@@ -2,7 +2,6 @@ import {LanguageProvider,useLanguage} from './language'
 import React,{lazy,Suspense,useEffect,useState} from 'react'
 import {createRoot} from 'react-dom/client'
 import {db,profilePath,readRoute,rows,rpc,useLoad,value} from './api'
-import catalog from './catalog.json'
 import {Alert,Empty,Icon,Link,Theme} from './ui'
 import {Home,Problemset} from './Problems'
 import {Contest,Standings} from './Community'
@@ -48,11 +47,11 @@ function App(){
  const member=useLoad(()=>userId?value(rows('profiles').eq('id',userId).maybeSingle()):null,[userId,page])
  const profile=member.data?.id===userId?member.data:null
  const list=useLoad(async()=>{
-   if(!db)return catalog
+   if(!db)return []
    const results=await value(rows('problems','slug,info').eq('published',true).eq('archived',false).order('slug'))
    return results.map(row=>row.info)
  },[userId])
- const problems=list.data??catalog
+ const problems=list.data??[]
  const health=useLoad(()=>db?rpc('health'):null,[],30000)
  const stats=useLoad(()=>profile?.enabled?rpc('stats',{p_user:userId}):null,[userId,profile?.enabled,page],20000)
  const shouldLoadDetail=!!db&&(page==='problems'||page==='submit')&&validId(id)
@@ -100,7 +99,7 @@ function App(){
       <div className="top-actions"><select className="language-select" aria-label={tr('Ngôn ngữ')} value={language} onChange={e=>setLanguage(e.target.value)}><option value="vi">Tiếng Việt</option><option value="en">English</option></select><Theme/><Link className="button secondary account-button" to={accountTarget}><Icon name="user" size={17}/>{profile?.handle||(session?tr("Tài khoản"):tr("Đăng nhập"))}</Link></div>
     </header>
     <main id="main-content" className="main" tabIndex={-1}>
-     <Alert>{authError||member.error||(list.error?tr("Máy chủ dữ liệu chưa phản hồi. Đang hiển thị kho đề đã đóng gói."):'')}</Alert>
+     <Alert>{authError||member.error||(list.error?tr("Không tải được kho bài. Hãy thử lại sau."):'')}</Alert>
      <Suspense fallback={<Empty>{tr("Đang tải…")}</Empty>}>{content()}</Suspense>
     </main>
    </div>
