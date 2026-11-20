@@ -7,7 +7,7 @@ import 'prismjs/components/prism-python'
 import markdownIt from 'markdown-it'
 import katex from 'katex'
 import 'katex/dist/katex.min.css'
-import {db,value,rows,rpc,useLoad,dateText,langs,go} from './api'
+import {db,value,rows,rpc,useLoad,dateText,langs,go,profilePath} from './api'
 import {Alert,Empty,Gate,Icon,Level,Link,PageTitle,Verdict} from './ui'
 
 const renderMath=(source,displayMode)=>katex.renderToString(source,{displayMode,throwOnError:false,trust:false,maxExpand:200,maxSize:12})
@@ -147,7 +147,7 @@ export function Submissions({session,profile,id,problems}){
   const query=useLoad(async()=>{
     if(!profile?.enabled)return []
     if(id){const row=await value(rows('submissions').eq('id',id).maybeSingle());return row?[row]:[]}
-    const list=rows('submissions','id,slug,user_id,language,state,verdict,time_ms,score,created_at').order('created_at',{ascending:false}).limit(100)
+    const list=rows('submissions','id,slug,user_id,language,state,verdict,time_ms,score,created_at,submitter:mambo_profiles(handle,username)').order('created_at',{ascending:false}).limit(100)
     return value(all?list:list.eq('user_id',session.user.id))
   },[session?.user.id,profile?.enabled,id,all],id?1800:6000)
   if(!profile?.enabled)return <><PageTitle title={tr("Bài nộp")}/><Gate session={session} profile={profile}/></>
@@ -175,7 +175,10 @@ export function Submissions({session,profile,id,problems}){
   return <><PageTitle title={tr("Bài nộp")} action={<Link to="submit" className="button"><Icon name="send"/>{tr(" Nộp bài")}</Link>}/>
     <Alert>{query.error}</Alert><section className="panel">
     <div className="tabs"><button className={!all?'active':''} onClick={()=>setAll(false)}>{tr("Của tôi")}</button><button className={all?'active':''} onClick={()=>setAll(true)}>{tr("Tất cả")}</button></div>
-    <div className="scroll"><table><thead><tr><th>{tr("Bài tập")}</th><th>{tr("Ngôn ngữ")}</th><th>{tr("Kết quả")}</th><th>{tr("Thời gian")}</th><th>{tr("Điểm")}</th><th>{tr("Đã nộp")}</th></tr></thead><tbody>{(query.data||[]).map(s=><tr key={s.id}><td><Link className="problem-link" to={'submissions/'+s.id}>{titleFor(s.slug)}</Link><small className="mono">{s.id.slice(0,8)}</small></td><td>{langs[s.language]}</td><td><Verdict row={s}/></td><td>{usage(s.time_ms,'ms')}</td><td>{s.score??'—'}</td><td>{dateText(s.created_at,language)}</td></tr>)}</tbody></table></div>
+    <div className="scroll"><table><thead><tr><th>{tr("Bài tập")}</th><th>{tr("Người nộp")}</th><th>{tr("Ngôn ngữ")}</th><th>{tr("Kết quả")}</th><th>{tr("Thời gian")}</th><th>{tr("Điểm")}</th><th>{tr("Đã nộp")}</th></tr></thead><tbody>{(query.data||[]).map(s=><tr key={s.id}><td><Link className="problem-link" to={'submissions/'+s.id}>{titleFor(s.slug)}</Link><small className="mono">{s.id.slice(0,8)}</small></td><td>{s.submitter?<>
+      <Link className="problem-link" to={profilePath({username:s.submitter.username,id:s.user_id})}>{s.submitter.handle}</Link>
+      {s.submitter.username&&s.submitter.username!==s.submitter.handle&&<small>@{s.submitter.username}</small>}
+    </>:'—'}</td><td>{langs[s.language]}</td><td><Verdict row={s}/></td><td>{usage(s.time_ms,'ms')}</td><td>{s.score??'—'}</td><td>{dateText(s.created_at,language)}</td></tr>)}</tbody></table></div>
     {!query.data?.length&&<Empty>{query.loading?tr("Đang tải…"):tr("Chưa có bài nộp nào.")}</Empty>}
     </section></>
 }
