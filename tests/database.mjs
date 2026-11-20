@@ -223,6 +223,34 @@ async function exercise() {
     await asOwner();
     await db.query('DELETE FROM auth.users WHERE id IN ($1, $2)', newAccounts.map(([, id]) => id));
   });
+  await test('password signup expires only for unapproved new accounts', async () => {
+    await asOwner();
+    const ids = Array.from({length: 3}, () => randomUUID());
+    const [expired, approved, recent] = ids;
+    for (const [index, id] of ids.entries()) {
+      const username = 'PassSignup' + index;
+      await db.query(`INSERT INTO auth.users (id, raw_app_meta_data, email, email_confirmed_at)
+        VALUES ($1, $2::jsonb, $3, now())`, [
+        id, JSON.stringify({mambo_login: {username, method: 'password'}}),
+        'a' + id.replaceAll('-', '') + '@accounts.mambo.invalid'
+      ]);
+      assert.equal((await one('SELECT * FROM public.mambo_account_directory($1, NULL)', [username])).contact_email, null);
+    }
+    await db.query("UPDATE mambo_private.account_logins SET signup_expires_at=now()-interval '1 second' WHERE user_id IN ($1,$2)", [expired, approved]);
+    await db.exec(await readFile(join(root, 'db', '009_password_signup.sql'), 'utf8'));
+    await asMember(admin);
+    await value('SELECT public.mambo_set_member($1,true)', [approved]);
+    await value('SELECT public.mambo_set_member($1,false)', [approved]);
+    await rejectsPermission(() => value('SELECT mambo_private.purge_expired_signups()'));
+    await asOwner();
+    assert.equal(await value('SELECT mambo_private.purge_expired_signups()'), 1);
+    assert.equal(await value('SELECT count(*)::int FROM auth.users WHERE id IN ($1,$2,$3)', ids), 2);
+    assert.equal(await value('SELECT count(*)::int FROM mambo_private.account_logins WHERE user_id=$1', [expired]), 0);
+    assert.equal(await value('SELECT count(*)::int FROM public.mambo_profiles WHERE id=$1', [expired]), 0);
+    assert.equal(await value('SELECT count(*)::int FROM public.mambo_profiles WHERE id=$1', [waitingMember]), 1);
+    await db.query('DELETE FROM auth.users WHERE id IN ($1,$2)', [approved, recent]);
+  });
+
   await test('signup challenges expire, can only be consumed once, and have service-only access', async () => {
     const email = 'shared@example.com';
     const digest = 'a'.repeat(64);

@@ -46,6 +46,43 @@ async function throttle(scope: string, subject: string, window: number, limit: n
   if (!allowed) throw new AccountError('rate_limited', 429)
 }
 
+async function verifySignupCaptcha(token: unknown, origin: string | null) {
+  const secret = Deno.env.get('MAMBO_TURNSTILE_SECRET')
+  if (!secret) return
+  if (typeof token !== 'string' || !token || token.length > 2048) {
+    throw new AccountError('captcha_failed', 400)
+  }
+  const response = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
+    method: 'POST',
+    body: new URLSearchParams({ secret, response: token }),
+    signal: AbortSignal.timeout(8000),
+  })
+  if (!response.ok) throw new Error('turnstile_verify')
+  const result = await response.json()
+  if (!result.success || result.action !== 'signup' || typeof result.hostname !== 'string' ||
+    ![...allowedOrigins].some(allowed => {
+      const host = URL.parse(allowed)?.hostname
+      return host === result.hostname && (!origin || allowed === origin)
+    })) {
+    throw new AccountError('captcha_failed', 400)
+  }
+}
+
+async function createAccount(username: string, password: string, email?: string) {
+  const { error } = await admin.auth.admin.createUser({
+    email: 'a' + crypto.randomUUID().replaceAll('-', '') + '@accounts.mambo.invalid',
+    password,
+    email_confirm: true,
+    user_metadata: { display_name: username },
+    app_metadata: { mambo_login: email ? { username, email } : { username, method: 'password' } },
+  })
+  if (error) {
+    if ((await directory(username, null)).length) throw new AccountError('username_taken', 409)
+    throw new AccountError('activation_failed', 422)
+  }
+  return accepted
+}
+
 function mailer() {
   const from = Deno.env.get('MAMBO_MAIL_FROM')
   const key = Deno.env.get('MAMBO_RESEND_API_KEY')
@@ -70,7 +107,7 @@ function emailLink(action: string, token: string) {
   return link.toString()
 }
 
-async function handle(body: Record<string, unknown>) {
+async function handle(body: Record<string, unknown>, origin: string | null) {
   const action = body.action
   const username = typeof body.username === 'string' ? body.username.trim() : ''
   const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : ''
@@ -93,31 +130,26 @@ async function handle(body: Record<string, unknown>) {
     return { access_token: data.session.access_token, refresh_token: data.session.refresh_token }
   }
 
-  if (action === 'signup' || action === 'forgot-password' || action === 'forgot-username') {
-    if (email.length > 254 || !emailPattern.test(email)) throw new AccountError('invalid_input', 400)
-    if (action !== 'forgot-username' && !usernamePattern.test(username)) {
+  if (action === 'signup') {
+    if (!usernamePattern.test(username) || username.length > 32 || username.toLowerCase().startsWith('mambo-legacy-')) {
       throw new AccountError('invalid_input', 400)
     }
-    if (action === 'signup' && (username.length > 32 || username.toLowerCase().startsWith('mambo-legacy-'))) {
+    if (password.length < 8 || passwordBytes > 72) throw new AccountError('invalid_password', 400)
+    await verifySignupCaptcha(body.captcha, origin)
+    await throttle('signup_global', '*', 3600, 40)
+    await throttle('signup_username', username.toLowerCase(), 600, 4)
+    if ((await directory(username, null)).length) throw new AccountError('username_taken', 409)
+    return createAccount(username, password)
+  }
+
+  if (action === 'forgot-password' || action === 'forgot-username') {
+    if (email.length > 254 || !emailPattern.test(email)) throw new AccountError('invalid_input', 400)
+    if (action === 'forgot-password' && !usernamePattern.test(username)) {
       throw new AccountError('invalid_input', 400)
     }
     const send = mailer()
     await throttle('mail_global', '*', 3600, 40)
     await throttle('mail_address', email, 600, 4)
-
-    if (action === 'signup') {
-      if ((await directory(username, null)).length) throw new AccountError('username_taken', 409)
-      const registrationToken = bytesToHex(crypto.getRandomValues(new Uint8Array(32)))
-      await rpc('mambo_signup_challenge', {
-        p_digest: await digest(registrationToken), p_username: username, p_email: email,
-      })
-      await send(email, 'Tạo tài khoản MamboOJ', [
-        'Bạn đã yêu cầu tạo tài khoản MamboOJ với tên đăng nhập ' + username + '.',
-        'Xác nhận email và đặt mật khẩu tại ' + emailLink('activate', registrationToken),
-        'Liên kết có hiệu lực trong 30 phút.',
-      ].join('\n\n'))
-      return accepted
-    }
 
     EdgeRuntime.waitUntil((async () => {
       if (action === 'forgot-username') {
@@ -152,18 +184,7 @@ async function handle(body: Record<string, unknown>) {
       p_digest: await digest(token), p_username: null, p_email: null,
     })
     if (!signup) throw new AccountError('invalid_link', 400)
-    const { error } = await admin.auth.admin.createUser({
-      email: 'a' + crypto.randomUUID().replaceAll('-', '') + '@accounts.mambo.invalid',
-      password,
-      email_confirm: true,
-      user_metadata: { display_name: signup.username },
-      app_metadata: { mambo_login: { username: signup.username, email: signup.email } },
-    })
-    if (error) {
-      if ((await directory(signup.username, null)).length) throw new AccountError('username_taken', 409)
-      throw new AccountError('activation_failed', 422)
-    }
-    return accepted
+    return createAccount(signup.username, password, signup.email)
   }
 
   const client = publicAuth()
@@ -195,7 +216,7 @@ Deno.serve(async request => {
     let body: unknown
     try { body = JSON.parse(raw) } catch { return json({ error: 'invalid_input' }, 400) }
     if (!body || typeof body !== 'object' || Array.isArray(body)) return json({ error: 'invalid_input' }, 400)
-    return json(await handle(body as Record<string, unknown>))
+    return json(await handle(body as Record<string, unknown>, origin))
   } catch (error) {
     if (error instanceof AccountError) return json({ error: error.code }, error.status)
     console.error('MamboOJ account processing failed', error instanceof Error ? error.name : 'unknown')
