@@ -30,12 +30,13 @@ export function Empty({children}){return <p className="empty">{children}</p>}
 const rankLabels=new Map([['admin','Admin'],['tester','Tester'],['orz','Orz']])
 export function MemberName({member,fallback}){
  const rank=rankLabels.get(member?.banner_rank)
- return <span className="member-name"><span className="member-handle">{member?.handle||fallback}</span>{rank&&<span className={'badge rank-badge rank-'+member.banner_rank}>{rank}</span>}</span>
+ const nameClass='member-handle'+(member?.handle?' rating-'+ratingAppearance(member.rating).color:'')
+ return <span className="member-name"><span className={nameClass}>{member?.handle||fallback}</span>{rank&&<span className={'badge rank-badge rank-'+member.banner_rank}>{rank}</span>}</span>
 }
 export function Rating({value}){return validRating(value)?<span className="badge subtle">*{value}</span>:<span aria-hidden="true">—</span>}
 export function MemberRating({value=0}){
- const {color,progress}=ratingAppearance(value)
- return <span className={'member-rating rating-'+color}>
+ const {color,progress,title}=ratingAppearance(value)
+ return <span className={'member-rating rating-'+color} title={title}>
   <span className="rating-orb" style={{'--rating-fill':(progress*100)+'%'}} aria-hidden="true"/>{value}
  </span>
 }

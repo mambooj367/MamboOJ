@@ -33,14 +33,22 @@
 @media(max-width:430px){.profile-header{gap:10px}.profile-stat-grid .stat{padding:8px}.profile-stat-grid .square{width:29px;height:29px}}
 
 .rating-chart-body{padding:0 16px 14px}
-.rating-chart{display:block;width:100%;min-width:540px;font:12px Inter,system-ui,sans-serif}
+.rating-chart-controls{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;margin-bottom:10px}
+.rating-chart-controls .button{min-height:30px;padding:5px 9px;font-size:12px}
+.rating-chart{display:block;width:100%;min-width:540px;font:12px Inter,system-ui,sans-serif;user-select:none}
 .rating-chart text{fill:var(--muted)}
 .rating-band{fill:currentColor;opacity:.15}
 .rating-band:nth-child(even){opacity:.21}
 .rating-grid-line{stroke:var(--line);stroke-width:1}
 .rating-line{fill:none;stroke:currentColor;stroke-width:2.5;stroke-linejoin:round}
+.rating-baseline{stroke-dasharray:5 5}
 .rating-point{cursor:pointer}
 .rating-point-target{fill:transparent}
 .rating-point-dot{fill:var(--panel);stroke:currentColor;stroke-width:2.5}
 .rating-point:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+.rating-selection{fill:var(--primary);opacity:.25;pointer-events:none}
+.rating-tooltip{pointer-events:none}
+.rating-tooltip rect{fill:var(--sidebar);stroke:var(--line)}
+.rating-tooltip text{fill:var(--text)}
+.rating-tooltip .rating-rank-title{fill:currentColor}
 .rating-chart-detail{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:12px}

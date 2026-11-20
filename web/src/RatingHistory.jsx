@@ -1,4 +1,4 @@
-import React,{useState} from 'react'
+import React,{useId,useState} from 'react'
 import {dateText,rows,useLoad,value} from './api'
 import {useLanguage} from './language'
 import {ratingAppearance,ratingBands} from './memberRating'
@@ -16,77 +16,171 @@ async function loadHistory(userId){
   }
 }
 
-const plot={left:60,right:846,top:14,bottom:237}
+const plot={left:60,right:846,top:14,bottom:237,width:880,height:272}
+const fullRange={start:0,end:1}
+const plotWidth=plot.right-plot.left
 
-export function RatingHistory({userId}){
-  const {tr,language}=useLanguage()
-  const query=useLoad(()=>loadHistory(userId),[userId])
-  const [selected,setSelected]=useState(null)
-  const history=query.data||[]
-  const title=tr('Lịch sử rating')
-  if(!history.length)return <Section title={title}>
-    <Alert>{query.error}</Alert>
-    <Empty>{tr(query.loading?'Đang tải…':'Chưa có lịch sử rating.')}</Empty>
-  </Section>
+function boundedRange(start,span){
+  const left=Math.max(0,Math.min(start,1-span))
+  return {start:left,end:left+span}
+}
 
-  const first=history[0],last=history.at(-1)
-  const displayed=history.find(entry=>entry.contest_id===selected)||last
-  const low=Math.min(first.rating_before,...history.map(entry=>entry.rating_after))
-  const high=Math.max(...history.map(entry=>entry.rating_after))
+function ratingScale(values){
+  const [low,high]=values.reduce(([min,max],value)=>[Math.min(min,value),Math.max(max,value)],[Infinity,-Infinity])
   const step=Math.max(50,Math.ceil((high-low)/250)*50)
   const min=Math.max(0,Math.floor((low-step*.15)/step)*step)
   const max=Math.max(min+2*step,Math.ceil((high+step*.15)/step)*step)
-  const firstTime=Date.parse(first.recorded_at),lastTime=Date.parse(last.recorded_at)
-  const span=lastTime-firstTime
-  const x=(timestamp,index)=>plot.left+(plot.right-plot.left)*(
-    span>0?(Date.parse(timestamp)-firstTime)/span:history.length>1?index/(history.length-1):.5)
+  return {min,max,step}
+}
+
+export function RatingHistory({userId,currentRating=0}){
+  const {tr,language}=useLanguage()
+  const clipId=useId()
+  const query=useLoad(()=>loadHistory(userId),[userId])
+  const [selected,setSelected]=useState(null)
+  const [inspected,setInspected]=useState(null)
+  const [range,setRange]=useState(fullRange)
+  const [drag,setDrag]=useState(null)
+  const history=query.data||[]
+  const title=tr('Lịch sử rating')
+
+  const first=history[0],last=history.at(-1)
+  const startTime=first?Date.parse(first.recorded_at):0
+  const timeSpan=last?Date.parse(last.recorded_at)-startTime:0
+  const timeline=history.map((entry,index)=>({
+    entry,
+    time:timeSpan?(Date.parse(entry.recorded_at)-startTime)/timeSpan:history.length>1?index/(history.length-1):.5,
+  }))
+  const visible=timeline.filter(point=>point.time>=range.start&&point.time<=range.end)
+  const displayed=visible.find(({entry})=>entry.contest_id===selected)||visible.at(-1)
+  const zoomSpan=range.end-range.start
+  const minZoom=Math.min(.125,1/Math.max(1,history.length-1))
+  const canZoom=history.length>1
+  const zoomed=zoomSpan<1
+  const scaleValues=visible.length&&zoomed?visible.map(({entry})=>entry.rating_after)
+    :[first?.rating_before??currentRating,...history.map(entry=>entry.rating_after)]
+  const {min,max,step}=ratingScale(scaleValues)
+  const x=time=>plot.left+plotWidth*(time-range.start)/zoomSpan
   const y=rating=>plot.bottom-(plot.bottom-plot.top)*(rating-min)/(max-min)
   const yTicks=Array.from({length:(max-min)/step+1},(_,index)=>min+index*step)
-  const dates=new Intl.DateTimeFormat(language,span<86400000?{hour:'2-digit',minute:'2-digit'}:{day:'numeric',month:'short',year:'2-digit'})
-  const xTicks=span===0?[firstTime]:Array.from({length:5},(_,index)=>firstTime+span*index/4)
-  const lineColor=ratingAppearance(last.rating_after).color
-  const points=history.map((entry,index)=>[x(entry.recorded_at,index),y(entry.rating_after)])
+  const dateAxis=new Intl.DateTimeFormat(language,timeSpan*zoomSpan<86400000
+    ?{hour:'2-digit',minute:'2-digit'}:{day:'numeric',month:'short',year:'2-digit'})
+  const xTicks=timeSpan?Array.from({length:5},(_,index)=>range.start+zoomSpan*index/4):history.length?[.5]:[]
+  const lineColor=ratingAppearance(last?.rating_after??currentRating).color
+
+  function zoom(factor){
+    const span=Math.min(1,Math.max(minZoom,zoomSpan*factor))
+    const center=displayed?.time??(range.start+range.end)/2
+    setInspected(null)
+    setRange(boundedRange(center-span/2,span))
+  }
+
+  function pointerPosition(event){
+    const rect=event.currentTarget.getBoundingClientRect()
+    return {
+      x:(event.clientX-rect.left)*plot.width/rect.width,
+      y:(event.clientY-rect.top)*plot.height/rect.height,
+    }
+  }
+
+  function pointerTime(position){
+    return range.start+zoomSpan*Math.max(0,Math.min(1,(position-plot.left)/plotWidth))
+  }
+
+  function beginDrag(event){
+    if(!canZoom||event.pointerType==='touch'||event.button!==0||event.target.closest('.rating-point'))return
+    const {x:position,y:height}=pointerPosition(event)
+    if(position<plot.left||position>plot.right||height<plot.top||height>plot.bottom)return
+    event.currentTarget.setPointerCapture(event.pointerId)
+    const time=pointerTime(position)
+    setInspected(null)
+    setDrag({pointerId:event.pointerId,start:time,end:time})
+  }
+
+  function moveDrag(event){
+    if(drag?.pointerId===event.pointerId)setDrag({...drag,end:pointerTime(pointerPosition(event).x)})
+  }
+
+  function endDrag(event){
+    if(drag?.pointerId!==event.pointerId)return
+    const end=pointerTime(pointerPosition(event).x)
+    const span=Math.abs(end-drag.start)
+    if(span/zoomSpan*plotWidth>=10){
+      const chosenSpan=Math.max(minZoom,span)
+      setRange(boundedRange((end+drag.start-chosenSpan)/2,chosenSpan))
+    }
+    setDrag(null)
+  }
+
+  const detail=displayed?.entry
+  const rank=detail?ratingAppearance(detail.rating_after):null
+  const hasTooltip=inspected&&detail?.contest_id===inspected
+  const tooltipX=hasTooltip?Math.min(plot.right-188,Math.max(plot.left,x(displayed.time)+12)):0
+  const tooltipY=hasTooltip?Math.max(plot.top,Math.min(plot.bottom-49,y(detail.rating_after)-52)):0
 
   return <Section title={title}>
     <div className="rating-chart-body">
+      <Alert>{query.error}</Alert>
+      <div className="rating-chart-controls" role="group" aria-label={tr('Thu phóng biểu đồ')}>
+        <button type="button" className="button secondary" onClick={()=>zoom(.5)} disabled={!canZoom||zoomSpan<=minZoom+1e-9}>
+          {tr('Phóng to')}
+        </button>
+        <button type="button" className="button secondary" onClick={()=>zoom(2)} disabled={!zoomed}>{tr('Thu nhỏ')}</button>
+        <button type="button" className="textlink" onClick={()=>{setRange(fullRange);setInspected(null)}} disabled={!zoomed}>{tr('Về toàn bộ lịch sử')}</button>
+      </div>
       <div className="scroll rating-chart-scroll">
-        <svg className="rating-chart" viewBox="0 0 880 272" role="group" aria-label={title}>
+        <svg className="rating-chart" viewBox={`0 0 ${plot.width} ${plot.height}`} role="group" aria-label={title}
+          onPointerDown={beginDrag} onPointerMove={moveDrag} onPointerUp={endDrag} onPointerCancel={()=>setDrag(null)}>
+          <defs><clipPath id={clipId}><rect x={plot.left} y={plot.top} width={plotWidth} height={plot.bottom-plot.top}/></clipPath></defs>
           {ratingBands.map(([start,color],index)=>{
             const bottom=Math.max(start,min)
             const top=Math.min(ratingBands[index+1]?.[0]??max,max)
             return top>bottom&&<rect key={start} className={'rating-band rating-'+color}
-              x={plot.left} y={y(top)} width={plot.right-plot.left} height={y(bottom)-y(top)}/>
+              x={plot.left} y={y(top)} width={plotWidth} height={y(bottom)-y(top)}/>
           })}
           {yTicks.map(tick=><g key={tick}>
             <line className="rating-grid-line" x1={plot.left} x2={plot.right} y1={y(tick)} y2={y(tick)}/>
             <text textAnchor="end" x={plot.left-10} y={y(tick)+4}>{tick}</text>
           </g>)}
-          {xTicks.map((tick,index)=>{
-            const labelX=x(new Date(tick).toISOString(),index)
-            return <text key={tick} textAnchor={span&&index===0?'start':span&&index===xTicks.length-1?'end':'middle'} x={labelX} y={plot.bottom+21}>{dates.format(tick)}</text>
-          })}
-          {points.length>1&&<polyline className={'rating-line rating-'+lineColor} points={points.map(point=>point.join(',')).join(' ')}/>}
-          {history.map((entry,index)=>{
-            const [cx,cy]=points[index]
-            const select=()=>setSelected(entry.contest_id)
-            return <g key={entry.contest_id} tabIndex={0} role="button" aria-pressed={entry===displayed}
+          {xTicks.map((time,index)=><g key={time}>
+            <line className="rating-grid-line" x1={x(time)} x2={x(time)} y1={plot.top} y2={plot.bottom}/>
+            <text textAnchor={xTicks.length===1?'middle':index===0?'start':index===xTicks.length-1?'end':'middle'}
+              x={x(time)} y={plot.bottom+21}>{dateAxis.format(startTime+timeSpan*time)}</text>
+          </g>)}
+          {timeline.length>1&&<polyline clipPath={`url(#${clipId})`} className={'rating-line rating-'+lineColor}
+            points={timeline.map(({entry,time})=>x(time)+','+y(entry.rating_after)).join(' ')}/>}
+          {!history.length&&<line className={'rating-line rating-baseline rating-'+lineColor}
+            x1={plot.left} x2={plot.right} y1={y(currentRating)} y2={y(currentRating)}/>}
+          {visible.map(({entry,time})=>{
+            const select=()=>{setSelected(entry.contest_id);setInspected(entry.contest_id)}
+            return <g key={entry.contest_id} tabIndex={0} role="button" aria-pressed={entry===detail}
               className={'rating-point rating-'+ratingAppearance(entry.rating_after).color}
-              aria-label={(entry.contest?.title||tr('Kỳ thi'))+' · '+entry.rating_after+' · '+dateText(entry.recorded_at,language)}
-              onPointerEnter={select} onClick={select} onKeyDown={event=>{
+              aria-label={(entry.contest?.title||tr('Kỳ thi'))+' · '+tr('Hạng')+' #'+entry.place+' · '+entry.rating_after+' · '+dateText(entry.recorded_at,language)}
+              onPointerEnter={select} onPointerLeave={()=>setInspected(null)}
+              onFocus={select} onBlur={()=>setInspected(null)} onClick={select} onKeyDown={event=>{
                 if(event.key==='Enter'||event.key===' '){event.preventDefault();select()}
               }}>
-              <circle className="rating-point-target" cx={cx} cy={cy} r={12}/>
-              <circle className="rating-point-dot" cx={cx} cy={cy} r={entry===displayed?6:4}/>
+              <circle className="rating-point-target" cx={x(time)} cy={y(entry.rating_after)} r={12}/>
+              <circle className="rating-point-dot" cx={x(time)} cy={y(entry.rating_after)} r={entry===detail?6:4}/>
             </g>
           })}
+          {drag&&<rect className="rating-selection" x={Math.min(x(drag.start),x(drag.end))} y={plot.top}
+            width={Math.abs(x(drag.start)-x(drag.end))} height={plot.bottom-plot.top}/>}
+          {hasTooltip&&<g className="rating-tooltip" transform={`translate(${tooltipX} ${tooltipY})`} aria-hidden="true">
+            <rect width={188} height={46} rx={7}/>
+            <text x={10} y={17}>{detail.rating_after} (+{detail.rating_after-detail.rating_before}) · {tr('Hạng')} #{detail.place}</text>
+            <text className={'rating-rank-title rating-'+rank.color} x={10} y={35}>{rank.title}</text>
+          </g>}
         </svg>
       </div>
-      <div className="rating-chart-detail" aria-live="polite">
-        <Link to={'contests/'+displayed.contest_id} className="problem-link">{displayed.contest?.title||tr('Kỳ thi')}</Link>
-        <small>{dateText(displayed.recorded_at,language)} · {tr('Hạng')} #{displayed.place}</small>
-        <MemberRating value={displayed.rating_after}/>
-        <span className="badge easy">+{displayed.rating_after-displayed.rating_before}</span>
-      </div>
+      {detail?<div className="rating-chart-detail" aria-live="polite">
+        <Link to={'contests/'+detail.contest_id} className="problem-link">{detail.contest?.title||tr('Kỳ thi')}</Link>
+        <small>{dateText(detail.recorded_at,language)}</small>
+        <Link to={'standings/'+detail.contest_id+'?member='+encodeURIComponent(userId)} className="textlink">{tr('Hạng')} #{detail.place}</Link>
+        <MemberRating value={detail.rating_after}/>
+        <span className="badge easy">+{detail.rating_after-detail.rating_before}</span>
+        <small className={'rating-'+rank.color}>{rank.title}</small>
+      </div>:<Empty>{tr(query.loading?'Đang tải…':history.length?'Không có điểm rating trong khoảng này.':'Chưa có lịch sử rating.')}</Empty>}
     </div>
   </Section>
 }

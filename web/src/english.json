@@ -1,6 +1,11 @@
 {
   "Lịch sử rating": "Rating history",
   "Chưa có lịch sử rating.": "No rating history yet.",
+  "Phóng to": "Zoom in",
+  "Thu nhỏ": "Zoom out",
+  "Thu phóng biểu đồ": "Chart zoom",
+  "Về toàn bộ lịch sử": "Reset zoom",
+  "Không có điểm rating trong khoảng này.": "No rating entries in this range.",
   "Tìm thành viên": "Find members",
   "Tên hiển thị hoặc tên đăng nhập": "Display name or username",
   "tối thiểu": "minimum",

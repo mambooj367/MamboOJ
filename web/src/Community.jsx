@@ -1,5 +1,5 @@
 import {useLanguage} from './language'
-import React,{useState} from 'react'
+import React,{useEffect,useRef,useState} from 'react'
 import {rows,value,useLoad,dateText,profilePath,profileDisplayInfo,db} from './api'
 import {Alert,Empty,Gate,Icon,Link,MemberName,MemberRating,PageTitle,Section} from './ui'
 import {localizeProblem} from './problemMetadata'
@@ -59,7 +59,7 @@ export function Contest({id,session,profile}){
     <div className="tiles">{query.data?.contests?.map(c=><Link key={c.id} to={'contests/'+c.id} className="panel tile"><span className="badge subtle">{c.mode} · {tr(phase(c))}</span><h2>{c.title}</h2><small>{dateText(c.starts_at,language)} – {dateText(c.ends_at,language)}</small></Link>)}</div>
     {!query.data?.contests?.length&&<Empty>{query.loading?tr("Đang tải…"):tr("Chưa có kỳ thi nào.")}</Empty>}</>
 }
-export function Standings({contestId,session,profile}){
+export function Standings({contestId,memberId,session,profile}){
  const {tr,language}=useLanguage()
 
   const query=useLoad(async()=>{
@@ -67,11 +67,26 @@ export function Standings({contestId,session,profile}){
     const [entries,contest]=await Promise.all([rankings(contestId),contestId?value(rows('contests','title,mode').eq('id',contestId).maybeSingle()):null])
     return {entries,contest}
   },[contestId,profile?.enabled],20000)
+  const focusRow=useRef(null)
+  const scrolled=useRef(false)
+  useEffect(()=>{
+    if(!scrolled.current&&focusRow.current){
+      focusRow.current.scrollIntoView({block:'center'})
+      scrolled.current=true
+    }
+  },[query.data])
   if(!profile?.enabled)return <><PageTitle title={tr("Bảng xếp hạng")}/><Gate session={session} profile={profile}/></>
   const {entries,contest}=query.data||{}
   return <>{contestId&&<Link to={'contests/'+contestId} className="textlink">{tr("‹ Về kỳ thi")}</Link>}<PageTitle title={tr("Bảng xếp hạng")} subtitle={contest?.title||(!contestId?tr("Luyện tập"):null)} action={<Link to="members" className="button secondary"><Icon name="search"/>{tr("Tìm thành viên")}</Link>}/>
     <Alert>{query.error}</Alert><section className="panel"><div className="scroll"><table><thead><tr><th>{tr("Hạng")}</th><th>{tr("Thành viên")}</th><th>{tr("Bài đã giải")}</th><th>{tr("Điểm")}</th><th>Rating</th>{contest?.mode==='ICPC'&&<th>Penalty</th>}</tr></thead><tbody>
-    {entries?.map(r=><tr key={r.user_id}><td className="mono">#{r.place}</td><td><Link className="problem-link" to={profilePath({username:r.username,id:r.user_id})}><MemberName member={r}/></Link></td><td>{r.solved}</td><td>{Number(r.points).toLocaleString(language==='en'?'en-US':'vi-VN')}</td><td><MemberRating value={r.rating}/></td>{contest?.mode==='ICPC'&&<td>{r.penalty}{tr(" phút")}</td>}</tr>)}
+    {entries?.map(r=>{
+      const focused=r.user_id===memberId
+      return <tr key={r.user_id} ref={focused?focusRow:null} className={focused?'standing-highlight':undefined}>
+        <td className="mono">#{r.place}</td><td><Link className="problem-link" to={profilePath({username:r.username,id:r.user_id})}><MemberName member={r}/></Link></td>
+        <td>{r.solved}</td><td>{Number(r.points).toLocaleString(language==='en'?'en-US':'vi-VN')}</td><td><MemberRating value={r.rating}/></td>
+        {contest?.mode==='ICPC'&&<td>{r.penalty}{tr(" phút")}</td>}
+      </tr>
+    })}
     </tbody></table></div>{!entries?.length&&<Empty>{query.loading?tr("Đang tải…"):tr("Chưa có kết quả để xếp hạng.")}</Empty>}</section></>
 }
 

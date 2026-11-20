@@ -86,7 +86,7 @@ function App(){
      }
      case 'submissions':return <Submissions key={routeKey+':'+userId} {...shared} id={id} problems={problems}/>
      case 'contests':return <Contest key={routeKey+':'+userId} {...shared} id={id}/>
-     case 'standings':return <Standings key={routeKey+':'+userId} {...shared} contestId={id}/>
+     case 'standings':return <Standings key={routeKey+':'+userId} {...shared} contestId={id} memberId={route.params.get('member')}/>
      case 'members':return <Members key={userId} {...shared}/>
      case 'profile':return <Profile key={String(id)+':'+userId} {...shared} identifier={id} params={route.params} problems={problems} refresh={member.refresh}/>
      case 'account':return <Account key={routeKey} {...shared} mode={id} params={route.params}/>

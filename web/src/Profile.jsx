@@ -260,7 +260,7 @@ export function Profile({identifier,params,session,profile,problems,refresh}){
       <div className="profile-stat-grid">{cards.filter(([,count])=>count!=null).map(([icon,count,label])=><div className="stat" key={label}>
         <span className="square violet"><Icon name={icon}/></span><div><strong>{number.format(count)}</strong><small>{tr(label)}</small></div>
       </div>)}</div>
-      <RatingHistory key={member.id} userId={member.id}/>
+      <RatingHistory key={member.id} userId={member.id} currentRating={member.rating}/>
       {activity.today&&<ActivityCalendar days={activity.days} today={activity.today}/>}
       <Section title={tr('Kết quả nộp bài')}>
         {Object.keys(verdicts).length?<div className="verdict-counts">{Object.entries(verdicts).map(([result,count])=><span className="badge subtle" key={result}>{result} · {count}</span>)}</div>:<Empty>{tr('Chưa có bài nộp.')}</Empty>}

@@ -199,16 +199,17 @@ export function Submissions({session,profile,id,problems}){
   const [all,setAll]=useState(false),[error,setError]=useState(''),[busy,setBusy]=useState(false),[showSource,setShowSource]=useState(false),[source,setSource]=useState(null)
   const query=useLoad(async()=>{
     if(!profile?.enabled)return []
-    function submissions(rank){
+    function submissions(extra){
       const fields=id?'*':'id,slug,user_id,contest_id,language,state,verdict,time_ms,score,created_at'
       const join=all&&!id?'!inner':''
-      const query=rows('submissions',fields+',submitter:mambo_profiles'+join+'(handle,username,is_admin'+(rank?',banner_rank':'')+')')
+      const query=rows('submissions',fields+',submitter:mambo_profiles'+join+'(handle,username,is_admin'+extra+')')
       if(id)return query.eq('id',id).limit(1)
       const list=query.order('created_at',{ascending:false}).limit(100)
       return all?list.eq('submitter.is_admin',false):list.eq('user_id',session.user.id)
     }
-    const result=await submissions(true)
-    const entries=await value(result.error?.code==='42703'?submissions(false):result)
+    let result=await submissions(',banner_rank,rating')
+    if(result.error?.code==='42703')result=await submissions(',banner_rank')
+    const entries=await value(result.error?.code==='42703'?submissions(''):result)
     return id?entries.filter(row=>!row.submitter?.is_admin||row.user_id===session.user.id):entries
   },[session?.user.id,profile?.enabled,id,all],id?1800:6000)
   if(!profile?.enabled)return <><PageTitle title={tr("Bài nộp")}/><Gate session={session} profile={profile}/></>
