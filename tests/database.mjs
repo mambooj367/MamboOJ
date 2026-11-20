@@ -52,8 +52,8 @@ async function rejectsPermission(fn) {
   await assert.rejects(fn, error => error.code === '42501');
 }
 async function submit(user, slug = 'MBO001', body = source, request = randomUUID(), contest = null, lang = 'cpp17') {
-  await asMember(user);
-  return value('SELECT public.mambo_submit($1, $2, $3, $4::uuid, $5::uuid)', [slug, lang, body, request, contest]);
+  await role('service_role');
+  return value('SELECT public.mambo_submit_verified($1, $2, $3, $4, $5, $6)', [user, slug, lang, body, request, contest]);
 }
 async function claim(claimId = randomUUID(), capabilities = caps, memory = 256, key = workerKey) {
   await role('anon');
@@ -177,6 +177,9 @@ async function exercise() {
   });
   await test('unapproved member and ordinary members cannot elevate privileges', async () => {
     await rejectsPermission(() => submit(waitingMember));
+    await asMember(alice);
+    await rejectsPermission(() => value('SELECT public.mambo_submit($1,$2,$3,$4)', ['MBO001','cpp17',source,randomUUID()]));
+    await rejectsPermission(() => value('SELECT public.mambo_submit_verified($1,$2,$3,$4,$5)', [alice,'MBO001','cpp17',source,randomUUID()]));
     await asMember(waitingMember);
     assert.equal(await value('SELECT public.mambo_member()'), false);
     assert.equal(await value('SELECT count(*)::int FROM public.mambo_profiles'), 1);

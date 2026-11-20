@@ -1,4 +1,8 @@
 {
+  "Hãy đăng nhập lại để nộp bài.": "Sign in again to submit.",
+  "Xác minh CAPTCHA để vào MamboOJ.": "Complete the CAPTCHA to enter MamboOJ.",
+  "CAPTCHA chưa được cấu hình.": "CAPTCHA is not configured.",
+  "Vào MamboOJ": "Enter MamboOJ",
   "Mở đề bài để nộp code.": "Open a problem to submit code.",
   "Thư mục CSES": "CSES folder",
   "Bài này đang chờ nhập bộ test hoặc kiểu chấm phù hợp để mở nộp bài.": "Submissions will open once this problem has compatible tests and judging.",

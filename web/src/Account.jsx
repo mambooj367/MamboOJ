@@ -23,6 +23,7 @@ const errors={
   invalid_password:'Mật khẩu cần ít nhất 8 ký tự và tối đa 72 byte khi mã hóa UTF-8.',
   activation_failed:'Không thể tạo tài khoản. Hãy thử lại sau.',
   captcha_failed:'Xác minh CAPTCHA chưa thành công. Hãy thử lại.',
+  submit_signin:'Hãy đăng nhập lại để nộp bài.',
   reset_failed:'Không thể đặt lại mật khẩu. Hãy yêu cầu liên kết mới và thử mật khẩu khác.',
   mail_unavailable:'MamboOJ hiện chưa gửi được email. Hãy thử lại sau.',
   rate_limited:'Có quá nhiều yêu cầu. Hãy thử lại sau vài phút.',
@@ -31,7 +32,7 @@ const errors={
 const knownModes=new Set(Object.keys(titles))
 const modesWithToken=new Set(['activate','reset'])
 
-async function accountRequest(body){
+export async function accountRequest(body){
   const {data,error}=await db.functions.invoke('mambo-account',{body})
   if(!error)return data
   const details=await error.context?.json?.().catch(()=>null)

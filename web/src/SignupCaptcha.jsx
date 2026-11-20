@@ -2,6 +2,7 @@ import {useLanguage} from './language'
 import React,{useEffect,useRef,useState} from 'react'
 
 export const signupSiteKey=import.meta.env.VITE_TURNSTILE_SITE_KEY
+export const captchaProtection=import.meta.env.VITE_TURNSTILE_PROTECTION==='true'
 let scriptPromise
 
 function loadTurnstile(){
@@ -22,7 +23,7 @@ function loadTurnstile(){
   return scriptPromise
 }
 
-export function SignupCaptcha({onToken,attempt}){
+export function SignupCaptcha({onToken,attempt,action='signup'}){
  const {tr}=useLanguage()
 
   const container=useRef(null)
@@ -34,7 +35,7 @@ export function SignupCaptcha({onToken,attempt}){
     loadTurnstile().then(turnstile=>{
       if(!active)return
       widget=turnstile.render(container.current,{
-        sitekey:signupSiteKey,action:'signup',size:'flexible',
+        sitekey:signupSiteKey,action,size:window.matchMedia('(max-width: 380px)').matches?'compact':'flexible',
         callback:token=>{setFailed(false);onToken(token)},
         'expired-callback':()=>onToken(''),
         'error-callback':()=>{onToken('');setFailed(true)},
@@ -44,6 +45,6 @@ export function SignupCaptcha({onToken,attempt}){
       active=false
       if(widget!==undefined)window.turnstile.remove(widget)
     }
-  },[onToken,attempt,retry])
+  },[onToken,attempt,retry,action])
   return <div><div ref={container}/>{failed&&<button type="button" className="textlink" onClick={()=>{onToken('');setFailed(false);setRetry(n=>n+1)}}>{tr("Thử lại xác minh CAPTCHA")}</button>}</div>
 }

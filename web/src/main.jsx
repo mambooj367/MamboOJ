@@ -7,6 +7,7 @@ import {Home,Problemset} from './Problems'
 import {Contest,Standings} from './Community'
 import {Account} from './Account'
 import {Admin} from './Admin'
+import {VisitCaptcha} from './VisitCaptcha'
 import {localizeProblem} from './problemMetadata'
 import './style.css'
 
@@ -116,4 +117,4 @@ function App(){
    </div>
  </div>
 }
-createRoot(document.getElementById('root')).render(<LanguageProvider><App/></LanguageProvider>)
+createRoot(document.getElementById('root')).render(<LanguageProvider><VisitCaptcha><App/></VisitCaptcha></LanguageProvider>)

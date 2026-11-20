@@ -10,6 +10,8 @@ import 'katex/dist/katex.min.css'
 import {db,value,rows,rpc,useLoad,dateText,langs,go,profilePath} from './api'
 import {Alert,Empty,Gate,Icon,Link,PageTitle,Rating,Verdict} from './ui'
 import {csesGroup} from './problemMetadata'
+import {accountRequest} from './Account'
+import {captchaProtection,SignupCaptcha,signupSiteKey} from './SignupCaptcha'
 
 const renderMath=(source,displayMode)=>katex.renderToString(source,{displayMode,throwOnError:false,trust:false,maxExpand:200,maxSize:12})
 const md=markdownIt({html:false,linkify:false})
@@ -92,7 +94,8 @@ export function Submit({problem,contest,session,profile,health}){
 
   const [language,setLanguage]=useState('cpp17'),[code,setCode]=useState(CPP_TEMPLATE),[error,setError]=useState(''),[busy,setBusy]=useState(false)
   const request=useRef(null);const inFlight=useRef(false)
-  const canSubmit=Boolean(db&&profile?.enabled&&problem)
+  const [captcha,setCaptcha]=useState(''),[captchaAttempt,setCaptchaAttempt]=useState(0)
+  const canSubmit=Boolean(db&&profile?.enabled&&problem&&(!captchaProtection||captcha))
   function updateLanguage(next){
     if(code===CPP_TEMPLATE||code===PY_TEMPLATE)setCode(next==='py3'?PY_TEMPLATE:CPP_TEMPLATE)
     setLanguage(next)
@@ -106,11 +109,20 @@ export function Submit({problem,contest,session,profile,health}){
     if(request.current?.signature!==signature)request.current={signature,id:crypto.randomUUID()}
     inFlight.current=true;setBusy(true);setError('')
     try{
-      const id=await rpc('submit',{...fields,p_request:request.current.id})
+      const args={...fields,p_request:request.current.id}
+      let id
+      if(captchaProtection){
+        const result=await accountRequest({action:'submit',captcha,...args})
+        if(!result?.id)throw new Error(result?.submitError||'Dịch vụ tài khoản chưa phản hồi. Hãy thử lại sau.')
+        id=result.id
+      }else id=await rpc('submit',args)
       go('submissions/'+id)
       request.current=null
-    }catch(e){setError(e.message)}
-    finally{inFlight.current=false;setBusy(false)}
+    }catch(e){setError(tr(e.message))}
+    finally{
+      if(captchaProtection){setCaptcha('');setCaptchaAttempt(value=>value+1)}
+      inFlight.current=false;setBusy(false)
+    }
   }
   const detail='problems/'+problem.slug+(contest?'?contest='+encodeURIComponent(contest):'')
   return <><Link to={detail} className="textlink">‹ {tr('Đề bài')}</Link>
@@ -121,6 +133,9 @@ export function Submit({problem,contest,session,profile,health}){
       </div>
       <div className="code-label"><Icon name="code" size={18}/>{tr(" Mã nguồn")}</div>
       <CodeEditor code={code} change={setCode} language={language}/>
+      {captchaProtection&&profile?.enabled&&(signupSiteKey
+        ?<SignupCaptcha onToken={setCaptcha} attempt={captchaAttempt} action="submit"/>
+        :<Alert>{tr('CAPTCHA chưa được cấu hình.')}</Alert>)}
       <Alert>{error}</Alert>
       <div className="form-actions"><span>{db&&!health?.online?tr("Bài nộp sẽ chờ trong hàng đợi khi worker ngoại tuyến."):''}</span><button className="button" disabled={!canSubmit||busy}><Icon name="send" size={18}/>{busy?tr("Đang gửi"):tr("Gửi bài")}</button></div>
     </form>
