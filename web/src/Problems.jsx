@@ -23,7 +23,9 @@ export function Home({problems,stats,health}){
  const solved=stats?.solved||[]
  return <>
  <div className="hero">
-   <Link className="button hero-button" to="problems"><Icon name="code" size={17}/>{tr(" Vào kho bài")}</Link>
+   <Link className="hero-logo" to="problems" aria-label={tr("Vào kho bài")}>
+     <img src="/assets/mambo-oj-logo.png" width="753" height="290" alt=""/>
+   </Link>
  </div>
  <div className="stat-grid">{[[problems.length,tr("Bài tập"),'book','violet'],[topics.length,tr("Chủ đề"),'layers','aqua'],[stats?solved.length:'—',tr("Bài đã giải"),'flag','gold']].map(([v,t,icon,c])=><div className="stat" key={t}><span className={'square '+c}><Icon name={icon}/></span><div><strong>{v}</strong><small>{t}</small></div></div>)}</div>
  <div className="split"><Section title={tr("Bài tập luyện")} link={tr("Xem tất cả")} to="problems"><ProblemRows items={problems.slice(0,6)} solved={solved}/></Section><div className="right-panels"><Section title={tr("Theo chủ đề")}><div className="topics">{topics.slice(0,5).map(([t,n])=><a key={t} href={href('problems?topic='+encodeURIComponent(t))}><span>{t}</span><span className="count">{n}</span></a>)}</div></Section><div className="panel judge-box"><span className="square aqua"><Icon name="pulse"/></span><div><h3>Judge Worker</h3><small>{health?.online?tr("Đang hoạt động"):health?tr("Đang ngoại tuyến"):tr("Chưa có tín hiệu")}</small></div></div></div></div></>

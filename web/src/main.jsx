@@ -86,7 +86,7 @@ function App(){
  return <div className="shell">
    <a className="skip" href="#main-content" onClick={e=>{e.preventDefault();document.getElementById('main-content').focus()}}>{tr("Chuyển đến nội dung")}</a>
    <aside className={'sidebar'+(expanded?' open':'')} id="navigation">
-    <Link className="brand" to=""><img src="/mark.svg" width="42" height="42" alt=""/><span>Mambo<span>OJ</span><small>Online Judge</small></span></Link>
+    <Link className="brand" to=""><img src="/assets/mambo-oj-logo.png" width="753" height="290" alt="MamboOJ"/></Link>
     <nav aria-label={tr("Điều hướng chính")}>{links.map(([path,label,icon])=>{
       const current=page===path||page==='profile'&&path.startsWith('profile/')
       return <Link className={current?'nav-link selected':'nav-link'} aria-current={current?'page':undefined} key={path} to={path}><Icon name={icon}/><span>{tr(label)}</span></Link>
