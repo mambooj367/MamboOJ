@@ -174,11 +174,11 @@ select{appearance:none;padding-right:30px;background-image:linear-gradient(45deg
 .rating-grandmaster{color:#ff7474}
 .standing-highlight td{background:color-mix(in srgb,#ffd14e 40%,var(--panel))}
 .standing-highlight td:first-child{box-shadow:3px 0 0 #ffd14e inset}
-[data-theme=light] .rating-unrated,[data-theme=light] .rating-newbie{color:#686868}
-[data-theme=light] .rating-pupil{color:#008000}
-[data-theme=light] .rating-specialist{color:#06766f}
-[data-theme=light] .rating-expert{color:#0000d0}
-[data-theme=light] .rating-candidate{color:#aa00aa}
-[data-theme=light] .rating-master{color:#964a00}
-[data-theme=light] .rating-grandmaster{color:#c00000}
+[data-theme=light] .rating-unrated,[data-theme=light] .rating-newbie{color:#625b6d}
+[data-theme=light] .rating-pupil{color:#317046}
+[data-theme=light] .rating-specialist{color:#13736f}
+[data-theme=light] .rating-expert{color:#3458a6}
+[data-theme=light] .rating-candidate{color:#863b94}
+[data-theme=light] .rating-master{color:#925211}
+[data-theme=light] .rating-grandmaster{color:#a62a43}
 @media(max-width:670px){.member-directory{grid-template-columns:minmax(0,1fr)}}
