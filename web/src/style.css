@@ -32,7 +32,7 @@ hr{border:0;border-top:1px solid var(--line)}
 .main{max-width:1450px;margin:0 auto;padding:29px clamp(18px,3vw,42px) 48px}
 .hero{position:relative;overflow:hidden;display:flex;align-items:center;aspect-ratio:3/1;padding:clamp(12px,3vw,42px);border-radius:17px;border:1px solid #583884;background:#301447 url('/assets/mambo-purple-sunset.png') center/cover no-repeat}
 .hero--orz{background-image:url('/assets/mambo-orz-track.webp')}
-.hero-portrait{position:absolute;right:12%;bottom:0;height:100%;max-width:54%;object-fit:contain;object-position:bottom;pointer-events:none}
+.hero-portrait{position:absolute;right:1.4%;bottom:0;width:58%;height:100%;object-fit:contain;object-position:bottom;pointer-events:none}
 .hero-logo{position:relative;z-index:1;display:block;width:min(46%,440px)}
 .hero-logo img{display:block;width:100%;height:auto;filter:drop-shadow(0 4px 9px #160723a8)}
 .stat-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px;margin:20px 0}
