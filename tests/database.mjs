@@ -131,13 +131,18 @@ async function setup() {
     ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO anon, authenticated;
     ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT EXECUTE ON FUNCTIONS TO anon, authenticated;
   `);
-  await db.query("INSERT INTO auth.users (id, raw_user_meta_data) VALUES ($1,'{\"display_name\":\"Beta Admin\"}')", [admin]);
+  await db.query("INSERT INTO auth.users (id, raw_user_meta_data) VALUES ($1,'{\"display_name\":\"Mambo367\"}')", [admin]);
+  const existingTester = randomUUID();
+  await db.query('INSERT INTO auth.users (id) VALUES ($1)', [existingTester]);
   const migrationDirectory = join(root, 'db');
   const migrations = (await readdir(migrationDirectory)).filter(name => /^\d+.*\.sql$/.test(name)).sort();
   assert.ok(migrations.length >= 4, 'Expected the four core MamboOJ migrations');
   for (const name of migrations) {
     await db.exec(await readFile(join(migrationDirectory, name), 'utf8'));
   }
+  assert.equal(await value('SELECT banner_rank FROM public.mambo_profiles WHERE id=$1', [admin]), 'admin');
+  assert.equal(await value('SELECT banner_rank FROM public.mambo_profiles WHERE id=$1', [existingTester]), 'tester');
+  await db.query('DELETE FROM auth.users WHERE id=$1', [existingTester]);
   const afterMigration = [[alice, 'Alice'], [bob, 'Bob'], [waitingMember, 'Pending'], [rateUser, 'Rate']];
   for (const [id, name] of afterMigration) {
     await db.query('INSERT INTO auth.users (id, raw_user_meta_data) VALUES ($1,$2::jsonb)', [id, JSON.stringify({ display_name: name })]);
@@ -151,7 +156,7 @@ async function setup() {
 
 async function exercise() {
   await setup();
-  await test('seed, Auth trigger/backfill, RLS on all 12 Mambo tables', async () => {
+  await test('seed, Auth trigger/backfill, RLS on all 13 Mambo tables', async () => {
     await asOwner();
     assert.equal(await value('SELECT count(*)::int FROM public.mambo_profiles'), 5);
     assert.equal(await value('SELECT count(*)::int FROM public.mambo_problems WHERE published'), 24);
@@ -159,7 +164,7 @@ async function exercise() {
       WHERE revision=1 AND info->>'author'='Mambo367' AND info->>'source'=''`), 24);
     assert.equal(await value('SELECT sum(jsonb_array_length(cases))::int FROM mambo_private.testsets'), 168);
     assert.equal(await value(`SELECT count(*)::int FROM pg_class c JOIN pg_namespace n ON c.relnamespace=n.oid
-      WHERE c.relkind='r' AND c.relrowsecurity AND ((n.nspname='public' AND c.relname LIKE 'mambo_%') OR n.nspname='mambo_private')`), 12);
+      WHERE c.relkind='r' AND c.relrowsecurity AND ((n.nspname='public' AND c.relname LIKE 'mambo_%') OR n.nspname='mambo_private')`), 13);
     await role('anon');
     assert.equal(await value('SELECT count(*)::int FROM public.mambo_problems'), 24);
     assert.equal((await value('SELECT public.mambo_health()')).online, false);
@@ -267,6 +272,32 @@ async function exercise() {
 
     await value("SELECT public.mambo_update_profile('Alice',true,NULL)");
     assert.equal(await value('SELECT public.mambo_profile_avatar($1)', [alice]), null);
+  });
+  await test('banner ranks default to none, require admin assignment, and gate the Orz portrait', async () => {
+    const setRank = (user, rank) => value('SELECT public.mambo_set_banner_rank($1,$2)', [user,rank]);
+    const image = () => value('SELECT public.mambo_orz_banner_image()');
+    await asMember(alice);
+    assert.equal(await value('SELECT banner_rank FROM public.mambo_profiles WHERE id=$1', [alice]), null);
+    await rejectsPermission(() => setRank(alice,'orz'));
+    await rejectsPermission(() => db.query("UPDATE public.mambo_profiles SET banner_rank='orz' WHERE id=$1", [alice]));
+    assert.equal(await image(),null);
+    await asMember(admin);
+    await assert.rejects(() => setRank(alice,'admin'), /Không thể gán/);
+    await setRank(alice,'orz');
+    await asMember(alice);
+    assert.match(await image(),/^data:image\/webp;base64,UklGR/);
+    await rejectsPermission(() => rows('SELECT image FROM mambo_private.banner_images'));
+    await asMember(bob);
+    assert.equal(await image(),null);
+    await role('anon');
+    await rejectsPermission(image);
+    await asOwner();
+    await db.exec(await readFile(join(root,'db','016_banner_ranks.sql'),'utf8'));
+    assert.equal(await value('SELECT banner_rank FROM public.mambo_profiles WHERE id=$1', [bob]),null);
+    await asMember(admin);
+    await setRank(alice,null);
+    await asMember(alice);
+    assert.equal(await image(),null);
   });
   await test('password signup expires only for unapproved new accounts', async () => {
     await asOwner();

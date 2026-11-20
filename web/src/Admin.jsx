@@ -103,10 +103,18 @@ export function Admin({profile,session,health,reloadCatalog}){
  <div className="list">{query.data?.contests?.map(c=><div key={c.id}><Link to={'contests/'+c.id}>{c.title}</Link><small>{c.mode} · {dateText(c.starts_at,language)}</small>{Date.now()<Date.parse(c.starts_at)&&<button className="textlink" onClick={()=>setEdit({item:c})}>{tr("Sửa")}</button>}</div>)}</div>
  {!query.data?.contests?.length&&<Empty>{query.loading?tr("Đang tải…"):tr("Chưa có kỳ thi.")}</Empty>}</>}
  {tab==='profiles'&&<div className="scroll"><table>
- <thead><tr><th>{tr("Thành viên")}</th><th>{tr("Quyền")}</th><th>{tr("Trạng thái")}</th><th>{tr("Thao tác")}</th></tr></thead>
+ <thead><tr><th>{tr("Thành viên")}</th><th>{tr("Quyền")}</th><th>{tr("Rank banner")}</th><th>{tr("Trạng thái")}</th><th>{tr("Thao tác")}</th></tr></thead>
  <tbody>{items.map(p=><tr key={p.id}>
   <td><Link to={profilePath(p)}>{p.handle}</Link></td>
   <td>{p.is_admin?tr("Quản trị viên"):tr("Thành viên")}</td>
+  <td>{Object.hasOwn(p,'banner_rank')&&<select className="banner-rank-select" aria-label={tr('Rank banner')+' · '+p.handle}
+    value={p.banner_rank||''} disabled={busy}
+    onChange={event=>{const rank=event.target.value||null;save(()=>rpc('set_banner_rank',{p_id:p.id,p_rank:rank}),tr('Đã cập nhật rank banner.'))}}>
+    <option value="">{tr('Không có rank')}</option>
+    {(p.is_admin||p.banner_rank==='admin')&&<option value="admin">Admin</option>}
+    <option value="tester">Tester</option>
+    <option value="orz">Orz</option>
+  </select>}</td>
   <td>{p.enabled?tr("Đã duyệt"):p.rejected?tr("Đã từ chối"):tr("Chưa duyệt")}</td>
   <td>{!p.is_admin&&<div className="inline">
    <button disabled={busy} className="textlink" onClick={()=>save(()=>rpc('set_member',{p_id:p.id,p_enabled:!p.enabled}),tr("Đã đổi quyền truy cập."))}>{p.enabled?tr("Tạm khóa"):tr("Duyệt")}</button>
