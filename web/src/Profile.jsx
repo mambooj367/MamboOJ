@@ -50,6 +50,7 @@ function ActivityCalendar({days,today}){
   const first=last-(51*7+finalWeekday)*DAY
   const dateLabel=new Intl.DateTimeFormat(locale,{dateStyle:'medium',timeZone:'UTC'})
   const monthLabel=new Intl.DateTimeFormat(locale,{month:'short',timeZone:'UTC'})
+  const weekdayLabels=language==='vi'?['T2','T3','T4','T5','T6','T7','CN']:['Mon','Tue','Wed','Thu','Fri','Sat','Sun']
   const total=Object.values(days).reduce((sum,count)=>sum+count,0)
   const describe=(date,count)=>dateLabel.format(date)+' · '+count+' '+tr('lượt nộp')
   return <Section title={tr('Hoạt động nộp bài')}>
@@ -64,6 +65,7 @@ function ActivityCalendar({days,today}){
             return <span key={i}>{showMonth?label:''}</span>
           })}</div>
           <div className="profile-days">
+            {weekdayLabels.map(label=><span key={label} className="profile-weekday" aria-hidden="true">{label}</span>)}
             {Array.from({length:364},(_,i)=>{
               const date=new Date(first+i*DAY)
               const day=date.toISOString().slice(0,10)
