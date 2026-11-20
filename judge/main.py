@@ -37,10 +37,10 @@ class API:
         self.headers={"apikey":public,"Content-Type":"application/json","Accept":"application/json"}
         self.http=urllib.request.build_opener(NoRedirect(), urllib.request.HTTPSHandler(context=ssl.create_default_context()))
 
-    def call(self,operation,**params):
+    def call(self,operation,*,timeout=8,**params):
         data=json.dumps({"p_key":self.key,**params},separators=(",",":")).encode()
         req=urllib.request.Request(self.base+operation,data=data,headers=self.headers,method="POST")
-        with self.http.open(req,timeout=8) as response:
+        with self.http.open(req,timeout=timeout) as response:
             raw=response.read(8*1024*1024+1)
             if len(raw)>8*1024*1024:
                 raise InfrastructureError("Payload too large")
@@ -73,8 +73,34 @@ def heartbeat(api,job):
 
 def process(api,box,job):
     with heartbeat(api,job) as lost:
+        cases=[]
+        published=-1
+        next_report=0.0
+
+        def publish_progress():
+            nonlocal published,next_report
+            if lost.is_set() or published==len(cases) or time.monotonic()<next_report:
+                return
+            next_report=time.monotonic()+1
+            try:
+                if api.call("report_testcase_progress",timeout=2,p_id=job["id"],p_lease=job["lease"],p_cases=cases):
+                    published=len(cases)
+                else:
+                    lost.set()
+            except (OSError,ValueError) as exc:
+                # Progress telemetry must not prevent the legacy finish RPC from saving a verdict.
+                next_report=time.monotonic()+5
+                if getattr(exc,"code",None)==404:
+                    next_report=float("inf")
+
+        def record_case(case):
+            cases.append(case)
+            publish_progress()
+
+        publish_progress()
         try:
-            result=box.judge(job,lost.is_set)
+            result=box.judge(job,lost.is_set,record_case)
+            result["cases"]=cases
         except (InfrastructureError,OSError,ValueError,TimeoutError,KeyError,RuntimeError) as exc:
             if not lost.is_set():
                 api.call("retry",p_id=job["id"],p_lease=job["lease"])

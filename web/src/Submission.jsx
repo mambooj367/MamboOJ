@@ -99,14 +99,32 @@ export function Submit({problem,problems,contest,session,profile,health}){
 
 const explanations={Pending:'Bài đã được lưu và đang chờ worker.',Running:'Worker đang xử lý bài nộp.',AC:'Lời giải đạt toàn bộ nhóm test.',WA:'Kết quả khác đáp án.',TLE:'Vượt giới hạn thời gian.',MLE:'Vượt giới hạn bộ nhớ.',RE:'Chương trình gặp lỗi khi chạy.',CE:'Biên dịch không thành công.',OLE:'Vượt giới hạn dung lượng đầu ra.',JE:'Worker gặp lỗi trong quá trình chấm.'}
 const usage=(v,unit)=>v!=null?v+' '+unit:'—'
+function TestcaseProgress({progress,finished}){
+  if(!progress?.total)return null
+  const byNumber=new Map(progress.cases.map(test=>[test.test_no,test]))
+  return <section>
+    <h2>Testcase</h2>
+    <p>{progress.cases.length}/{progress.total} đã chạy</p>
+    <progress aria-label="Tiến độ chấm testcase" max={progress.total} value={progress.cases.length}/>
+    <div className="scroll"><table>
+      <thead><tr><th>Test</th><th>Nhóm</th><th>Kết quả</th><th>Thời gian</th><th>Bộ nhớ</th></tr></thead>
+      <tbody>{Array.from({length:progress.total},(_,i)=>{
+        const number=i+1,test=byNumber.get(number)
+        return <tr key={number}><td>{number}</td><td>{test?.group_no??'—'}</td>
+          <td>{test?<Verdict row={{...test,state:'Finished'}}/>:finished?'Chưa chạy':'Đang chờ'}</td>
+          <td>{usage(test?.time_ms,'ms')}</td><td>{test?usage(test.memory_kb,'KiB'):'—'}</td></tr>
+      })}</tbody>
+    </table></div>
+  </section>
+}
 export function Submissions({session,profile,id,problems}){
   const [all,setAll]=useState(false),[error,setError]=useState(''),[busy,setBusy]=useState(false),[showSource,setShowSource]=useState(false),[source,setSource]=useState(null)
   const query=useLoad(async()=>{
     if(!profile?.enabled)return []
     if(id){const row=await value(rows('submissions').eq('id',id).maybeSingle());return row?[row]:[]}
-    const list=rows('submissions').order('created_at',{ascending:false}).limit(100)
+    const list=rows('submissions','id,slug,user_id,language,state,verdict,time_ms,score,created_at').order('created_at',{ascending:false}).limit(100)
     return value(all?list:list.eq('user_id',session.user.id))
-  },[session?.user.id,profile?.enabled,id,all],6000)
+  },[session?.user.id,profile?.enabled,id,all],id?1800:6000)
   if(!profile?.enabled)return <><PageTitle title="Bài nộp"/><Gate session={session} profile={profile}/></>
   const row=query.data?.[0]
   function titleFor(slug){return problems.find(p=>p.slug===slug)?.title||slug}
@@ -121,6 +139,7 @@ export function Submissions({session,profile,id,problems}){
       <div className="inline"><Verdict row={row}/><span>{explanations[row.verdict||row.state]}</span></div>
       <dl className="submission-facts"><dt>Ngôn ngữ</dt><dd>{langs[row.language]}</dd><dt>Trình biên dịch</dt><dd>{row.compiler||'—'}</dd><dt>Thời gian chạy</dt><dd>{usage(row.time_ms,'ms')}</dd><dt>Bộ nhớ đỉnh</dt><dd>{row.memory_kb==null?'—':(row.memory_kb/1024).toFixed(1)+' MiB'}</dd><dt>Điểm</dt><dd>{row.score??'—'}</dd><dt>Thời điểm nộp</dt><dd>{dateText(row.created_at)}</dd></dl>
       {!!row.groups?.length&&<div className="scroll"><table><thead><tr><th>Nhóm test</th><th>Đạt</th><th>Kết quả</th><th>Điểm</th></tr></thead><tbody>{row.groups.map(g=><tr key={g.group}><td>{g.group}</td><td>{g.passed}/{g.total}</td><td>{g.verdict}</td><td>{g.score}</td></tr>)}</tbody></table></div>}
+      <TestcaseProgress progress={row.test_progress} finished={row.state==='Finished'}/>
       <div className="inline">
         {(profile.is_admin||row.user_id===session.user.id)&&<button className="button secondary" disabled={busy} onClick={()=>action(async()=>{if(!showSource)setSource(await rpc('source',{p_id:id}));setShowSource(!showSource)})}>{showSource?'Ẩn mã nguồn':'Xem mã nguồn'}</button>}
         {profile.is_admin&&row.state==='Finished'&&<button className="button secondary" disabled={busy} onClick={()=>action(async()=>{await rpc('rejudge',{p_id:id});setShowSource(false);query.refresh()})}>Chấm lại</button>}

@@ -59,6 +59,11 @@ async function claim(claimId = randomUUID(), capabilities = caps, memory = 256, 
   return value('SELECT public.mambo_claim($1, $2::uuid, $3::jsonb, $4::int)',
     [key, claimId, JSON.stringify(capabilities), memory]);
 }
+async function reportProgress(id, lease, cases) {
+  await role('anon');
+  return value('SELECT public.mambo_report_testcase_progress($1,$2,$3,$4::jsonb)',
+    [workerKey, id, lease, JSON.stringify(cases)]);
+}
 async function renew(id, lease) {
   await role('anon');
   return value('SELECT public.mambo_renew($1, $2::uuid, $3::uuid)', [workerKey, id, lease]);
@@ -313,8 +318,17 @@ async function exercise() {
     assert.equal(await value('SELECT attempt FROM mambo_private.jobs WHERE id=$1', [first]), 1);
     await role('anon');
     assert.equal((await value('SELECT public.mambo_health()')).online, true);
-    await assert.rejects(() => finish(first, job.lease, result('AC', 40)), /Invalid judge result/);
-    assert.equal(await finish(first, job.lease), true);
+    const firstCase = {test_no: 1, verdict: 'AC', time_ms: 17, memory_kb: 2400};
+    assert.equal(await reportProgress(first, randomUUID(), [firstCase]), false);
+    assert.equal(await reportProgress(first, job.lease, [{...firstCase, input: 'private'}]), true);
+    assert.equal(await reportProgress(first, job.lease, []), true);
+    assert.deepEqual((await getSubmission(first)).test_progress, {total: 7, cases: [{...firstCase, group_no: 1}]});
+    const cases = Array.from({length: 7}, (_, i) => ({...firstCase, test_no: i+1}));
+    await assert.rejects(() => finish(first, job.lease, {...result('AC', 40), cases}), /Invalid judge result/);
+    assert.equal((await getSubmission(first)).test_progress.cases.length, 1);
+    assert.equal(await finish(first, job.lease, {...result(), cases}), true);
+    assert.equal((await getSubmission(first)).test_progress.cases.length, 7);
+    assert.equal(await reportProgress(first, job.lease, [firstCase]), false);
     assert.equal(await finish(first, job.lease, result('WA', 0)), true);
     const recorded = await getSubmission(first);
     assert.deepEqual([recorded.state, recorded.verdict, Number(recorded.score), recorded.time_ms,
@@ -323,12 +337,15 @@ async function exercise() {
   await test('expired leases cannot write; retries progress to JE on the third attempt', async () => {
     const job1 = await claim();
     assert.equal(job1.id, second);
+    assert.equal(await reportProgress(second, job1.lease, []), true);
     await expiry(second);
+    assert.equal(await reportProgress(second, job1.lease, []), false);
     assert.equal(await renew(second, job1.lease), false);
     assert.equal(await finish(second, job1.lease), false);
     const job2 = await claim();
     assert.equal(job2.id, second);
     assert.notEqual(job2.lease, job1.lease);
+    assert.equal((await getSubmission(second)).test_progress, null);
     assert.equal(await retry(second, job1.lease), false);
     assert.equal(await finish(second, job1.lease), false);
     assert.equal(await retry(second, job2.lease), true);

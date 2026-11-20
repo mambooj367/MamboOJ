@@ -117,7 +117,7 @@ class Sandbox:
             with (host/"out").open("rb") as out, (host/"err").open("rb") as err:
                 return v, math.ceil(float(meta["time"])*1000), int(meta["cg-mem"]), out.read(output_cap+1), err.read(2000)
 
-    def judge(self, job, cancelled=lambda:False):
+    def judge(self, job, cancelled=lambda:False, report=lambda case:None):
         deadline=time.monotonic()+int(os.environ.get("JUDGE_BUDGET_SECONDS","240"))
         lang,src,limits=job["language"],job["source"].encode(),job["limits"]
         if lang not in self.languages or not 32<=limits["memory_mb"]<=self.max_memory:
@@ -143,12 +143,12 @@ class Sandbox:
         peak_ms=peak_kb=score=0
         groups=[]
         for group,weight in job["weights"].items():
-            group_cases=[c for c in job["cases"] if str(c["group_no"])==str(group)]
+            group_cases=[(n,c) for n,c in enumerate(job["cases"],1) if str(c["group_no"])==str(group)]
             if not group_cases:
                 raise InfrastructureError("Test group is empty")
             passed=0
             verdict="AC"
-            for case in group_cases:
+            for number,case in group_cases:
                 if cancelled():
                     raise InfrastructureError("Lease lost")
                 with self.fresh() as box:
@@ -164,6 +164,7 @@ class Sandbox:
                 peak_kb=max(peak_kb,kb)
                 if verdict=="AC" and out.split()!=case["expected"].encode().split():
                     verdict="WA"
+                report(dict(test_no=number,verdict=verdict,time_ms=ms,memory_kb=kb))
                 if verdict!="AC":
                     if first_fail=="AC":
                         first_fail=verdict
