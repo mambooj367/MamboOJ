@@ -253,6 +253,18 @@ async function exercise() {
     const gif = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
     await value("SELECT public.mambo_update_profile('Alice',true,$1)", [gif]);
     assert.equal(await value('SELECT public.mambo_profile_avatar($1)', [alice]), gif);
+    const gifBytes = Buffer.from(gif.split(',')[1], 'base64');
+    function sizedGif(size) {
+      const comment = Buffer.from([0x21, 0xfe, 1, 0x61, 0]);
+      const padding = Buffer.alloc(size-gifBytes.length);
+      for (let offset=0; offset+comment.length<=padding.length; offset+=comment.length) comment.copy(padding,offset);
+      return 'data:image/gif;base64,'+Buffer.concat([gifBytes.subarray(0,-1),padding,gifBytes.subarray(-1)]).toString('base64');
+    }
+    const largeGif = sizedGif(2*1024*1024);
+    await value("SELECT public.mambo_update_profile('Alice',true,$1)", [largeGif]);
+    assert.ok(await value('SELECT public.mambo_profile_avatar($1)=$2', [alice,largeGif]));
+    await assert.rejects(() => value("SELECT public.mambo_update_profile('Alice',true,$1)", [sizedGif(2*1024*1024+1)]), /ảnh đại diện không hợp lệ|lớn hơn 2 MiB/i);
+
     await value("SELECT public.mambo_update_profile('Alice',true,NULL)");
     assert.equal(await value('SELECT public.mambo_profile_avatar($1)', [alice]), null);
   });

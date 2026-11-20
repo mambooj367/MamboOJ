@@ -137,7 +137,7 @@ function ProfileSubmissions({member,problems}){
 
 async function prepareAvatar(file){
   if(file.type==='image/gif'){
-    if(file.size>256*1024)throw new Error('Ảnh GIF tối đa 256 KiB.')
+    if(file.size>2*1024*1024)throw new Error('Ảnh GIF tối đa 2 MiB.')
     return new Promise((resolve,reject)=>{
       const reader=new FileReader()
       reader.onload=()=>resolve(reader.result)
@@ -198,7 +198,7 @@ function ProfileSettings({member,avatar,afterSave}){
     <form className="form-stack padded" onSubmit={save}>
       {member.username&&<>
         <Avatar key={preview||'fallback'} image={preview} name={member.handle}/>
-        <label>{tr('Ảnh đại diện')}<input ref={fileInput} type="file" accept={avatarTypes.join(',')} disabled={loading||saving} onChange={readFile}/><small>{tr('PNG, JPEG hoặc WebP tối đa 5 MiB. GIF tối đa 256 KiB và 512 × 512 px.')}</small></label>
+        <label>{tr('Ảnh đại diện')}<input ref={fileInput} type="file" accept={avatarTypes.join(',')} disabled={loading||saving} onChange={readFile}/><small>{tr('PNG, JPEG hoặc WebP tối đa 5 MiB. GIF tối đa 2 MiB và 512 × 512 px.')}</small></label>
         {preview&&<button type="button" className="textlink" disabled={loading||saving} onClick={()=>{setImage(null);if(fileInput.current)fileInput.current.value=''}}>{tr('Xóa ảnh đại diện')}</button>}
       </>}
       <label>{tr('Tên hiển thị')}<input name="handle" defaultValue={member.handle} maxLength={60} required/></label>
