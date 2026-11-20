@@ -282,6 +282,7 @@ async function exercise() {
     await rejectsPermission(() => db.query("UPDATE public.mambo_profiles SET banner_rank='orz' WHERE id=$1", [alice]));
     assert.equal(await image(),null);
     await asMember(admin);
+    assert.match(await image(),/^data:image\/webp;base64,UklGR/);
     await assert.rejects(() => setRank(alice,'admin'), /Không thể gán/);
     await setRank(alice,'orz');
     await asMember(alice);
@@ -293,6 +294,7 @@ async function exercise() {
     await rejectsPermission(image);
     await asOwner();
     await db.exec(await readFile(join(root,'db','016_banner_ranks.sql'),'utf8'));
+    await db.exec(await readFile(join(root,'db','018_admin_banner_switch.sql'),'utf8'));
     assert.equal(await value('SELECT banner_rank FROM public.mambo_profiles WHERE id=$1', [bob]),null);
     await asMember(admin);
     await setRank(alice,null);

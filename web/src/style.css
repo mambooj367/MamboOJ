@@ -35,6 +35,10 @@ hr{border:0;border-top:1px solid var(--line)}
 .hero-portrait{position:absolute;right:1.4%;bottom:0;width:58%;height:100%;object-fit:contain;object-position:bottom;pointer-events:none}
 .hero-logo{position:relative;z-index:1;display:block;width:min(46%,440px)}
 .hero-logo img{display:block;width:100%;height:auto;filter:drop-shadow(0 4px 9px #160723a8)}
+.hero-controls{position:absolute;bottom:10px;left:clamp(12px,3vw,42px);z-index:1;display:flex;gap:6px}
+.hero-controls button{display:grid;place-items:center;width:34px;height:34px;padding:0;border:1px solid #c5a0fa92;border-radius:8px;background:#24143cdd;color:#fff;font-size:24px;line-height:1}
+.hero-controls button:hover:not(:disabled){background:#5e3593}
+@media(max-width:570px){.hero-controls{right:10px;left:auto}}
 .stat-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px;margin:20px 0}
 .stat{display:flex;gap:13px;align-items:center;padding:15px 18px;background:var(--panel);border:1px solid var(--line);border-radius:13px}
 .stat strong{font-size:24px;line-height:1.12;display:block;letter-spacing:-.5px}
