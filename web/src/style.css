@@ -125,11 +125,11 @@ select{appearance:none;padding-right:30px;background-image:linear-gradient(45deg
 .cses-folder .square{flex:none}
 .cses-folder h2{margin:0 0 3px;font-size:16px}
 .cses-filter label,.cses-filter select{max-width:100%}
+.cses-credit{margin-top:12px}
 @media(max-width:570px){.breadcrumb{min-width:0}.top-actions{flex-shrink:0}}
 .problem-translation{padding:12px;border:1px solid var(--line);border-radius:10px}
 .problem-translation summary{cursor:pointer;font-weight:600}
 .problem-translation .form-stack{margin-top:12px}
-@media(max-width:480px){.cses-heading .page-title{align-items:flex-start;flex-direction:column}}
 .progress-list{display:grid;gap:9px}.progress-list label{display:flex;justify-content:space-between;align-items:center}.progress-list progress{width:100%;accent-color:var(--accent);height:11px}
 .mobile-menu,.mobile-overlay{display:none}
 @media(max-width:1050px){.shell{grid-template-columns:178px 1fr}.brand{padding-inline:15px}.split{gap:13px;grid-template-columns:minmax(0,1.65fr) minmax(190px,1fr)}}

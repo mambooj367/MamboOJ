@@ -6,19 +6,17 @@ import {Icon,Link,PageTitle,Rating,Section} from './ui'
 
 const folderPath='problems?folder=cses'
 const groupPath=id=>folderPath+'&group='+id
-const originalCatalog='https://cses.fi/problemset/list/'
-const taskUrl=(id,title)=>id?'https://cses.fi/problemset/task/'+id:originalCatalog+'#:~:text='+encodeURIComponent(title).replaceAll('-','%2D')
 
 export function CsesFolder({problems,groupId,solved,fromProblemset=false}){
   const {tr,language}=useLanguage()
   const group=fromProblemset?csesCategories[0]:csesCategories.find(item=>item.id===groupId)
-  const groupProblems=group?problems.filter(problem=>csesGroup(problem)===group.id):[]
+  const taskIds=new Set(group?.tasks.map(([,,id])=>id))
+  const groupProblems=group?problems.filter(problem=>csesGroup(problem)===group.id&&!taskIds.has(problem.cses_id)):[]
   const linked=new Map(problems.filter(problem=>problem.cses_id).map(problem=>[problem.cses_id,problem]))
-  const showOfficial=<a href={originalCatalog} className="button secondary" target="_blank" rel="noreferrer">{tr('Kho đề CSES gốc')}</a>
 
   if(!group)return <>
     <Link to="problems" className="textlink">‹ {tr('Kho bài tập')}</Link>
-    <div className="cses-heading"><PageTitle title={tr('Thư mục CSES')} subtitle={csesCategories.length+' '+tr('nhóm bài')} action={showOfficial}/></div>
+    <PageTitle title={tr('Thư mục CSES')} subtitle={csesCategories.length+' '+tr('nhóm bài')}/>
     <div className="tiles cses-folders">{csesCategories.map(item=><Link className="panel tile cses-folder" key={item.id} to={groupPath(item.id)}>
       <span className="square violet"><Icon name="folder"/></span>
       <div><h2>{item[language]}</h2><small>{item.tasks.length} {tr('bài CSES')}</small></div>
@@ -27,10 +25,9 @@ export function CsesFolder({problems,groupId,solved,fromProblemset=false}){
 
   return <>
     {!fromProblemset&&<Link to={folderPath} className="textlink">‹ {tr('Thư mục CSES')}</Link>}
-    <div className="cses-heading"><PageTitle
+    <PageTitle
       title={fromProblemset?tr('Kho bài tập'):group[language]}
-      subtitle={fromProblemset?tr('Thư mục CSES'):'CSES'}
-      action={showOfficial}/></div>
+      subtitle={fromProblemset?tr('Thư mục CSES'):'CSES'}/>
     {groupProblems.length>0&&<Section title={tr('Bài trên MamboOJ')}>
       <div className="list">
         {groupProblems.map(problem=><Link key={problem.slug} to={'problems/'+problem.slug}>
@@ -51,8 +48,8 @@ export function CsesFolder({problems,groupId,solved,fromProblemset=false}){
         const title=language==='en'?english:vietnamese
         const local=linked.get(id)
         return <div key={english}>
-          <a href={taskUrl(id,english)} target="_blank" rel="noreferrer">{title}</a>
-          {local&&<Link className="textlink" to={'problems/'+local.slug}>{tr('Làm trên MamboOJ')}</Link>}
+          <Link to={'problems/'+(local?.slug||'CSES'+id)}>{local?.title||title}{local&&solved.includes(local.slug)&&<span className="passed" aria-label={tr('Đã giải')}> ✓</span>}</Link>
+          {local?<Rating value={local.rating}/>:<small>{tr('Chưa mở nộp')}</small>}
         </div>
       })}</div>
     </Section>

@@ -4,6 +4,7 @@ import { readdir, readFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { gunzipSync } from 'node:zlib';
 
 // Only an in-memory PostgreSQL database is opened. No network credentials are required.
 const root = resolve(process.env.MAMBO_REPO_ROOT || join(dirname(fileURLToPath(import.meta.url)), '..'));
@@ -569,6 +570,27 @@ async function exercise() {
     assert.equal(await value('SELECT count(*)::int FROM public.mambo_submissions WHERE user_id=$1', [rateUser]), 60);
     await db.query("UPDATE public.mambo_submissions SET created_at=now()-interval '61 minutes' WHERE user_id=$1", [rateUser]);
     assert.ok(await submit(rateUser));
+  });
+  await test('CSES import requires an admin, preserves an existing version and queues a native submission', async () => {
+    const bundle = JSON.parse(gunzipSync(await readFile(join(root, 'db/imports/mambo-cses-tests.json.gz'))));
+    const { info: cses, cases } = bundle.problems.find(item => item.info.slug === 'CSES1072');
+    const load = (problem = cses) => value('SELECT public.mambo_import_cses_problem($1,$2)',
+      [JSON.stringify(problem), JSON.stringify(cases)]);
+    await role('anon');
+    await rejectsPermission(load);
+    await asMember(alice);
+    await rejectsPermission(load);
+    await asMember(admin);
+    assert.equal(await load(), true);
+    assert.equal(await load({ ...cses, title: 'Duplicate upload' }), false);
+    const problem = await one('SELECT info, revision FROM public.mambo_problems WHERE slug=$1', [cses.slug]);
+    assert.deepEqual(problem, { info: cses, revision: 1 });
+    await asOwner();
+    const stored = await value('SELECT cases FROM mambo_private.testsets WHERE slug=$1', [cses.slug]);
+    assert.deepEqual(stored, cases);
+    const id = await submit(bob, cses.slug);
+    const submission = await getSubmission(id);
+    assert.deepEqual([submission.slug, submission.revision, submission.state], [cses.slug, 1, 'Pending']);
   });
 }
 

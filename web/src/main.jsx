@@ -17,6 +17,7 @@ const Profile=lazy(()=>import('./Profile').then(module=>({default:module.Profile
 const Detail=lazy(()=>import('./Submission').then(module=>({default:module.Detail})))
 const Submit=lazy(()=>import('./Submission').then(module=>({default:module.Submit})))
 const Submissions=lazy(()=>import('./Submission').then(module=>({default:module.Submissions})))
+const CsesProblem=lazy(()=>import('./CsesProblem'))
 function App(){
  const {tr,language,setLanguage}=useLanguage()
 
@@ -70,7 +71,12 @@ function App(){
  function content(){
    switch(page){
      case '':return <Home profile={profile} problems={problems} stats={stats.data} health={health.data}/>
-     case 'problems':return id?(selected.loading&&shouldLoadDetail?<Empty>{tr("Đang tải đề bài…")}</Empty>:<><Alert>{selected.error}</Alert><Detail problem={problem} contest={contestId}/></>):<Problemset key={routeKey} problems={problems} stats={stats.data} params={route.params} loading={list.loading}/>
+     case 'problems': {
+       if(!id)return <Problemset key={routeKey} problems={problems} stats={stats.data} params={route.params} loading={list.loading}/>
+       if(selected.loading&&shouldLoadDetail)return <Empty>{tr('Đang tải đề bài…')}</Empty>
+       const csesId=/^CSES([1-9][0-9]{0,6})$/.exec(id)?.[1]
+       return <><Alert>{selected.error}</Alert>{csesId&&!problem&&!contestId?<CsesProblem id={csesId}/>:<Detail problem={problem} contest={contestId}/>}</>
+     }
      case 'submit':return id&&shouldLoadDetail&&selected.loading?<Empty>{tr("Đang tải đề bài…")}</Empty>:<Submit key={routeKey+':'+userId} {...shared} problem={problem} problems={id&&!problem?[]:problems} contest={contestId} health={health.data}/>
      case 'submissions':return <Submissions key={routeKey+':'+userId} {...shared} id={id} problems={problems}/>
      case 'contests':return <Contest key={routeKey+':'+userId} {...shared} id={id}/>
