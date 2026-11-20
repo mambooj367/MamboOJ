@@ -30,6 +30,18 @@ async function copy(text,event,tr){
   try {await navigator.clipboard.writeText(text);el.textContent=tr("Đã chép");setTimeout(()=>{el.textContent=tr("Sao chép")},1200)}
   catch {el.textContent=tr("Hãy chọn và chép tay")}
 }
+function ProblemTags({tags}){
+  const {tr}=useLanguage()
+  const [visible,setVisible]=useState(false)
+  if(!tags?.length)return null
+  return <>
+    <button type="button" className="button secondary" aria-expanded={visible} onClick={()=>setVisible(value=>!value)}>
+      {visible?tr('Ẩn chủ đề'):tr('Hiện chủ đề')}
+    </button>
+    {visible&&<div className="tags problem-tags">{tags.map(tag=><Link key={tag} className="badge subtle" to={'problems?topic='+encodeURIComponent(tag)}>{tag}</Link>)}</div>}
+  </>
+}
+
 export function Detail({problem,contest}){
  const {tr,language}=useLanguage()
 
@@ -41,11 +53,10 @@ export function Detail({problem,contest}){
       <Text text={problem.statement}/>
       {[[problem.input_format,tr("Dữ liệu vào")],[problem.output_format,tr("Dữ liệu ra")],[problem.constraints,tr("Ràng buộc")]].map(([body,title])=>body&&<section key={title}><h2>{title}</h2><Text text={body}/></section>)}
       {problem.samples?.length>0&&<section><h2>{tr("Ví dụ")}</h2>{problem.samples.map((sample,i)=><div className="sample" key={i}>{[['Input',sample.input],['Output',sample.output]].map(([label,content])=><div className="sample-box" key={label}><div><strong>{label}</strong><button className="textlink" type="button" onClick={e=>copy(content,e,tr)}>{tr("Sao chép")}</button></div><pre>{content}</pre></div>)}</div>)}</section>}
-      {!contest&&problem.editorial&&<details className="editorial"><summary>{tr("Gợi ý lời giải")}</summary><Text text={problem.editorial}/>{problem.complexity&&<code>{problem.complexity}</code>}</details>}
     </article><aside className="panel facts"><h2>{tr("Thông tin bài")}</h2><dl><dt>{tr("Độ khó")}</dt><dd><Level value={problem.difficulty}/></dd><dt>{tr("Thời gian")}</dt><dd>{(problem.time_ms/1000).toLocaleString(language==='en'?'en-US':'vi-VN')}{tr(" giây")}</dd><dt>{tr("Bộ nhớ")}</dt><dd>{problem.memory_mb} MiB</dd><dt>{tr("Điểm")}</dt><dd>{problem.points||100}</dd>
       {problem.source&&<><dt>{tr('Nguồn')}</dt><dd className="attribution">{problem.source}</dd></>}
       {problem.author&&<><dt>{tr('Tác giả / Người đăng')}</dt><dd className="attribution">{problem.author}</dd></>}
-      </dl><div className="tags">{(problem.tags||[]).map(t=><Link key={t} className="badge subtle" to={'problems?topic='+encodeURIComponent(t)}>{t}</Link>)}</div></aside></div>
+      </dl><ProblemTags key={problem.slug} tags={problem.tags}/></aside></div>
   </>
 }
 function CodeEditor({language,code,change}){

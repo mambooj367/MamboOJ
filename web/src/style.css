@@ -93,7 +93,7 @@ select{appearance:none;padding-right:30px;background-image:linear-gradient(45deg
 .katex-display{max-width:100%;overflow:auto}
 .sample{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .sample+.sample{margin-top:10px}.sample-box>div{display:flex;align-items:center;justify-content:space-between;font-size:13px}
-.sample pre{margin:6px 0}.editorial{margin-top:18px;border-top:1px solid var(--line);padding-top:13px}.editorial summary{cursor:pointer;color:var(--primary);font-weight:670}
+.sample pre{margin:6px 0}
 .submit-panel{padding:20px;margin-bottom:15px}
 .form-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
 .form-row.four{grid-template-columns:repeat(4,minmax(0,1fr))}
@@ -126,3 +126,5 @@ select{appearance:none;padding-right:30px;background-image:linear-gradient(45deg
 
 .language-select{width:auto;padding:5px 8px;font-size:12px}
 .attribution{overflow-wrap:anywhere}
+
+.problem-tags{margin-top:10px}

@@ -47,6 +47,8 @@
   "Dữ liệu ra": "Output",
   "Ràng buộc": "Constraints",
   "Gợi ý lời giải": "Solution hints",
+  "Hiện chủ đề": "Show topics",
+  "Ẩn chủ đề": "Hide topics",
   "Chọn tệp JSON chứa test cho bài mới.": "Choose a JSON test file for the new problem.",
   "Giới hạn tệp test 2 MiB.": "The test file limit is 2 MiB.",
   "Tệp test cần danh sách cases.": "The test file must contain a cases array.",
