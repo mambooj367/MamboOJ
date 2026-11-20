@@ -215,7 +215,14 @@ export function Submissions({session,profile,id,problems}){
   return <><PageTitle title={tr("Bài nộp")}/>
     <Alert>{query.error}</Alert><section className="panel">
     <div className="tabs"><button className={!all?'active':''} onClick={()=>setAll(false)}>{tr("Của tôi")}</button><button className={all?'active':''} onClick={()=>setAll(true)}>{tr("Tất cả")}</button></div>
-    <div className="scroll"><table><thead><tr><th>{tr("Bài tập")}</th><th>{tr("Người nộp")}</th><th>{tr("Ngôn ngữ")}</th><th>{tr("Kết quả")}</th><th>{tr("Thời gian")}</th><th>{tr("Điểm")}</th><th>{tr("Đã nộp")}</th></tr></thead><tbody>{(query.data||[]).map(s=><tr key={s.id}><td><Link className="problem-link" to={'submissions/'+s.id}>{titleFor(s.slug)}</Link><small className="mono">{s.id.slice(0,8)}</small></td><td><Submitter row={s}/></td><td>{langs[s.language]}</td><td><Verdict row={s}/></td><td>{usage(s.time_ms,'ms')}</td><td>{s.score??'—'}</td><td>{dateText(s.created_at,language)}</td></tr>)}</tbody></table></div>
+    <div className="scroll"><table>
+      <thead><tr><th scope="col">{tr("Mã bài nộp")}</th><th>{tr("Bài tập")}</th><th>{tr("Người nộp")}</th><th>{tr("Ngôn ngữ")}</th><th>{tr("Kết quả")}</th><th>{tr("Thời gian")}</th><th>{tr("Điểm")}</th><th>{tr("Đã nộp")}</th></tr></thead>
+      <tbody>{(query.data||[]).map(s=><tr key={s.id}>
+        <td><Link className="textlink mono" to={'submissions/'+s.id} title={s.id}>{s.id.slice(0,8)}</Link></td>
+        <td><Link className="problem-link" to={'submissions/'+s.id}>{titleFor(s.slug)}</Link></td>
+        <td><Submitter row={s}/></td><td>{langs[s.language]}</td><td><Verdict row={s}/></td><td>{usage(s.time_ms,'ms')}</td><td>{s.score??'—'}</td><td>{dateText(s.created_at,language)}</td>
+      </tr>)}</tbody>
+    </table></div>
     {!query.data?.length&&<Empty>{query.loading?tr("Đang tải…"):tr("Chưa có bài nộp nào.")}</Empty>}
     </section></>
 }
