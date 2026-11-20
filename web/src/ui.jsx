@@ -1,8 +1,10 @@
 import {useLanguage} from './language'
 import React,{useEffect,useState} from 'react'
 import {go,href} from './api'
+import {validRating} from './problemMetadata'
 const paths={
  home:'M3 11 12 3l9 8v10h-6v-7H9v7H3z',book:'M3 4h7l2 2 2-2h7v15h-7l-2 2-2-2H3zM12 6v14',
+ folder:'M3 7V5h7l2 2h9v13H3z',
  send:'m3 10 18-7-6 18-4-7-8-4Zm8 4 10-11',cup:'M7 3h10v5a5 5 0 0 1-10 0zM7 5H3v2a4 4 0 0 0 5 4m9-6h4v2a4 4 0 0 1-5 4m-4 3v6m-4 1h8',
  bars:'M4 20v-7h4v7zm6 0V4h4v16zm6 0v-11h4v11z',user:'M4 21v-2a7 7 0 0 1 7-6h2a7 7 0 0 1 7 6v2M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0',
  gear:'M4 6h16M4 12h16M4 18h16M8 3v6m8 0v6m-6 0v6',sun:'M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0',
@@ -24,7 +26,7 @@ export function Link({to,children,onClick,...props}){
 }
 export function Alert({children}){return children?<div className="notice" role="status">{children}</div>:null}
 export function Empty({children}){return <p className="empty">{children}</p>}
-export function Level({value}){const {tr}=useLanguage();return <span className={'badge '+({'Dễ':'easy','Trung bình':'medium','Khó':'hard'}[value]||'')}>{tr(value)}</span>}
+export function Rating({value}){return validRating(value)?<span className="badge subtle">*{value}</span>:<span aria-hidden="true">—</span>}
 export function Verdict({row}){const v=row.verdict||row.state;return <span className={'badge '+(v==='AC'?'easy':v==='Running'?'medium':row.state==='Finished'?'hard':'subtle')}>{v}</span>}
 export function Gate({session,profile}){
  const {tr}=useLanguage()

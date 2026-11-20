@@ -2,6 +2,7 @@ import {useLanguage} from './language'
 import React from 'react'
 import {rows,rpc,value,useLoad,dateText,profilePath,db} from './api'
 import {Alert,Empty,Gate,Icon,Link,PageTitle,Section} from './ui'
+import {localizeProblem} from './problemMetadata'
 
 async function rankings(contestId){
   const args={p_contest:contestId||null}
@@ -31,7 +32,7 @@ export function Contest({id,session,profile}){
     <Alert>{query.error}</Alert>
     {contest?<><section className="panel article"><div className="form-row"><div><small>{tr("Bắt đầu")}</small><strong className="block">{dateText(contest.starts_at,language)}</strong></div><div><small>{tr("Kết thúc")}</small><strong className="block">{dateText(contest.ends_at,language)}</strong></div></div></section>
     <Section title={tr("Đề thi")}>{query.data?.lineup?.length?<div className="list">
-     {query.data.lineup.map(x=><Link key={x.slug} to={'problems/'+x.slug+'?contest='+id}><span>{x.position}. {x.problem.title}</span><small>{x.slug}</small></Link>)}
+     {query.data.lineup.map(x=><Link key={x.slug} to={'problems/'+x.slug+'?contest='+id}><span>{x.position}. {localizeProblem(x.problem,language).title}</span><small>{x.slug}</small></Link>)}
     </div>:<Empty>{tr("Đề bài hiển thị khi kỳ thi bắt đầu.")}</Empty>}</Section></>:<Empty>{query.loading?tr("Đang tải…"):tr("Kỳ thi không khả dụng.")}</Empty>}</>
   return <><PageTitle title={tr("Kỳ thi")}/><Alert>{query.error}</Alert>
     <div className="tiles">{query.data?.contests?.map(c=><Link key={c.id} to={'contests/'+c.id} className="panel tile"><span className="badge subtle">{c.mode} · {tr(phase(c))}</span><h2>{c.title}</h2><small>{dateText(c.starts_at,language)} – {dateText(c.ends_at,language)}</small></Link>)}</div>

@@ -94,6 +94,9 @@ async function saveProblem(problem, cases, groupWeights, publish) {
     [JSON.stringify(problem), cases == null ? null : JSON.stringify(cases),
       groupWeights == null ? null : JSON.stringify(groupWeights), publish]);
 }
+async function updateRatedProblem(problem) {
+  return value('SELECT public.mambo_save_rated_problem($1::jsonb,null,null,true)', [JSON.stringify(problem)]);
+}
 async function standings(contest) {
   await asMember(alice);
   return (await rows('SELECT * FROM public.mambo_standings($1::uuid)', [contest])).map(row => ({
@@ -182,6 +185,7 @@ async function exercise() {
     await rejectsPermission(() => rows('SELECT source FROM mambo_private.jobs'));
     await rejectsPermission(() => rows('SELECT key_hash FROM mambo_private.worker'));
     await rejectsPermission(() => saveProblem(info, privateCases, weights, true));
+    await rejectsPermission(() => updateRatedProblem({ ...info, rating: 800 }));
   });
 
   await test('only an admin can reject a disabled member and approve them later', async () => {
@@ -442,9 +446,19 @@ async function exercise() {
     const original = await value("SELECT info FROM public.mambo_problems WHERE slug='MBO001'");
     const attribution = { source: 'Practice archive', author: 'MamboOJ editors' };
     await assert.rejects(() => saveProblem({ ...original, source: {} }, null, null, true), /tối đa 300/);
-    assert.equal(await saveProblem({ ...original, ...attribution, title: 'Revised title' }, null, null, true), 2);
+    const { difficulty, ...unrated } = original;
+    const metadata = {
+      rating: 800, cses_group: 'introductory', cses_id: '1068',
+      en: { title: 'English title', statement: 'English statement' }
+    };
+    const updated = { ...unrated, ...attribution, ...metadata, title: 'Revised title' };
+    await assert.rejects(() => updateRatedProblem({ ...updated, rating: 850 }), /Rating/);
+    await assert.rejects(() => updateRatedProblem({ ...updated, rating: '800' }), /Rating/);
+    await assert.rejects(() => updateRatedProblem({ ...updated, cses_group: 'unknown' }), /Nhóm bài CSES/);
+    await assert.rejects(() => updateRatedProblem({ ...updated, en: { title: 123 } }), /Bản tiếng Anh/);
+    assert.equal(await updateRatedProblem(updated), 2);
     const revised = await value("SELECT info FROM public.mambo_problems WHERE slug='MBO001'");
-    assert.deepEqual({source: revised.source, author: revised.author}, attribution);
+    assert.deepEqual(revised, updated);
     assert.equal((await getSubmission(first)).revision, 1);
     await asMember(bob);
     await rejectsPermission(() => value('SELECT public.mambo_rejudge($1)', [first]));

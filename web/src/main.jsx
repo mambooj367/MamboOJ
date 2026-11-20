@@ -1,5 +1,5 @@
 import {LanguageProvider,useLanguage} from './language'
-import React,{lazy,Suspense,useEffect,useState} from 'react'
+import React,{lazy,Suspense,useEffect,useMemo,useState} from 'react'
 import {createRoot} from 'react-dom/client'
 import {db,profilePath,readRoute,rows,rpc,useLoad,value} from './api'
 import {Alert,Empty,Icon,Link,Theme} from './ui'
@@ -7,6 +7,7 @@ import {Home,Problemset} from './Problems'
 import {Contest,Standings} from './Community'
 import {Account} from './Account'
 import {Admin} from './Admin'
+import {localizeProblem} from './problemMetadata'
 import './style.css'
 
 const nav=[['','Tổng quan','home'],['problems','Kho bài','book'],['submit','Nộp bài','send'],['submissions','Bài nộp','code'],['contests','Kỳ thi','cup'],['standings','Xếp hạng','bars']]
@@ -51,7 +52,7 @@ function App(){
    const results=await value(rows('problems','slug,info').eq('published',true).eq('archived',false).order('slug'))
    return results.map(row=>row.info)
  },[userId])
- const problems=list.data??[]
+ const problems=useMemo(()=>(list.data??[]).map(problem=>localizeProblem(problem,language)),[list.data,language])
  const health=useLoad(()=>db?rpc('health'):null,[],30000)
  const stats=useLoad(()=>profile?.enabled?rpc('stats',{p_user:userId}):null,[userId,profile?.enabled,page],20000)
  const shouldLoadDetail=!!db&&(page==='problems'||page==='submit')&&validId(id)
@@ -61,7 +62,7 @@ function App(){
    return row?.info||null
  },[userId,shouldLoadDetail,id])
  const localProblem=id?problems.find(p=>p.slug===id):null
- const problem=shouldLoadDetail?(selected.data?.slug===id?selected.data:selected.error?localProblem:null):localProblem
+ const problem=shouldLoadDetail?(selected.data?.slug===id?localizeProblem(selected.data,language):selected.error?localProblem:null):localProblem
  const shared={session,profile}
  const title=tr(labels[page]??({account:"Tài khoản",profile:"Hồ sơ",admin:"Quản trị"}[page]||'MamboOJ'))
  useEffect(()=>{document.title=title+' · MamboOJ'},[title])

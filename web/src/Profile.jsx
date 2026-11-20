@@ -1,7 +1,8 @@
 import React,{useEffect,useRef,useState} from 'react'
 import {db,dateText,go,href,langs,profilePath,rows,rpc,useLoad,value} from './api'
 import {useLanguage} from './language'
-import {Alert,Empty,Gate,Icon,Level,Link,PageTitle,Section,Verdict} from './ui'
+import {Alert,Empty,Gate,Icon,Link,PageTitle,Rating,Section,Verdict} from './ui'
+import {validRating} from './problemMetadata'
 import './profile.css'
 
 const DAY=86400000
@@ -99,7 +100,7 @@ function ProfileProblems({problems,activity}){
     {!entries.length?<Empty>{tr('Không tìm thấy bài phù hợp.')}</Empty>:<div className="scroll"><table>
       <thead><tr><th>{tr('Mã bài')}</th><th>{tr('Bài tập')}</th><th>{tr('Trạng thái')}</th><th>{tr('Điểm cao nhất')}</th></tr></thead>
       <tbody>{entries.map(({problem,attempt,state})=><tr key={problem.slug}>
-        <td className="mono">{problem.slug}</td><td><Link className="problem-link" to={'problems/'+problem.slug}>{problem.title}</Link>{problem.difficulty&&<small><Level value={problem.difficulty}/></small>}</td>
+        <td className="mono">{problem.slug}</td><td><Link className="problem-link" to={'problems/'+problem.slug}>{problem.title}</Link>{validRating(problem.rating)&&<small><Rating value={problem.rating}/></small>}</td>
         <td><span className={'badge '+(state==='solved'?'easy':state==='attempted'?'medium':'subtle')}>{tr(profileStates[state])}</span></td>
         <td>{attempt?.bestScore==null?'—':attempt.bestScore+'%'}</td>
       </tr>)}</tbody>

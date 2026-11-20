@@ -1,19 +1,40 @@
 import {useLanguage} from './language'
 import React,{useState} from 'react'
 import {href,rpc,useLoad} from './api'
-import {Icon,Link,Empty,Section,PageTitle,Level} from './ui'
+import {Icon,Link,Empty,Section,PageTitle,Rating} from './ui'
+import {CsesFolder} from './CsesFolder'
+import {validRating} from './problemMetadata'
+
 export function ProblemRows({items,solved=[]}){
  const {tr}=useLanguage()
- return <div className="scroll"><table><thead><tr><th>{tr("Mã bài")}</th><th>{tr("Bài tập")}</th><th>{tr("Độ khó")}</th><th className="align-r">{tr("Điểm")}</th></tr></thead><tbody>{items.map(p=><tr key={p.slug}><td className="mono id">{p.slug}</td><td><Link className="problem-link" to={'problems/'+p.slug}>{p.title} {solved.includes(p.slug)&&<span className="passed" aria-label={tr("Đã giải")}>✓</span>}</Link></td><td><Level value={p.difficulty}/></td><td className="mono align-r">{p.points||100}</td></tr>)}</tbody></table>{!items.length&&<Empty>{tr("Không tìm thấy bài phù hợp.")}</Empty>}</div>}
-export function Problemset({problems,stats,params}){
- const {tr}=useLanguage()
+ return <div className="scroll"><table><thead><tr><th>{tr("Mã bài")}</th><th>{tr("Bài tập")}</th><th>Rating</th><th className="align-r">{tr("Điểm")}</th></tr></thead><tbody>{items.map(p=><tr key={p.slug}><td className="mono id">{p.slug}</td><td><Link className="problem-link" to={'problems/'+p.slug}>{p.title} {solved.includes(p.slug)&&<span className="passed" aria-label={tr("Đã giải")}>✓</span>}</Link></td><td><Rating value={p.rating}/></td><td className="mono align-r">{p.points||100}</td></tr>)}</tbody></table>{!items.length&&<Empty>{tr("Không tìm thấy bài phù hợp.")}</Empty>}</div>
+}
 
- const [q,setQ]=useState(''),[level,setLevel]=useState(''),[tag,setTag]=useState(params.get('topic')||''),[status,setStatus]=useState('')
+export function Problemset({problems,stats,params}){
+ const {tr,language}=useLanguage()
+ const [q,setQ]=useState(''),[rating,setRating]=useState(''),[tag,setTag]=useState(params.get('topic')||''),[status,setStatus]=useState('')
  const solved=stats?.solved||[]
- const topics=[...new Set(problems.flatMap(p=>p.tags))].sort((a,b)=>a.localeCompare(b,'vi'))
+ if(params.get('folder')==='cses')return <CsesFolder problems={problems} groupId={params.get('group')} solved={solved}/>
+
+ const topics=[...new Set(problems.flatMap(p=>p.tags))].sort((a,b)=>a.localeCompare(b,language))
+ const ratings=[...new Set(problems.map(p=>p.rating).filter(validRating))].sort((a,b)=>a-b)
  const fold=s=>s.normalize('NFD').replace(/\p{Diacritic}/gu,'').replace(/[đĐ]/g,'d').toLowerCase()
- const items=problems.filter(p=>(!q||fold([p.slug,p.title,...p.tags].join(' ')).includes(fold(q)))&&(!level||level===p.difficulty)&&(!tag||p.tags.includes(tag))&&(!status||(status==='ac')===solved.includes(p.slug)))
- return <><PageTitle title={tr("Kho bài tập")} subtitle={problems.length+tr(" bài tập · ")+topics.length+tr(" chủ đề")}/><div className="panel"><div className="filters"><label className="search"><Icon name="search"/><input aria-label={tr("Tìm bài")} placeholder={tr("Tìm theo tên hoặc mã bài")} value={q} onChange={e=>setQ(e.target.value)}/></label><select aria-label={tr("Độ khó")} value={level} onChange={e=>setLevel(e.target.value)}><option value="">{tr("Mọi độ khó")}</option>{['Dễ','Trung bình','Khó'].map(x=><option key={x} value={x}>{tr(x)}</option>)}</select><select aria-label={tr("Chủ đề")} value={tag} onChange={e=>setTag(e.target.value)}><option value="">{tr("Mọi chủ đề")}</option>{topics.map(t=><option key={t}>{t}</option>)}</select><select aria-label={tr("Trạng thái")} value={status} onChange={e=>setStatus(e.target.value)}><option value="">{tr("Mọi trạng thái")}</option><option value="ac">{tr("Đã giải")}</option><option value="other">{tr("Chưa giải")}</option></select></div><ProblemRows items={items} solved={solved}/></div></>
+ const query=fold(q.trim())
+ const items=problems.filter(p=>(!query||fold([p.slug,p.title,...p.tags].join(' ')).includes(query))
+   &&(!rating||Number(rating)===p.rating)&&(!tag||p.tags.includes(tag))&&(!status||(status==='ac')===solved.includes(p.slug)))
+ return <>
+   <PageTitle title={tr("Kho bài tập")} subtitle={problems.length+tr(" bài tập · ")+topics.length+tr(" chủ đề")}
+     action={<Link className="button secondary" to="problems?folder=cses"><Icon name="folder"/>{tr('Thư mục CSES')}</Link>}/>
+   <div className="panel">
+     <div className="filters">
+       <label className="search"><Icon name="search"/><input aria-label={tr("Tìm bài")} placeholder={tr("Tìm theo tên hoặc mã bài")} value={q} onChange={e=>setQ(e.target.value)}/></label>
+       <select aria-label="Rating" value={rating} onChange={e=>setRating(e.target.value)}><option value="">{tr("Mọi rating")}</option>{ratings.map(value=><option key={value} value={value}>*{value}</option>)}</select>
+       <select aria-label={tr("Chủ đề")} value={tag} onChange={e=>setTag(e.target.value)}><option value="">{tr("Mọi chủ đề")}</option>{topics.map(t=><option key={t}>{t}</option>)}</select>
+       <select aria-label={tr("Trạng thái")} value={status} onChange={e=>setStatus(e.target.value)}><option value="">{tr("Mọi trạng thái")}</option><option value="ac">{tr("Đã giải")}</option><option value="other">{tr("Chưa giải")}</option></select>
+     </div>
+     <ProblemRows items={items} solved={solved}/>
+   </div>
+ </>
 }
 function HomeBanner({rank,isAdmin}){
  const {tr}=useLanguage()
