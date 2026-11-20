@@ -92,8 +92,8 @@ function CodeEditor({language,code,change}){
 export function Submit({from,problem,contest,session,profile,health}){
   const {tr}=useLanguage()
   const query=useLoad(async()=>{
-    if(!from||!profile?.enabled)return null
-    const row=await value(rows('submissions','slug,contest_id,language').eq('id',from).maybeSingle())
+    if(!from||!profile?.enabled||!session?.user.id)return null
+    const row=await value(rows('submissions','slug,contest_id,language').eq('id',from).eq('user_id',session.user.id).maybeSingle())
     if(!row||row.slug!==problem.slug||row.contest_id!==(contest||null))throw new Error('Bài nộp không khả dụng.')
     const data=await rpc('source',{p_id:from})
     if(typeof data?.source!=='string')throw new Error('Bài nộp không khả dụng.')
@@ -226,7 +226,7 @@ export function Submissions({session,profile,id,problems}){
       <TestcaseProgress progress={row.test_progress} finished={row.state==='Finished'}/>
       <div className="inline">
         {(profile.is_admin||row.user_id===session.user.id)&&<button className="button secondary" disabled={busy} onClick={()=>action(async()=>{if(!showSource)setSource(await rpc('source',{p_id:id}));setShowSource(!showSource)})}>{showSource?tr("Ẩn mã nguồn"):tr("Xem mã nguồn")}</button>}
-        {(profile.is_admin||row.user_id===session.user.id)&&row.state==='Finished'&&<Link className="button secondary" to={resubmitPath(row)}>{tr('Nộp lại')}</Link>}
+        {row.user_id===session.user.id&&row.state==='Finished'&&<Link className="button secondary" to={resubmitPath(row)}>{tr('Nộp lại')}</Link>}
       </div>
       {showSource&&source&&<><pre className="source">{source.source}</pre>{source.diagnostic&&<pre className="source diagnostic">{source.diagnostic}</pre>}</>}
     </section>}
