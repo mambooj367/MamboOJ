@@ -7,7 +7,7 @@ import './profile.css'
 const DAY=86400000
 const PAGE_SIZE=25
 const tabs=[['overview','Giới thiệu'],['problems','Bài tập'],['submissions','Bài nộp']]
-const avatarTypes=['image/png','image/jpeg','image/webp']
+const avatarTypes=['image/png','image/jpeg','image/webp','image/gif']
 const profileStates={solved:'Đã giải',attempted:'Đã thử',new:'Chưa làm'}
 
 async function profileData(name,isOwn,viewer){
@@ -135,7 +135,16 @@ function ProfileSubmissions({member,problems}){
   </Section>
 }
 
-async function resizeAvatar(file){
+async function prepareAvatar(file){
+  if(file.type==='image/gif'){
+    if(file.size>256*1024)throw new Error('Ảnh GIF tối đa 256 KiB.')
+    return new Promise((resolve,reject)=>{
+      const reader=new FileReader()
+      reader.onload=()=>resolve(reader.result)
+      reader.onerror=()=>reject(new Error('Không đọc được ảnh đại diện.'))
+      reader.readAsDataURL(file)
+    })
+  }
   if(!avatarTypes.includes(file.type)||file.size>5*1024*1024)throw new Error('Chọn ảnh PNG, JPEG hoặc WebP tối đa 5 MiB.')
   const bitmap=await createImageBitmap(file).catch(()=>{throw new Error('Không đọc được ảnh đại diện.')})
   try{
@@ -164,7 +173,7 @@ function ProfileSettings({member,avatar,afterSave}){
     if(!file)return
     setNotice('')
     setLoading(true)
-    try{setImage(await resizeAvatar(file))}
+    try{setImage(await prepareAvatar(file))}
     catch(error){setNotice(error.message);if(fileInput.current)fileInput.current.value=''}
     finally{setLoading(false)}
   }
@@ -189,7 +198,7 @@ function ProfileSettings({member,avatar,afterSave}){
     <form className="form-stack padded" onSubmit={save}>
       {member.username&&<>
         <Avatar key={preview||'fallback'} image={preview} name={member.handle}/>
-        <label>{tr('Ảnh đại diện')}<input ref={fileInput} type="file" accept={avatarTypes.join(',')} disabled={loading||saving} onChange={readFile}/><small>{tr('PNG, JPEG hoặc WebP, tối đa 5 MiB.')}</small></label>
+        <label>{tr('Ảnh đại diện')}<input ref={fileInput} type="file" accept={avatarTypes.join(',')} disabled={loading||saving} onChange={readFile}/><small>{tr('PNG, JPEG hoặc WebP tối đa 5 MiB. GIF tối đa 256 KiB và 512 × 512 px.')}</small></label>
         {preview&&<button type="button" className="textlink" disabled={loading||saving} onClick={()=>{setImage(null);if(fileInput.current)fileInput.current.value=''}}>{tr('Xóa ảnh đại diện')}</button>}
       </>}
       <label>{tr('Tên hiển thị')}<input name="handle" defaultValue={member.handle} maxLength={60} required/></label>

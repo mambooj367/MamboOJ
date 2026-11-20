@@ -250,6 +250,9 @@ async function exercise() {
     assert.equal(await value('SELECT public.mambo_profile_avatar($1)', [alice]), png);
     await rejectsPermission(() => rows('SELECT image FROM mambo_private.profile_avatars'));
     await asMember(alice);
+    const gif = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+    await value("SELECT public.mambo_update_profile('Alice',true,$1)", [gif]);
+    assert.equal(await value('SELECT public.mambo_profile_avatar($1)', [alice]), gif);
     await value("SELECT public.mambo_update_profile('Alice',true,NULL)");
     assert.equal(await value('SELECT public.mambo_profile_avatar($1)', [alice]), null);
   });
