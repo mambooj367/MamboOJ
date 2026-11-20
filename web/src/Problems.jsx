@@ -10,11 +10,13 @@ export function ProblemRows({items,solved=[]}){
  return <div className="scroll"><table><thead><tr><th>{tr("Mã bài")}</th><th>{tr("Bài tập")}</th><th>Rating</th><th className="align-r">{tr("Điểm")}</th></tr></thead><tbody>{items.map(p=><tr key={p.slug}><td className="mono id">{p.slug}</td><td><Link className="problem-link" to={'problems/'+p.slug}>{p.title} {solved.includes(p.slug)&&<span className="passed" aria-label={tr("Đã giải")}>✓</span>}</Link></td><td><Rating value={p.rating}/></td><td className="mono align-r">{p.points||100}</td></tr>)}</tbody></table>{!items.length&&<Empty>{tr("Không tìm thấy bài phù hợp.")}</Empty>}</div>
 }
 
-export function Problemset({problems,stats,params}){
+export function Problemset({problems,stats,params,loading}){
  const {tr,language}=useLanguage()
  const [q,setQ]=useState(''),[rating,setRating]=useState(''),[tag,setTag]=useState(params.get('topic')||''),[status,setStatus]=useState('')
  const solved=stats?.solved||[]
  if(params.get('folder')==='cses')return <CsesFolder problems={problems} groupId={params.get('group')} solved={solved}/>
+ if(loading)return <><PageTitle title={tr('Kho bài tập')}/><Empty>{tr('Đang tải…')}</Empty></>
+ if(!problems.length)return <CsesFolder problems={problems} solved={solved} fromProblemset/>
 
  const topics=[...new Set(problems.flatMap(p=>p.tags))].sort((a,b)=>a.localeCompare(b,language))
  const ratings=[...new Set(problems.map(p=>p.rating).filter(validRating))].sort((a,b)=>a-b)

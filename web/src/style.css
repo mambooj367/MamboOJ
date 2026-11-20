@@ -124,6 +124,8 @@ select{appearance:none;padding-right:30px;background-image:linear-gradient(45deg
 .cses-folder{display:flex;align-items:center;gap:12px}
 .cses-folder .square{flex:none}
 .cses-folder h2{margin:0 0 3px;font-size:16px}
+.cses-filter label,.cses-filter select{max-width:100%}
+@media(max-width:570px){.breadcrumb{min-width:0}.top-actions{flex-shrink:0}}
 .problem-translation{padding:12px;border:1px solid var(--line);border-radius:10px}
 .problem-translation summary{cursor:pointer;font-weight:600}
 .problem-translation .form-stack{margin-top:12px}
