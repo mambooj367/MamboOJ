@@ -4,7 +4,7 @@
 .profile-identity{min-width:0;overflow-wrap:anywhere}
 .profile-identity h1{font-size:clamp(30px,4vw,56px);font-family:"Barlow Condensed",Inter,sans-serif;line-height:1.05}
 .profile-identity p{color:var(--primary);font-size:15px;margin:3px 0 6px}
-.profile-avatar{width:min(clamp(128px,24vw,224px),42%);aspect-ratio:1;display:grid;place-items:center;flex:none;border:2px solid var(--line);overflow:hidden;background:linear-gradient(140deg,#7547ca,#3c2580);font-size:clamp(40px,7vw,76px);font-weight:800;color:white}
+.profile-avatar{width:min(clamp(128px,24vw,224px),42%);aspect-ratio:1;display:grid;place-items:center;flex:none;border:2px solid transparent;overflow:hidden;background:linear-gradient(140deg,#7547ca,#3c2580) padding-box,linear-gradient(145deg,#d4b2ff,#7f57c9 46%,#473264) border-box;box-shadow:0 0 12px #9c6df32e;font-size:clamp(40px,7vw,76px);font-weight:800;color:white}
 .profile-avatar img{display:block;width:100%;height:100%;object-fit:cover}
 .profile-tabs{flex-wrap:wrap}
 .member-profile>.panel+.panel{margin-top:0}
