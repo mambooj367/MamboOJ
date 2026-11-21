@@ -3,20 +3,28 @@ import {csesCategories,csesGroup} from './problemMetadata'
 import {useLanguage} from './language'
 import {go} from './api'
 import {Icon,Link,PageTitle,Rating,Section} from './ui'
+import {ProblemStatus} from './ProblemStatus'
 
 const folderPath='problems?folder=cses'
 const groupPath=id=>folderPath+'&group='+id
 
-export function CsesFolder({problems,groupId,solved,attempted=[],fromProblemset=false}){
+function CsesRows({children}){
+  const {tr}=useLanguage()
+  return <div className="scroll"><table>
+    <thead><tr>
+      <th scope="col">{tr('Bài tập')}</th>
+      <th scope="col" className="problem-status-cell">{tr('Trạng thái')}</th>
+      <th scope="col">Rating</th>
+    </tr></thead>
+    <tbody>{children}</tbody>
+  </table></div>
+}
+
+export function CsesFolder({problems,groupId,stats,fromProblemset=false}){
   const {tr,language}=useLanguage()
   const group=fromProblemset?csesCategories[0]:csesCategories.find(item=>item.id===groupId)
   const taskIds=new Set(group?.tasks.map(([,,id])=>id))
   const groupProblems=group?problems.filter(problem=>csesGroup(problem)===group.id&&!taskIds.has(problem.cses_id)):[]
-  function progress(slug){
-    if(solved.includes(slug))return {'data-progress':'solved',title:tr('Đã giải')}
-    if(attempted.includes(slug))return {'data-progress':'attempted',title:tr('Đã nộp')}
-    return {}
-  }
   const linked=new Map(problems.filter(problem=>problem.cses_id).map(problem=>[problem.cses_id,problem]))
 
   if(!group)return <>
@@ -34,12 +42,13 @@ export function CsesFolder({problems,groupId,solved,attempted=[],fromProblemset=
       title={fromProblemset?tr('Kho bài tập'):group[language]}
       subtitle={fromProblemset?tr('Thư mục CSES'):'CSES'}/>
     {groupProblems.length>0&&<Section title={tr('Bài trên MamboOJ')}>
-      <div className="list">
-        {groupProblems.map(problem=><Link key={problem.slug} to={'problems/'+problem.slug}>
-          <span className="problem-link" {...progress(problem.slug)}>{problem.title}</span>
-          <Rating value={problem.rating}/>
-        </Link>)}
-      </div>
+      <CsesRows>
+        {groupProblems.map(problem=><tr key={problem.slug}>
+          <td><Link className="problem-link" to={'problems/'+problem.slug}>{problem.title}</Link></td>
+          <ProblemStatus slug={problem.slug} stats={stats}/>
+          <td><Rating value={problem.rating}/></td>
+        </tr>)}
+      </CsesRows>
     </Section>}
     <Section title={tr('Danh sách bài CSES')} link={tr('Xem tất cả nhóm')} to={folderPath}>
       <div className="filters cses-filter">
@@ -49,14 +58,16 @@ export function CsesFolder({problems,groupId,solved,attempted=[],fromProblemset=
           </select>
         </label>
       </div>
-      <div className="list">{group.tasks.map(([english,vietnamese,id])=>{
+      <CsesRows>{group.tasks.map(([english,vietnamese,id])=>{
         const title=language==='en'?english:vietnamese
         const local=linked.get(id)
-        return <div key={english}>
-          <Link className={local?'problem-link':undefined} {...progress(local?.slug)} to={'problems/'+(local?.slug||'CSES'+id)}>{local?.title||title}</Link>
-          {local?<Rating value={local.rating}/>:<small>{tr('Chưa mở nộp')}</small>}
-        </div>
-      })}</div>
+        const slug=local?.slug||'CSES'+id
+        return <tr key={id}>
+          <td><Link className="problem-link" to={'problems/'+slug}>{local?.title||title}</Link></td>
+          <ProblemStatus slug={slug} stats={stats}/>
+          <td>{local?<Rating value={local.rating}/>:<small>{tr('Chưa mở nộp')}</small>}</td>
+        </tr>
+      })}</CsesRows>
     </Section>
   </>
 }

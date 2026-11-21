@@ -37,6 +37,21 @@ const GraphEditor=lazy(loadGraph)
 const Whiteboard=lazy(loadWhiteboard)
 const ProblemWorkspace=lazy(loadWorkspace)
 const Utilities=lazy(()=>loadGraph().then(module=>({default:module.Utilities})))
+
+async function activeProblems(userId){
+ const active=new Set()
+ const pageSize=500
+ let lastId
+ while(true){
+   let query=rows('submissions','id,slug').eq('user_id',userId).in('state',['Pending','Running']).order('id').limit(pageSize)
+   if(lastId)query=query.gt('id',lastId)
+   const batch=await value(query)
+   for(const {slug} of batch)active.add(canonicalProblemSlug(slug))
+   if(batch.length<pageSize)return active
+   lastId=batch.at(-1).id
+ }
+}
+
 function App(){
  const {tr,language,setLanguage}=useLanguage()
 
@@ -105,11 +120,19 @@ function App(){
  },[problems,statements,showFolderCatalog])
  const health=useLoad(()=>db?rpc('health'):null,[],30000,{keepData:true})
  const launcher=useJudgeLauncher({session,profile,health})
- const stats=useLoad(async()=>{
-   if(!profile?.enabled)return null
-   const {problems:activity={}}=await rpc('profile_activity',{p_user:userId})
-   return {attempted:Object.keys(activity),solved:Object.keys(activity).filter(slug=>activity[slug].solved)}
- },[userId,profile?.enabled],20000)
+ const progressUser=profile?.enabled&&(page===''||page==='problems'&&!id)?userId:null
+ const progress=useLoad(async()=>{
+   if(!progressUser)return null
+   const [{problems:activity={}},active]=await Promise.all([
+     rpc('profile_activity',{p_user:progressUser}),activeProblems(progressUser),
+   ])
+   const entries=Object.entries(activity)
+   return {userId:progressUser,active,
+     attempted:new Set(Object.keys(activity).map(canonicalProblemSlug)),
+     solved:new Set(entries.filter(([,attempt])=>attempt.solved).map(([slug])=>canonicalProblemSlug(slug))),
+   }
+ },[progressUser],progressUser?8000:0,{keepData:true})
+ const stats=progress.data?.userId===progressUser?progress.data:null
  const judgeStatus=!db?tr('Chưa kết nối'):health.data?.online?'Judge Online':health.data?'Judge Offline':tr('Chưa có tín hiệu')
  const refreshLabel=tr('Làm mới trạng thái trình chấm')
  const shouldLoadDetail=!!db&&(page==='problems'||page==='submit')&&validId(id)
@@ -140,9 +163,9 @@ function App(){
  const motionRevision=JSON.stringify([route.parts,page==='profile'?'':route.params.toString()])
  function content(){
    switch(page){
-     case '':return <Home profile={profile} problems={problems} stats={stats.data} health={health.data}/>
+     case '':return <Home profile={profile} problems={problems} stats={stats} health={health.data}/>
      case 'problems': {
-       if(!id)return <Problemset key={routeKey} problems={problemset} stats={stats.data} params={route.params}
+       if(!id)return <Problemset key={routeKey} problems={problemset} stats={stats} params={route.params}
          loading={list.loading||(showFolderCatalog&&!statements&&!catalog.error)}/>
        if(loadingProblem||loadingFolder)return <Empty>{tr('Đang tải đề bài…')}</Empty>
        return <><Alert>{problemError}</Alert>{csesId?<CsesProblem id={csesId}/>:<Detail {...shared} problem={problem||staticStatement} contest={contestId} health={health.data} readingOnly={Boolean(readOnlyFolder)}/>}</>

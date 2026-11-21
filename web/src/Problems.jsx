@@ -3,6 +3,7 @@ import React,{useState} from 'react'
 import {href,rpc,useLoad} from './api'
 import {Icon,Link,Empty,Section,PageTitle,Rating} from './ui'
 import {CsesFolder} from './CsesFolder'
+import {ProblemStatus} from './ProblemStatus'
 import {canonicalProblemSlug,tddlFolder,tddlFolders,tddlProblemFolder,tddlRoot,validRating} from './problemMetadata'
 
 // The TDDL26 handout assigns these labels independently of search and filters.
@@ -13,22 +14,41 @@ const tddlOrder=[
 ]
 const tddlLabels=new Map(tddlOrder.map((name,index)=>['TDDL_THAI_'+name,String.fromCharCode(65+index)]))
 
-export function ProblemRows({items,solved=[],attempted=[],labels,labelTitle="A–Z"}){
+export function ProblemRows({items,stats,labels,labelTitle="A–Z"}){
  const {tr}=useLanguage()
- return <div className="scroll"><table><thead><tr>{labels&&<th scope="col">{labelTitle}</th>}<th>{tr("Mã bài")}</th><th>{tr("Bài tập")}</th><th>Rating</th><th className="align-r">{tr("Điểm")}</th></tr></thead><tbody>{items.map(p=><tr key={p.slug}>{labels&&<td className="mono">{labels.get(canonicalProblemSlug(p.slug))??'—'}</td>}<td className="mono id">{canonicalProblemSlug(p.slug)}</td><td><Link className="problem-link" data-progress={solved.includes(p.slug)?'solved':attempted.includes(p.slug)?'attempted':undefined} title={solved.includes(p.slug)?tr('Đã giải'):attempted.includes(p.slug)?tr('Đã nộp'):undefined} to={'problems/'+canonicalProblemSlug(p.slug)}>{p.title}</Link></td><td><Rating value={p.rating}/></td><td className="mono align-r">{p.points||100}</td></tr>)}</tbody></table>{!items.length&&<Empty>{tr("Không tìm thấy bài phù hợp.")}</Empty>}</div>
+ return <div className="scroll">
+   <table>
+     <thead><tr>
+       {labels&&<th scope="col">{labelTitle}</th>}
+       <th scope="col">{tr('Mã bài')}</th><th scope="col">{tr('Bài tập')}</th>
+       <th scope="col" className="problem-status-cell">{tr('Trạng thái')}</th>
+       <th scope="col">Rating</th><th scope="col" className="align-r">{tr('Điểm')}</th>
+     </tr></thead>
+     <tbody>{items.map(p=>{
+       const slug=canonicalProblemSlug(p.slug)
+       return <tr key={p.slug}>
+         {labels&&<td className="mono">{labels.get(slug)??'—'}</td>}
+         <td className="mono id">{slug}</td>
+         <td><Link className="problem-link" to={'problems/'+slug}>{p.title}</Link></td>
+         <ProblemStatus slug={slug} stats={stats}/>
+         <td><Rating value={p.rating}/></td><td className="mono align-r">{p.points||100}</td>
+       </tr>
+     })}</tbody>
+   </table>
+   {!items.length&&<Empty>{tr('Không tìm thấy bài phù hợp.')}</Empty>}
+ </div>
 }
 
 export function Problemset({problems:catalog,stats,params,loading}){
  const {tr,language}=useLanguage()
  const [q,setQ]=useState(''),[rating,setRating]=useState(''),[tag,setTag]=useState(params.get('topic')||''),[status,setStatus]=useState('')
- const solved=stats?.solved||[]
  const folder=params.get('folder')
  const inTddl=tddlFolders.includes(folder)
  const numbered=inTddl&&folder!==tddlFolder
  const problems=inTddl?catalog.filter(problem=>tddlProblemFolder(problem.slug)===folder):catalog
  if(folder===tddlFolder)problems.sort((a,b)=>(tddlLabels.get(canonicalProblemSlug(a.slug))??'ZZ').localeCompare(tddlLabels.get(canonicalProblemSlug(b.slug))??'ZZ'))
  const labels=numbered?new Map(problems.map((problem,index)=>[problem.slug,index+1])):folder===tddlFolder?tddlLabels:undefined
- if(folder==='cses')return <CsesFolder problems={problems} groupId={params.get('group')} solved={solved} attempted={stats?.attempted}/>
+ if(folder==='cses')return <CsesFolder problems={problems} groupId={params.get('group')} stats={stats}/>
  if(loading)return <><PageTitle title={inTddl||folder===tddlRoot?folder:tr('Kho bài tập')}/><Empty>{tr('Đang tải…')}</Empty></>
  const tddlLink=<Link className="button secondary" to={'problems?folder='+tddlRoot}><Icon name="folder"/>{tddlRoot}</Link>
  if(folder===tddlRoot)return <>
@@ -38,14 +58,14 @@ export function Problemset({problems:catalog,stats,params,loading}){
      <div><h2>{child}</h2><small>{catalog.filter(problem=>tddlProblemFolder(problem.slug)===child).length} {tr('Bài tập')}</small></div>
    </Link>)}</div>
  </>
- if(!inTddl&&!problems.length)return <>{tddlLink}<CsesFolder problems={problems} solved={solved} attempted={stats?.attempted} fromProblemset/></>
+ if(!inTddl&&!problems.length)return <>{tddlLink}<CsesFolder problems={problems} stats={stats} fromProblemset/></>
 
  const topics=[...new Set(problems.flatMap(p=>p.tags))].sort((a,b)=>a.localeCompare(b,language))
  const ratings=[...new Set(problems.map(p=>p.rating).filter(validRating))].sort((a,b)=>a-b)
  const fold=s=>s.normalize('NFD').replace(/\p{Diacritic}/gu,'').replace(/[đĐ]/g,'d').toLowerCase()
  const query=fold(q.trim())
  const items=problems.filter(p=>(!query||fold([p.slug,canonicalProblemSlug(p.slug),p.title,...p.tags].join(' ')).includes(query))
-   &&(!rating||Number(rating)===p.rating)&&(!tag||p.tags.includes(tag))&&(!status||(status==='ac')===solved.includes(p.slug)))
+   &&(!rating||Number(rating)===p.rating)&&(!tag||p.tags.includes(tag))&&(!status||(status==='ac')===Boolean(stats?.solved.has(canonicalProblemSlug(p.slug)))))
  return <>
    <PageTitle title={inTddl?folder:tr("Kho bài tập")} subtitle={problems.length+tr(" bài tập · ")+topics.length+tr(" chủ đề")}
      action={inTddl?tddlLink:<div className="inline">
@@ -59,7 +79,7 @@ export function Problemset({problems:catalog,stats,params,loading}){
        <select aria-label={tr("Chủ đề")} value={tag} onChange={e=>setTag(e.target.value)}><option value="">{tr("Mọi chủ đề")}</option>{topics.map(t=><option key={t}>{t}</option>)}</select>
        <select aria-label={tr("Trạng thái")} value={status} onChange={e=>setStatus(e.target.value)}><option value="">{tr("Mọi trạng thái")}</option><option value="ac">{tr("Đã giải")}</option><option value="other">{tr("Chưa giải")}</option></select>
      </div>
-     <ProblemRows items={items} solved={solved} attempted={stats?.attempted} labels={labels} labelTitle={numbered?tr("STT"):undefined}/>
+     <ProblemRows items={items} stats={stats} labels={labels} labelTitle={numbered?tr("STT"):undefined}/>
    </div>
  </>
 }
@@ -92,9 +112,8 @@ export function Home({problems,stats,health,profile}){
 
  const counts={};problems.forEach(p=>p.tags.forEach(t=>counts[t]=(counts[t]||0)+1))
  const topics=Object.entries(counts).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0],'vi'))
- const solved=stats?.solved||[]
  return <>
  <HomeBanner key={profile?.id} rank={profile?.banner_rank} isAdmin={profile?.is_admin} username={profile?.username}/>
- <div className="stat-grid">{[[problems.length,tr("Bài tập"),'book','violet'],[topics.length,tr("Chủ đề"),'layers','aqua'],[stats?solved.length:'—',tr("Bài đã giải"),'flag','gold']].map(([v,t,icon,c])=><div className="stat" key={t}><span className={'square '+c}><Icon name={icon}/></span><div><strong>{v}</strong><small>{t}</small></div></div>)}</div>
- <div className="split"><Section title={tr("Bài tập luyện")} link={tr("Xem tất cả")} to="problems"><ProblemRows items={problems.slice(0,6)} solved={solved} attempted={stats?.attempted}/></Section><div className="right-panels"><Section title={tr("Theo chủ đề")}><div className="topics">{topics.slice(0,5).map(([t,n])=><a key={t} href={href('problems?topic='+encodeURIComponent(t))}><span>{t}</span><span className="count">{n}</span></a>)}</div></Section><div className="panel judge-box"><span className="square aqua"><Icon name="pulse"/></span><div><h3>Judge Worker</h3><small>{health?.online?tr("Đang hoạt động"):health?tr("Đang ngoại tuyến"):tr("Chưa có tín hiệu")}</small></div></div></div></div></>
+ <div className="stat-grid">{[[problems.length,tr("Bài tập"),'book','violet'],[topics.length,tr("Chủ đề"),'layers','aqua'],[stats?.solved.size??'—',tr("Bài đã giải"),'flag','gold']].map(([v,t,icon,c])=><div className="stat" key={t}><span className={'square '+c}><Icon name={icon}/></span><div><strong>{v}</strong><small>{t}</small></div></div>)}</div>
+ <div className="split"><Section title={tr("Bài tập luyện")} link={tr("Xem tất cả")} to="problems"><ProblemRows items={problems.slice(0,6)} stats={stats}/></Section><div className="right-panels"><Section title={tr("Theo chủ đề")}><div className="topics">{topics.slice(0,5).map(([t,n])=><a key={t} href={href('problems?topic='+encodeURIComponent(t))}><span>{t}</span><span className="count">{n}</span></a>)}</div></Section><div className="panel judge-box"><span className="square aqua"><Icon name="pulse"/></span><div><h3>Judge Worker</h3><small>{health?.online?tr("Đang hoạt động"):health?tr("Đang ngoại tuyến"):tr("Chưa có tín hiệu")}</small></div></div></div></div></>
 }
