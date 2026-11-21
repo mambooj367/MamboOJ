@@ -27,7 +27,7 @@ function keyboardActivate(event,action){
 }
 
 export function GraphCanvas({
-  graph,physics,directed,mode,selection,vertexColors,edgeFrom,arrangement,placement,viewCommand,
+  graph,physics,directed,mode,selection,vertexColors,edgeColors,edgeFrom,arrangement,placement,viewCommand,
   onVertex,onEdge,onAdd,onClearSelection,
 }){
   const {tr}=useLanguage()
@@ -177,9 +177,6 @@ export function GraphCanvas({
       <marker id={arrow} viewBox="0 0 8 8" refX="7" refY="4" markerWidth="5" markerHeight="5" orient="auto">
         <path d="M0 0 8 4 0 8z" className="graph-arrow"/>
       </marker>
-      <marker id={arrow+'-active'} viewBox="0 0 8 8" refX="7" refY="4" markerWidth="5" markerHeight="5" orient="auto">
-        <path d="M0 0 8 4 0 8z" className="graph-arrow active"/>
-      </marker>
     </defs>
     <g transform={`translate(${view.x} ${view.y}) scale(${view.scale})`}>
       {edges.map(edge=>{
@@ -187,11 +184,12 @@ export function GraphCanvas({
         if(!a||!b)return null
         const shape=edgeShape(a,b,edge,directed)
         const active=selection?.kind==='edge'&&selection.id===edge.id
-        return <g key={edge.id} className={'graph-edge'+(active?' active':'')} data-edge={edge.id} role="button" tabIndex={0}
+        const color=edgeColors.get(edge.id)
+        return <g key={edge.id} data-edge={edge.id} data-tone={color} className={'graph-edge'+(color?' rating-'+color:'')+(active?' active':'')} role="button" tabIndex={0}
           aria-pressed={active} aria-label={tr('Cạnh')+' '+edge.from+(directed?' → ':' — ')+edge.to}
           onClick={event=>{event.stopPropagation();onEdge(edge.id)}} onKeyDown={event=>keyboardActivate(event,()=>onEdge(edge.id))}>
           <path className="graph-edge-hit" d={shape.path}/>
-          <path className="graph-edge-line" d={shape.path} markerEnd={directed?`url(#${arrow+(active?'-active':'')})`:undefined}/>
+          <path className="graph-edge-line" d={shape.path} markerEnd={directed?`url(#${arrow})`:undefined}/>
           {edge.weight&&<text className="graph-weight" x={shape.x} y={shape.y}>{edge.weight}</text>}
         </g>
       })}

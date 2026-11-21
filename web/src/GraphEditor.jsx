@@ -12,7 +12,7 @@ const modes=[
   ['delete','Xóa','trash','Bấm vào đỉnh hoặc cạnh để xóa.'],
 ]
 
-const vertexPalette=[
+const graphPalette=[
   [null,'Mặc định'],
   ['newbie','Xám'],
   ['pupil','Xanh lá'],
@@ -22,6 +22,22 @@ const vertexPalette=[
   ['master','Cam'],
   ['grandmaster','Đỏ'],
 ]
+
+function retainEdgeColors(colors,previous,next){
+  const key=({from,to,weight})=>JSON.stringify([from,to,weight])
+  const groups=new Map()
+  for(const edge of previous){
+    const signature=key(edge)
+    if(!groups.has(signature))groups.set(signature,[])
+    groups.get(signature).push(colors.get(edge.id))
+  }
+  const retained=new Map()
+  for(const edge of next){
+    const color=groups.get(key(edge))?.shift()
+    if(color)retained.set(edge.id,color)
+  }
+  return retained
+}
 
 export function Utilities(){
   const {tr}=useLanguage()
@@ -43,6 +59,7 @@ export default function GraphEditor(){
   const [draft,setDraft]=useState(null),[error,setError]=useState(null)
   const [mode,setMode]=useState('move'),[selection,setSelection]=useState(null),[edgeFrom,setEdgeFrom]=useState(null)
   const [vertexColors,setVertexColors]=useState(()=>new Map())
+  const [edgeColors,setEdgeColors]=useState(()=>new Map())
   const [physics,setPhysics]=useState(()=>!window.matchMedia('(prefers-reduced-motion: reduce)').matches)
   const [directed,setDirected]=useState(false)
   const [arrangement,setArrangement]=useState({kind:'free'}),[placement,setPlacement]=useState(null),[viewCommand,setViewCommand]=useState(null)
@@ -60,6 +77,7 @@ export default function GraphEditor(){
       const vertices=new Set(result.graph.vertices)
       setVertexColors(colors=>new Map([...colors].filter(([id])=>vertices.has(id))))
     }
+    if(draft!=null&&edgeColors.size)setEdgeColors(colors=>retainEdgeColors(colors,graph.edges,result.graph.edges))
     setGraph(result.graph)
     setDraft(null)
     setError(null)
@@ -86,7 +104,11 @@ export default function GraphEditor(){
     const vertices=kind==='vertex'?graph.vertices.filter(label=>label!==id):graph.vertices
     const edges=graph.edges.filter(edge=>kind==='edge'?edge.id!==id:edge.from!==id&&edge.to!==id)
     setGraph({vertices,edges})
-    if(kind==='vertex'&&vertexColors.has(id))setVertexColor(id,null)
+    if(kind==='vertex'&&vertexColors.has(id))setElementColor(setVertexColors,id,null)
+    if(edgeColors.size){
+      const remaining=new Set(edges.map(edge=>edge.id))
+      setEdgeColors(colors=>new Map([...colors].filter(([edgeId])=>remaining.has(edgeId))))
+    }
     if(kind==='vertex'&&id===root.trim())setRoot('')
     setSelection(null)
     setEdgeFrom(null)
@@ -108,8 +130,8 @@ export default function GraphEditor(){
     else setSelection({kind:'edge',id})
   }
 
-  function setVertexColor(id,color){
-    setVertexColors(colors=>{
+  function setElementColor(setColors,id,color){
+    setColors(colors=>{
       const next=new Map(colors)
       if(color==null)next.delete(id)
       else next.set(id,color)
@@ -119,6 +141,9 @@ export default function GraphEditor(){
 
   const selectedVertex=selection?.kind==='vertex'?selection.id:null
   const selectedEdge=selection?.kind==='edge'?graph.edges.find(edge=>edge.id===selection.id):null
+  const paletteLabel=selectedEdge?tr('Màu cạnh')+' '+selectedEdge.from+(directed?' → ':' — ')+selectedEdge.to
+    :selectedVertex!=null?tr('Màu đỉnh')+' '+selectedVertex:''
+  const selectedColor=selectedEdge?edgeColors.get(selectedEdge.id):vertexColors.get(selectedVertex)
   const selectionLabel=selectedEdge?tr('Cạnh')+' '+selectedEdge.from+(directed?' → ':' — ')+selectedEdge.to
     :selectedVertex!=null?tr('Đỉnh')+' '+selectedVertex:''
   const modeTip=edgeFrom!=null?tr('Chọn đỉnh đích.')+' '+tr('Đỉnh đầu')+' '+edgeFrom
@@ -149,18 +174,18 @@ export default function GraphEditor(){
           </label>
         </div>
         <div className="graph-stage">
-          {selectedVertex!=null&&<div className="graph-palette" role="group" aria-labelledby="graph-palette-label">
-            <span id="graph-palette-label">{tr('Màu đỉnh')} {selectedVertex}</span>
-            {vertexPalette.map(([color,label])=>{
-              const selected=(vertexColors.get(selectedVertex)??null)===color
+          {paletteLabel&&<div className="graph-palette" role="group" aria-labelledby="graph-palette-label">
+            <span id="graph-palette-label">{paletteLabel}</span>
+            {graphPalette.map(([color,label])=>{
+              const selected=(selectedColor??null)===color
               return <button key={label} type="button" className={'graph-swatch'+(color?' rating-'+color:'')}
                 data-tone={color??undefined} aria-pressed={selected} aria-label={tr(label)} title={tr(label)}
-                onClick={()=>setVertexColor(selectedVertex,color)}>
+                onClick={()=>setElementColor(selectedEdge?setEdgeColors:setVertexColors,selection.id,color)}>
                 {selected&&<Icon name="check" size={15}/>}
               </button>
             })}
           </div>}
-          <GraphCanvas graph={graph} directed={directed} physics={!isTree&&physics} mode={mode} selection={selection} vertexColors={vertexColors}
+          <GraphCanvas graph={graph} directed={directed} physics={!isTree&&physics} mode={mode} selection={selection} vertexColors={vertexColors} edgeColors={edgeColors}
             edgeFrom={edgeFrom} arrangement={arrangement} placement={placement} viewCommand={viewCommand}
             onVertex={vertexAction} onEdge={edgeAction} onAdd={addVertex} onClearSelection={()=>setSelection(null)}/>
           {!graph.vertices.length&&mode!=='vertex'&&<div className="graph-stage-empty">{tr('Chọn Thêm đỉnh hoặc nhập danh sách cạnh.')}</div>}
