@@ -61,7 +61,7 @@ function selectionAxis(start,end,size){
 function ratingScale(history){
   const values=history.map(entry=>entry.rating_after)
   const high=Math.max(0,...values)
-  if(!values.length)return {min:1,max:3000,step:600}
+  if(!values.length)return {min:0,max:3000,step:600}
   const low=Math.min(...values)
   const padding=Math.max(50,(high-low)*.1)
   const step=Math.max(50,Math.ceil((high-low+padding*2)/250)*50)
