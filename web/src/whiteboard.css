@@ -72,6 +72,7 @@
 .whiteboard-canvas:focus{outline:none}
 .whiteboard-canvas:focus-visible{box-shadow:inset 0 0 0 2px var(--primary)}
 .whiteboard-pen,.whiteboard-line,.whiteboard-eraser{cursor:crosshair}
+.whiteboard-eraser[data-eraser-cursor]{cursor:none}
 .whiteboard-pan,.whiteboard-select [data-object]{cursor:grab}
 .whiteboard-pan:active,.whiteboard-select [data-object]:active{cursor:grabbing}
 .whiteboard-ink,.whiteboard-erase-hit{fill:none;stroke-linecap:round;stroke-linejoin:round}

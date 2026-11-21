@@ -368,7 +368,8 @@ function WhiteboardEditor({embedded=false,active=true,storage}){
   function trackEraser(event){
     if(mode!=='eraser')return
     const box=canvas.current.getBoundingClientRect()
-    setEraserCursor({x:event.clientX-box.left,y:event.clientY-box.top})
+    const x=event.clientX-box.left,y=event.clientY-box.top
+    setEraserCursor(x>=0&&x<box.width&&y>=0&&y<box.height?{x,y}:null)
   }
 
   function start(event){
@@ -558,8 +559,9 @@ function WhiteboardEditor({embedded=false,active=true,storage}){
       <Alert>{tr(error||draftError)}</Alert>
       <div className="whiteboard-stage">
         <svg ref={canvas} className={'whiteboard-canvas whiteboard-'+mode} role="group" tabIndex={0} aria-label={tr('Bảng vẽ')}
+          data-eraser-cursor={mode==='eraser'&&eraserCursor?'':undefined}
           style={{backgroundSize:(28*view.scale)+'px '+(28*view.scale)+'px',backgroundPosition:view.x+'px '+view.y+'px'}}
-          onPointerDown={start} onPointerMove={move} onPointerUp={event=>finish(event,true)}
+          onPointerEnter={trackEraser} onPointerDown={start} onPointerMove={move} onPointerUp={event=>finish(event,true)}
           onPointerLeave={()=>setEraserCursor(null)}
           onPointerCancel={event=>finish(event,false)} onLostPointerCapture={event=>finish(event,false)}>
           <g transform={`translate(${view.x} ${view.y}) scale(${view.scale})`}>
