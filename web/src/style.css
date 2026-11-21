@@ -70,8 +70,8 @@ th{font-size:12px;text-transform:uppercase;letter-spacing:.045em;color:var(--mut
 th,td{padding:11px 16px;border-bottom:1px solid var(--line);vertical-align:middle}
 tr:last-child td{border:0}td small{display:block;margin-top:2px}
 .problem-link{font-weight:680;color:var(--text)}.problem-link:hover{color:var(--primary)}
-:root{--problem-solved:#9ad9b9;--problem-attempted:#e4cb8a}
-:root[data-theme=light]{--problem-solved:#256849;--problem-attempted:#795716}
+:root{--problem-solved:#6ce5a5;--problem-attempted:#e4cb8a}
+:root[data-theme=light]{--problem-solved:#087747;--problem-attempted:#895e00}
 .problem-link[data-progress=solved]{color:var(--problem-solved)}
 .problem-link[data-progress=attempted]{color:var(--problem-attempted)}
 .mono,pre,code{font-family:"Cascadia Code","Consolas","SFMono-Regular",monospace}
