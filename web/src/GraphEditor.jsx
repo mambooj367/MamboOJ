@@ -68,6 +68,11 @@ export function Utilities(){
         <div><h2>Whiteboard</h2><small>{tr('Vẽ, ghi chú và chèn ảnh trên bảng trắng.')}</small></div>
         <Icon name="arrow" size={17}/>
       </Link>
+      <Link className="panel tile graph-tool" to="tools/workspace">
+        <span className="square violet"><Icon name="columns" size={24}/></span>
+        <div><h2>{tr('Không gian tiện ích')}</h2><small>{tr('Mở Whiteboard và Graph Editor cùng lúc.')}</small></div>
+        <Icon name="arrow" size={17}/>
+      </Link>
     </div>
   </>
 }

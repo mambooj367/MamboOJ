@@ -98,3 +98,23 @@
 @media(min-width:826px){
   .main:has(.problem-workspace-layout.has-tools){max-width:none;padding-inline:clamp(14px,1.7vw,30px)}
 }
+
+.problem-tool-layout{border-top:1px solid var(--line);margin-top:4px;padding-top:4px}
+.problem-tools-area>.problem-resize-handle[aria-orientation=vertical]{display:none}
+.problem-workspace-layout.is-standalone.has-tools{grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr}
+.is-standalone>.problem-tools-area{
+  grid-area:2/1;position:static;height:max(420px,calc(100dvh - var(--topbar-height) - 140px));
+}
+.problem-tools-area>.problem-resize-handle[aria-orientation=vertical]>span{position:static;align-self:center;margin:0}
+@container(width > 800px){
+  .problem-tools-area.tools-columns{
+    grid-template-columns:minmax(0,var(--tool-left)) 15px minmax(0,var(--tool-right));
+    grid-template-rows:minmax(0,1fr);
+  }
+  .problem-tools-area.tools-columns>.problem-resize-handle[aria-orientation=horizontal]{display:none}
+  .problem-tools-area.tools-columns>.problem-resize-handle[aria-orientation=vertical]{display:grid}
+  .problem-tools-area.tools-columns>.problem-tool{min-width:0}
+}
+@container(max-width:800px){
+  .is-standalone>.problem-tools-area.has-both{height:730px}
+}

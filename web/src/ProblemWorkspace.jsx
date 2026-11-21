@@ -45,12 +45,16 @@ function ResizeHandle({orientation,value,min,max,onResize,label}){
   </div>
 }
 
-export default function ProblemWorkspace({title,subtitle,back,children}){
+export default function ProblemWorkspace({title,subtitle,back,children,standalone=false}){
   const {tr}=useLanguage()
-  const [openTools,setOpenTools]=useState({})
+  const [openTools,setOpenTools]=useState(()=>standalone?{whiteboard:true,graph:true}:{})
+  const [columns,setColumns]=useState(standalone)
   const [left,setLeft]=useState(52),[top,setTop]=useState(50),[enlarged,setEnlarged]=useState(null)
+  const [problemWidth,setProblemWidth]=useState(34),[toolWidth,setToolWidth]=useState(50)
   const shown=tools.filter(([id])=>openTools[id]).length
   const focused=shown===2&&openTools[enlarged]?enlarged:null
+  const splitColumns=columns&&shown===2&&!focused
+  const leftWidth=splitColumns?problemWidth:left
   const picker=useRef(null)
 
   function toggle(id){
@@ -79,23 +83,35 @@ export default function ProblemWorkspace({title,subtitle,back,children}){
         picker.current.querySelector('summary').focus()
         closePicker()
       }}>{tr('Mở cả hai')}</button>}
+      <div className="problem-tool-layout" role="group" aria-label={tr('Bố cục tiện ích')}>
+        <button type="button" aria-pressed={columns} onClick={()=>{setColumns(true);setEnlarged(null)}}>
+          <Icon name="columns" size={16}/>{tr('Chia dọc')}
+        </button>
+        <button type="button" aria-pressed={!columns} onClick={()=>{setColumns(false);setEnlarged(null)}}>
+          <Icon name="restore" size={16}/>{tr('Xếp trên dưới')}
+        </button>
+      </div>
     </div>
   </details>
 
   return <div className="problem-workspace">
-    <div className={'problem-workspace-layout'+(shown?' has-tools':'')} style={{'--problem-left':left+'fr','--problem-right':(100-left)+'fr'}}>
+    <div className={'problem-workspace-layout'+(shown?' has-tools':'')+(standalone?' is-standalone':'')}
+      style={{'--problem-left':leftWidth+'fr','--problem-right':(100-leftWidth)+'fr'}}>
       <div className="problem-workspace-heading">
         {back}
         <PageTitle title={title} subtitle={subtitle} action={toolPicker}/>
       </div>
-      <div className="problem-workspace-content">{children}</div>
-      {shown>0&&<ResizeHandle orientation="vertical" value={left} min={33} max={66} onResize={setLeft}
+      {!standalone&&<div className="problem-workspace-content">{children}</div>}
+      {!standalone&&shown>0&&<ResizeHandle orientation="vertical" value={leftWidth} min={splitColumns?28:33} max={splitColumns?48:66}
+        onResize={splitColumns?setProblemWidth:setLeft}
         label={tr('Đổi chiều rộng vùng tiện ích')}/>}
-      <aside className={'problem-tools-area'+(shown===2&&!focused?' has-both':'')} hidden={!shown} aria-label={tr('Tiện ích')}
-        style={{'--tool-upper':top+'fr','--tool-lower':(100-top)+'fr'}}>
+      <aside className={'problem-tools-area'+(shown===2&&!focused?' has-both':'')+(splitColumns?' tools-columns':'')} hidden={!shown} aria-label={tr('Tiện ích')}
+        style={{'--tool-upper':top+'fr','--tool-lower':(100-top)+'fr','--tool-left':toolWidth+'fr','--tool-right':(100-toolWidth)+'fr'}}>
         {tools.map(([id,label,,Tool],index)=>openTools[id]!=null&&<React.Fragment key={id}>
           {index===1&&shown===2&&!focused&&<ResizeHandle orientation="horizontal" value={top} min={26} max={74} onResize={setTop}
             label={tr('Đổi chiều cao vùng tiện ích')}/>}
+          {index===1&&splitColumns&&<ResizeHandle orientation="vertical" value={toolWidth} min={34} max={66} onResize={setToolWidth}
+            label={tr('Đổi chiều rộng giữa hai công cụ')}/>}
           <section className="panel problem-tool" hidden={!openTools[id]||Boolean(focused&&focused!==id)} aria-label={label}>
             <header className="problem-tool-header">
               <h2>{label}</h2>
