@@ -14,7 +14,7 @@ const tools=[['pen','Bút vẽ','pen'],['eraser','Tẩy nét','eraser'],['select
 
 function ToolButton({icon,label,children,...props}){
   return <button type="button" className="whiteboard-button" title={label} aria-label={label} {...props}>
-    <Icon name={icon} size={16}/>{children}
+    <Icon name={icon} size={16}/>{children&&<span className="whiteboard-tool-label">{children}</span>}
   </button>
 }
 
@@ -109,6 +109,7 @@ export default function Whiteboard({embedded=false,active=true}){
   const [history,dispatch]=useReducer(boardHistory,blankHistory)
   const [mode,setMode]=useState('pen'),[color,setColor]=useState('expert'),[width,setWidth]=useState(4)
   const [showShapes,setShowShapes]=useState(false)
+  const [showPenColors,setShowPenColors]=useState(false)
   const [view,setView]=useState(initialView),[selected,setSelected]=useState(null),[preview,setPreview]=useState(null)
   const [error,setError]=useState(''),[filename,setFilename]=useState('whiteboard')
   const board=useRef(null),canvas=useRef(null),fileInput=useRef(null),gesture=useRef(null),documentVersion=useRef(0)
@@ -370,6 +371,8 @@ export default function Whiteboard({embedded=false,active=true}){
             onClick={()=>changeTool(id)}>{tr(label)}</ToolButton>)}
           <ToolButton icon="shapes" label={tr('Hình')} aria-expanded={showShapes} aria-controls="whiteboard-shapes"
             onClick={()=>setShowShapes(value=>!value)}>{tr('Hình')}</ToolButton>
+          {embedded&&<ToolButton icon="palette" label={tr('Màu bút')} aria-expanded={showPenColors} aria-controls="whiteboard-pen-settings"
+            onClick={()=>setShowPenColors(value=>!value)}/>}
         </div>
         <div className="whiteboard-actions">
           <ToolButton icon="undo" label={tr('Hoàn tác')} disabled={!past.length} onClick={()=>dispatch({type:'undo'})}/>
@@ -384,8 +387,10 @@ export default function Whiteboard({embedded=false,active=true}){
         <ToolButton icon="line" label={tr('Đường thẳng')} aria-pressed={mode==='line'} onClick={()=>changeTool('line')}>{tr('Đường thẳng')}</ToolButton>
         <TableForm action="Chèn bảng" onSubmit={insertTable}/>
       </div>
-      <PenPalette color={color} setColor={next=>{setColor(next);if(mode!=='line')changeTool('pen')}} width={width}
-        setWidth={next=>{setWidth(next);if(mode!=='line')changeTool('pen')}}/>
+      <div id="whiteboard-pen-settings" hidden={embedded&&!showPenColors}>
+        <PenPalette color={color} setColor={next=>{setColor(next);if(mode!=='line')changeTool('pen')}} width={width}
+          setWidth={next=>{setWidth(next);if(mode!=='line')changeTool('pen')}}/>
+      </div>
       <Alert>{error&&tr(error)}</Alert>
       <div className="whiteboard-stage">
         <svg ref={canvas} className={'whiteboard-canvas whiteboard-'+mode} role="group" tabIndex={0} aria-label={tr('Bảng vẽ')}

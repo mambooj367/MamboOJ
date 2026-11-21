@@ -48,11 +48,13 @@ function ResizeHandle({orientation,value,min,max,onResize,label}){
 export default function ProblemWorkspace({title,subtitle,back,children}){
   const {tr}=useLanguage()
   const [openTools,setOpenTools]=useState({})
-  const [left,setLeft]=useState(50),[top,setTop]=useState(50)
+  const [left,setLeft]=useState(52),[top,setTop]=useState(50),[enlarged,setEnlarged]=useState(null)
   const shown=tools.filter(([id])=>openTools[id]).length
+  const focused=shown===2&&openTools[enlarged]?enlarged:null
   const picker=useRef(null)
 
   function toggle(id){
+    setEnlarged(null)
     setOpenTools(current=>({...current,[id]:!current[id]}))
   }
 
@@ -89,21 +91,28 @@ export default function ProblemWorkspace({title,subtitle,back,children}){
       <div className="problem-workspace-content">{children}</div>
       {shown>0&&<ResizeHandle orientation="vertical" value={left} min={33} max={66} onResize={setLeft}
         label={tr('Đổi chiều rộng vùng tiện ích')}/>}
-      <aside className={'problem-tools-area'+(shown===2?' has-both':'')} hidden={!shown} aria-label={tr('Tiện ích')}
+      <aside className={'problem-tools-area'+(shown===2&&!focused?' has-both':'')} hidden={!shown} aria-label={tr('Tiện ích')}
         style={{'--tool-upper':top+'fr','--tool-lower':(100-top)+'fr'}}>
         {tools.map(([id,label,,Tool],index)=>openTools[id]!=null&&<React.Fragment key={id}>
-          {index===1&&shown===2&&<ResizeHandle orientation="horizontal" value={top} min={26} max={74} onResize={setTop}
+          {index===1&&shown===2&&!focused&&<ResizeHandle orientation="horizontal" value={top} min={26} max={74} onResize={setTop}
             label={tr('Đổi chiều cao vùng tiện ích')}/>}
-          <section className="panel problem-tool" hidden={!openTools[id]} aria-label={label}>
+          <section className="panel problem-tool" hidden={!openTools[id]||Boolean(focused&&focused!==id)} aria-label={label}>
             <header className="problem-tool-header">
               <h2>{label}</h2>
-              <button className="icon-btn" type="button" aria-label={tr('Đóng')+' '+label} title={tr('Đóng')+' '+label} onClick={()=>{
-                toggle(id)
-                picker.current.querySelector('summary').focus({preventScroll:true})
-              }}><Icon name="close" size={16}/></button>
+              <div className="problem-tool-actions">
+                {shown===2&&<button className="icon-btn" type="button" aria-pressed={focused===id}
+                  aria-label={tr(focused?'Khôi phục hai khung':'Mở rộng khung')+' '+label}
+                  title={tr(focused?'Khôi phục hai khung':'Mở rộng khung')} onClick={()=>setEnlarged(focused?null:id)}>
+                  <Icon name={focused?'restore':'fit'} size={16}/>
+                </button>}
+                <button className="icon-btn" type="button" aria-label={tr('Đóng')+' '+label} title={tr('Đóng')+' '+label} onClick={()=>{
+                  toggle(id)
+                  picker.current.querySelector('summary').focus({preventScroll:true})
+                }}><Icon name="close" size={16}/></button>
+              </div>
             </header>
             <div className="problem-tool-content">
-              <Suspense fallback={<Empty>{tr('Đang tải…')}</Empty>}><Tool embedded active={openTools[id]}/></Suspense>
+              <Suspense fallback={<Empty>{tr('Đang tải…')}</Empty>}><Tool embedded active={openTools[id]&&(!focused||focused===id)}/></Suspense>
             </div>
           </section>
         </React.Fragment>)}

@@ -74,6 +74,7 @@ export function Utilities(){
 
 export default function GraphEditor({embedded=false}){
   const {tr}=useLanguage()
+  const [showData,setShowData]=useState(false),[showPalette,setShowPalette]=useState(false)
   const [graph,setGraph]=useState(()=>parseGraph(exampleGraph).graph)
   const [draft,setDraft]=useState(null),[error,setError]=useState(null)
   const [mode,setMode]=useState('move'),[selection,setSelection]=useState(null),[edgeFrom,setEdgeFrom]=useState(null)
@@ -184,33 +185,42 @@ export default function GraphEditor({embedded=false}){
     <div className="graph-editor"
       onKeyDown={event=>{
         if(event.target.closest('input,textarea,select'))return
-        if(event.key==='Escape'){setEdgeFrom(null);setSelection(null)}
+        if(event.key==='Escape'){setEdgeFrom(null);setSelection(null);setShowData(false);setShowPalette(false)}
         if((event.key==='Delete'||event.key==='Backspace')&&selection){event.preventDefault();remove(selection)}
       }}>
       <section className="panel graph-workspace" aria-label={tr('Trình chỉnh sửa đồ thị')}>
         <div className="graph-toolbar">
           <div className="graph-modes" role="group" aria-label={tr('Công cụ đồ thị')}>
             {modes.map(([id,label,icon])=><button key={id} type="button" className={'graph-mode-button'+(mode===id?' active':'')}
-              aria-pressed={mode===id}
+              aria-pressed={mode===id} aria-label={tr(label)} title={tr(label)}
               onClick={()=>{setMode(id);setEdgeFrom(null)}}>
-              <Icon name={icon} size={16}/>{tr(label)}
+              <Icon name={icon} size={16}/><span>{tr(label)}</span>
             </button>)}
           </div>
           <div className="graph-modes" role="group" aria-label={tr('Khóa đỉnh')}>
-            <button type="button" className="graph-mode-button" disabled={!graph.vertices.length} onClick={()=>setLockCommand({locked:true})}>
-              <Icon name="lock" size={16}/>{tr('Khóa tất cả')}
+            <button type="button" className="graph-mode-button" disabled={!graph.vertices.length} aria-label={tr('Khóa tất cả')} title={tr('Khóa tất cả')} onClick={()=>setLockCommand({locked:true})}>
+              <Icon name="lock" size={16}/><span>{tr('Khóa tất cả')}</span>
             </button>
-            <button type="button" className="graph-mode-button" disabled={!graph.vertices.length} onClick={()=>setLockCommand({locked:false})}>
-              <Icon name="unlock" size={16}/>{tr('Mở khóa tất cả')}
+            <button type="button" className="graph-mode-button" disabled={!graph.vertices.length} aria-label={tr('Mở khóa tất cả')} title={tr('Mở khóa tất cả')} onClick={()=>setLockCommand({locked:false})}>
+              <Icon name="unlock" size={16}/><span>{tr('Mở khóa tất cả')}</span>
             </button>
+            {embedded&&<>
+              <button type="button" className="graph-mode-button" aria-label={tr('Danh sách cạnh')} title={tr('Danh sách cạnh')}
+                aria-expanded={showData} aria-controls="graph-tool-data" onClick={()=>{setShowData(value=>!value);setShowPalette(false)}}>
+                <Icon name="list" size={16}/>
+              </button>
+              <button type="button" className="graph-mode-button" aria-label={tr('Màu của phần tử')} title={tr('Màu của phần tử')}
+                aria-expanded={showPalette&&Boolean(paletteLabel)} disabled={!paletteLabel}
+                onClick={()=>{setShowPalette(value=>!value);setShowData(false)}}><Icon name="palette" size={16}/></button>
+            </>}
           </div>
         </div>
         <div className="graph-stage">
-          {paletteLabel&&<ColorPalette label={paletteLabel} color={selectedColor}
+          {paletteLabel&&(!embedded||showPalette)&&<ColorPalette label={paletteLabel} color={selectedColor}
             onColor={color=>setElementColor(selectedEdge?setEdgeColors:setVertexColors,selection.id,color)}/>}
           <GraphCanvas graph={graph} directed={directed} mode={mode} selection={selection} vertexColors={vertexColors} edgeColors={edgeColors}
             edgeFrom={edgeFrom} arrangement={arrangement} placement={placement} viewCommand={viewCommand} lockCommand={lockCommand}
-            onVertex={vertexAction} onEdge={edgeAction} onAdd={addVertex} onClearSelection={()=>setSelection(null)}/>
+            onVertex={vertexAction} onEdge={edgeAction} onAdd={addVertex} onClearSelection={()=>{setSelection(null);setShowPalette(false)}}/>
           {!graph.vertices.length&&mode!=='vertex'&&<div className="graph-stage-empty">{tr('Chọn Thêm đỉnh hoặc nhập danh sách cạnh.')}</div>}
           <div className="graph-viewport-actions" role="group" aria-label={tr('Khung nhìn')}>
             {[['out','Thu nhỏ','−'],['in','Phóng to','+'],['reset','Đặt lại khung nhìn',null]].map(([action,label,character])=>
@@ -221,8 +231,10 @@ export default function GraphEditor({embedded=false}){
           </div>
         </div>
       </section>
-      <section className="panel graph-data">
-        <div className="panel-title"><h2>{tr('Danh sách cạnh')}</h2></div>
+      <section className="panel graph-data" id={embedded?'graph-tool-data':undefined} hidden={embedded&&!showData}>
+        <div className="panel-title"><h2>{tr('Danh sách cạnh')}</h2>{embedded&&
+          <button type="button" className="icon-btn" aria-label={tr('Đóng danh sách cạnh')} onClick={()=>setShowData(false)}><Icon name="close" size={16}/></button>}
+        </div>
         <div className="form-stack graph-data-form">
           <label className="graph-switch inline">
             <input type="checkbox" checked={directed} onChange={event=>setDirected(event.target.checked)}/>
