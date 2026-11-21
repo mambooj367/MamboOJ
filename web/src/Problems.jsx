@@ -3,7 +3,7 @@ import React,{useState} from 'react'
 import {href,rpc,useLoad} from './api'
 import {Icon,Link,Empty,Section,PageTitle,Rating} from './ui'
 import {CsesFolder} from './CsesFolder'
-import {tddlFolder,tddlSlug,validRating} from './problemMetadata'
+import {tddlDongFolder,tddlFolder,tddlProblemFolder,tddlRoot,validRating} from './problemMetadata'
 
 // The TDDL26 handout assigns these labels independently of search and filters.
 const tddlOrder=[
@@ -22,11 +22,21 @@ export function Problemset({problems:catalog,stats,params,loading}){
  const {tr,language}=useLanguage()
  const [q,setQ]=useState(''),[rating,setRating]=useState(''),[tag,setTag]=useState(params.get('topic')||''),[status,setStatus]=useState('')
  const solved=stats?.solved||[]
- const inTddl=params.get('folder')===tddlFolder
- const problems=inTddl?catalog.filter(problem=>tddlSlug.test(problem.slug)).sort((a,b)=>(tddlLabels.get(a.slug)??'ZZ').localeCompare(tddlLabels.get(b.slug)??'ZZ')):catalog
- if(params.get('folder')==='cses')return <CsesFolder problems={problems} groupId={params.get('group')} solved={solved}/>
- if(loading)return <><PageTitle title={inTddl?tddlFolder:tr('Kho bài tập')}/><Empty>{tr('Đang tải…')}</Empty></>
- if(!inTddl&&!problems.length)return <CsesFolder problems={problems} solved={solved} fromProblemset/>
+ const folder=params.get('folder')
+ const inTddl=folder===tddlFolder||folder===tddlDongFolder
+ const problems=inTddl?catalog.filter(problem=>tddlProblemFolder(problem.slug)===folder):catalog
+ if(folder===tddlFolder)problems.sort((a,b)=>(tddlLabels.get(a.slug)??'ZZ').localeCompare(tddlLabels.get(b.slug)??'ZZ'))
+ if(folder==='cses')return <CsesFolder problems={problems} groupId={params.get('group')} solved={solved}/>
+ if(loading)return <><PageTitle title={inTddl||folder===tddlRoot?folder:tr('Kho bài tập')}/><Empty>{tr('Đang tải…')}</Empty></>
+ const tddlLink=<Link className="button secondary" to={'problems?folder='+tddlRoot}><Icon name="folder"/>{tddlRoot}</Link>
+ if(folder===tddlRoot)return <>
+   <PageTitle title={tddlRoot} action={<Link className="button secondary" to="problems">{tr('Kho bài tập')}</Link>}/>
+   <div className="tiles">{[tddlFolder,tddlDongFolder].map(child=><Link className="panel tile cses-folder" key={child} to={'problems?folder='+child}>
+     <span className="square violet"><Icon name="folder"/></span>
+     <div><h2>{child}</h2><small>{catalog.filter(problem=>tddlProblemFolder(problem.slug)===child).length} {tr('Bài tập')}</small></div>
+   </Link>)}</div>
+ </>
+ if(!inTddl&&!problems.length)return <>{tddlLink}<CsesFolder problems={problems} solved={solved} fromProblemset/></>
 
  const topics=[...new Set(problems.flatMap(p=>p.tags))].sort((a,b)=>a.localeCompare(b,language))
  const ratings=[...new Set(problems.map(p=>p.rating).filter(validRating))].sort((a,b)=>a-b)
@@ -35,10 +45,10 @@ export function Problemset({problems:catalog,stats,params,loading}){
  const items=problems.filter(p=>(!query||fold([p.slug,p.title,...p.tags].join(' ')).includes(query))
    &&(!rating||Number(rating)===p.rating)&&(!tag||p.tags.includes(tag))&&(!status||(status==='ac')===solved.includes(p.slug)))
  return <>
-   <PageTitle title={inTddl?tddlFolder:tr("Kho bài tập")} subtitle={problems.length+tr(" bài tập · ")+topics.length+tr(" chủ đề")}
-     action={inTddl?<Link className="button secondary" to="problems">{tr('Kho bài tập')}</Link>:<div className="inline">
+   <PageTitle title={inTddl?folder:tr("Kho bài tập")} subtitle={problems.length+tr(" bài tập · ")+topics.length+tr(" chủ đề")}
+     action={inTddl?tddlLink:<div className="inline">
        <Link className="button secondary" to="problems?folder=cses"><Icon name="folder"/>{tr('Thư mục CSES')}</Link>
-       {problems.some(problem=>tddlSlug.test(problem.slug))&&<Link className="button secondary" to={'problems?folder='+tddlFolder}><Icon name="folder"/>{tddlFolder}</Link>}
+       {tddlLink}
      </div>}/>
    <div className="panel">
      <div className="filters">
@@ -47,7 +57,7 @@ export function Problemset({problems:catalog,stats,params,loading}){
        <select aria-label={tr("Chủ đề")} value={tag} onChange={e=>setTag(e.target.value)}><option value="">{tr("Mọi chủ đề")}</option>{topics.map(t=><option key={t}>{t}</option>)}</select>
        <select aria-label={tr("Trạng thái")} value={status} onChange={e=>setStatus(e.target.value)}><option value="">{tr("Mọi trạng thái")}</option><option value="ac">{tr("Đã giải")}</option><option value="other">{tr("Chưa giải")}</option></select>
      </div>
-     <ProblemRows items={items} solved={solved} labels={inTddl?tddlLabels:undefined}/>
+     <ProblemRows items={items} solved={solved} labels={folder===tddlFolder?tddlLabels:undefined}/>
    </div>
  </>
 }

@@ -2,12 +2,14 @@ import React,{useState} from 'react'
 import {db,rows,value} from './api'
 import {useLanguage} from './language'
 import {Alert} from './ui'
-import {tddlFolder,tddlSlug} from './problemMetadata'
+import {tddlDongFolder,tddlFolder,tddlProblemFolder} from './problemMetadata'
 
 const mib=1024*1024
 
-async function readPackage(file,isTddl){
-  if(file.size>(isTddl?24:8)*mib)throw new Error(isTddl?'Gói TDDL26_Thai vượt quá 24 MiB.':'Gói CSES vượt quá 8 MiB.')
+async function readPackage(file,folder){
+  const isTddl=Boolean(folder)
+  const isDong=folder===tddlDongFolder
+  if(file.size>(isTddl?24:8)*mib)throw new Error(isTddl?'Gói đề và test vượt quá 24 MiB.':'Gói CSES vượt quá 8 MiB.')
   const reader=file.stream().pipeThrough(new DecompressionStream('gzip')).getReader()
   const chunks=[]
   let bytes=0
@@ -23,8 +25,9 @@ async function readPackage(file,isTddl){
     await reader.cancel()
   }
   const bundle=JSON.parse(await new Blob(chunks).text())
-  const invalid=new Error(isTddl?'Gói TDDL26_Thai không hợp lệ.':'Gói CSES không hợp lệ.')
-  if(bundle?.format!==(isTddl?'mambo-tddl26-1':'mambo-cses-1')||!Array.isArray(bundle.problems)||!bundle.problems.length||bundle.problems.length>(isTddl?26:400)){
+  const invalid=new Error(isTddl?'Gói đề và test không hợp lệ.':'Gói CSES không hợp lệ.')
+  const format=isDong?'mambo-tddl26-dong-1':isTddl?'mambo-tddl26-1':'mambo-cses-1'
+  if(bundle?.format!==format||!Array.isArray(bundle.problems)||!bundle.problems.length||bundle.problems.length>(isDong?28:isTddl?26:400)){
     throw invalid
   }
   const slugs=new Set()
@@ -32,17 +35,18 @@ async function readPackage(file,isTddl){
     const {info,cases,weights,published}=item||{}
     if(!info||slugs.has(info.slug)||!Array.isArray(cases)||!cases.length||cases.length>64)throw invalid
     if(isTddl){
-      if(!tddlSlug.test(info.slug)||info.author!=='thai9cdb1'||cases.length!==50||typeof published!=='boolean'||!validTddlGroups(weights,cases))throw invalid
+      if(tddlProblemFolder(info.slug)!==folder||(!isDong&&info.author!=='thai9cdb1')||cases.length!==50||
+        typeof published!=='boolean'||!validTddlGroups(weights,cases,isDong?50:4))throw invalid
     }else if(!/^[1-9][0-9]{0,6}$/.test(info.cses_id)||info.slug!=='CSES'+info.cses_id)throw invalid
     slugs.add(info.slug)
   }
   return bundle.problems
 }
 
-function validTddlGroups(weights,cases){
+function validTddlGroups(weights,cases,maxGroups){
   if(!weights||typeof weights!=='object'||Array.isArray(weights))return false
   const groups=Object.entries(weights)
-  if(!groups.length||groups.length>4||groups.some(([id,weight],i)=>id!==String(i+1)||!Number.isInteger(weight)||weight<1)||
+  if(!groups.length||groups.length>maxGroups||groups.some(([id,weight],i)=>id!==String(i+1)||!Number.isInteger(weight)||weight<1)||
     groups.reduce((sum,[,weight])=>sum+weight,0)!==100)return false
   if(cases.some(c=>!c||typeof c.input!=='string'||typeof c.expected!=='string'||!Object.hasOwn(weights,c.group_no)))return false
   let remaining=50
@@ -54,10 +58,11 @@ function validTddlGroups(weights,cases){
 }
 
 export function CsesImport({reload}){return <ProblemImport reload={reload}/>}
-export function TddlImport({reload}){return <ProblemImport reload={reload} isTddl/>}
+export function TddlImport({reload,folder=tddlFolder}){return <ProblemImport reload={reload} folder={folder}/>}
 
-function ProblemImport({reload,isTddl=false}){
+function ProblemImport({reload,folder}){
   const {tr}=useLanguage()
+  const isTddl=Boolean(folder)
   const [file,setFile]=useState(null),[busy,setBusy]=useState(false),[progress,setProgress]=useState(null),[note,setNote]=useState('')
 
   async function importPackage(event){
@@ -68,7 +73,7 @@ function ProblemImport({reload,isTddl=false}){
     setNote('')
     let added=0,skipped=0,slug=''
     try{
-      const problems=await readPackage(file,isTddl)
+      const problems=await readPackage(file,folder)
       const existing=isTddl?new Set((await value(rows('problems','slug').in('slug',problems.map(({info})=>info.slug)))).map(row=>row.slug)):null
       setProgress({done:0,total:problems.length})
       for(const {info,cases,weights,published} of problems){
@@ -95,9 +100,9 @@ function ProblemImport({reload,isTddl=false}){
   }
 
   return <details className="problem-translation">
-    <summary>{isTddl?tr('Nhập bộ đề')+' '+tddlFolder:tr('Nhập bộ đề CSES')}</summary>
+    <summary>{isTddl?tr('Nhập bộ đề')+' '+folder:tr('Nhập bộ đề CSES')}</summary>
     <form className="form-stack" onSubmit={importPackage}>
-      <label>{isTddl?tr('Gói đề và test')+' '+tddlFolder:tr('Gói đề và test CSES')}<input type="file" accept=".gz,application/gzip" disabled={busy} required
+      <label>{isTddl?tr('Gói đề và test')+' '+folder:tr('Gói đề và test CSES')}<input type="file" accept=".gz,application/gzip" disabled={busy} required
         onChange={event=>{setFile(event.target.files[0]||null);setNote('');setProgress(null)}}/></label>
       <button className="button" type="submit" disabled={!file||busy}>{tr(busy?'Đang nhập…':'Nhập và công bố')}</button>
       {progress&&<progress aria-label={tr('Tiến độ nhập bài')} value={progress.done} max={progress.total}/>}
