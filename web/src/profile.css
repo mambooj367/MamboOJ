@@ -51,7 +51,6 @@
 .rating-point-dot{fill:var(--panel);stroke:var(--rating-series);stroke-width:2.5}
 .rating-point[aria-pressed=true] .rating-point-dot{fill:var(--rating-series)}
 :where(:root:not([data-pointer-focus])) .rating-point:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
-.rating-selection{fill:var(--primary);opacity:.25;pointer-events:none}
 .rating-tooltip{pointer-events:none}
 .rating-tooltip rect{fill:var(--sidebar);stroke:var(--line)}
 .rating-tooltip text{fill:var(--text)}
