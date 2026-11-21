@@ -180,6 +180,7 @@ async function exercise() {
     await asMember(alice);
     await rejectsPermission(() => value('SELECT public.mambo_submit($1,$2,$3,$4)', ['MBO001','cpp17',source,randomUUID()]));
     await rejectsPermission(() => value('SELECT public.mambo_submit_verified($1,$2,$3,$4,$5)', [alice,'MBO001','cpp17',source,randomUUID()]));
+    await rejectsPermission(() => value('SELECT mambo_private.submit_as($1,$2,$3,$4,$5,NULL)', [alice,'MBO001','cpp17',source,randomUUID()]));
     await asMember(waitingMember);
     assert.equal(await value('SELECT public.mambo_member()'), false);
     assert.equal(await value('SELECT count(*)::int FROM public.mambo_profiles'), 1);
@@ -359,12 +360,25 @@ async function exercise() {
   let first, second;
   await test('offline enqueue, request idempotency, capability check and private source', async () => {
     const request = randomUUID();
-    first = await submit(alice, 'MBO001', source, request);
+    // Model the service request without granting it the submitter's JWT identity.
+    await role('service_role', waitingMember);
+    await rejectsPermission(() => value('SELECT mambo_private.submit_as($1,$2,$3,$4,$5,NULL)', [alice,'MBO001','cpp17',source,request]));
+    await rejectsPermission(() => value('SELECT public.mambo_submit_verified(NULL,$1,$2,$3,$4)', ['MBO001','cpp17',source,request]));
+    first = await value('SELECT public.mambo_submit_verified($1,$2,$3,$4,$5)', [alice,'MBO001','cpp17',source,request]);
+    assert.equal(await value("SELECT current_setting('request.jwt.claim.sub')"), waitingMember);
+    const migrationUsesClaimSetting = await value(`SELECT EXISTS (
+      SELECT 1 FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
+      WHERE (n.nspname,p.proname) IN (('public','mambo_submit_verified'),('mambo_private','submit_as'))
+      AND pg_get_functiondef(p.oid) LIKE '%request.jwt.claim%'
+    )`);
+    assert.equal(migrationUsesClaimSetting, false);
     assert.equal(await submit(alice, 'MBO001', source, request), first);
     await assert.rejects(() => submit(alice, 'MBO001', 'different source', request), /Mã yêu cầu/);
     await assert.rejects(() => submit(alice, 'MBO001', source, randomUUID(), null, 'cpp23'), /C\+\+23/);
     second = await submit(bob);
-    assert.equal((await getSubmission(first)).state, 'Pending');
+    const firstRow = await getSubmission(first);
+    assert.equal(firstRow.state, 'Pending');
+    assert.equal(firstRow.user_id, alice);
     await asMember(alice);
     assert.equal((await value('SELECT public.mambo_source($1)', [first])).source, source);
     await asMember(bob);
