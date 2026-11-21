@@ -6,10 +6,10 @@ import {GraphCanvas} from './GraphCanvas'
 import './graphEditor.css'
 
 const modes=[
-  ['move','Di chuyển','move','Kéo đỉnh để di chuyển, kéo nền để dịch khung nhìn. Nhấp đúp để khóa hoặc mở khóa đỉnh trong mô phỏng.'],
-  ['vertex','Thêm đỉnh','plus','Bấm vùng trống để thêm đỉnh.'],
-  ['edge','Nối cạnh','connect','Chọn hai đỉnh để nối cạnh. Chọn cùng một đỉnh để tạo khuyên.'],
-  ['delete','Xóa','trash','Bấm vào đỉnh hoặc cạnh để xóa.'],
+  ['move','Di chuyển','move'],
+  ['vertex','Thêm đỉnh','plus'],
+  ['edge','Nối cạnh','connect'],
+  ['delete','Xóa','trash'],
 ]
 
 const graphPalette=[
@@ -94,25 +94,37 @@ export default function GraphEditor(){
   const isTree=arrangement.kind==='tree'
   const currentRoot=isTree?treeRoot(graph.vertices,arrangement.root):null
 
-  function apply(event,kind=arrangement.kind){
-    event.preventDefault()
-    const result=draft==null?{graph}:parseGraph(draft)
-    if(result.error){setError(result);return}
-    const label=root.trim()
-    if(kind==='tree'&&label&&!result.graph.vertices.includes(label)){setRootError(true);return}
-    if(draft!=null&&vertexColors.size){
-      const vertices=new Set(result.graph.vertices)
+  function editGraph(source){
+    setDraft(source)
+    setRootError(false)
+    const result=parseGraph(source)
+    setError(result.error?result:null)
+    const next=result.graph
+    if(!next||graphText(next)===graphText(graph))return
+    if(vertexColors.size){
+      const vertices=new Set(next.vertices)
       setVertexColors(colors=>new Map([...colors].filter(([id])=>vertices.has(id))))
     }
-    if(draft!=null&&edgeColors.size)setEdgeColors(colors=>retainEdgeColors(colors,graph.edges,result.graph.edges))
-    setGraph(result.graph)
-    setDraft(null)
-    setError(null)
-    setRootError(false)
+    if(edgeColors.size)setEdgeColors(colors=>retainEdgeColors(colors,graph.edges,next.edges))
+    setGraph(next)
     setSelection(null)
     setEdgeFrom(null)
     setPlacement(null)
-    setArrangement({kind,root:kind==='tree'?label:null})
+  }
+
+  function updateCanvasGraph(next){
+    setGraph(next)
+    if(!error)setDraft(null)
+  }
+
+  function arrangeTree(event){
+    event.preventDefault()
+    if(error)return
+    const label=root.trim()
+    if(label&&!graph.vertices.includes(label)){setRootError(true);return}
+    setRootError(false)
+    setPlacement(null)
+    setArrangement({kind:'tree',root:label})
   }
 
   function addVertex(position){
@@ -121,7 +133,7 @@ export default function GraphEditor(){
     let number=1
     while(labels.has(String(number)))number++
     const label=String(number)
-    setGraph({...graph,vertices:[...graph.vertices,label]})
+    updateCanvasGraph({...graph,vertices:[...graph.vertices,label]})
     setPlacement(position?{...position,label}:null)
     setSelection({kind:'vertex',id:label})
   }
@@ -130,7 +142,7 @@ export default function GraphEditor(){
     const {kind,id}=target
     const vertices=kind==='vertex'?graph.vertices.filter(label=>label!==id):graph.vertices
     const edges=graph.edges.filter(edge=>kind==='edge'?edge.id!==id:edge.from!==id&&edge.to!==id)
-    setGraph({vertices,edges})
+    updateCanvasGraph({vertices,edges})
     if(kind==='vertex'&&vertexColors.has(id))setElementColor(setVertexColors,id,null)
     if(edgeColors.size){
       const remaining=new Set(edges.map(edge=>edge.id))
@@ -147,7 +159,7 @@ export default function GraphEditor(){
     if(mode!=='edge'||graph.edges.length>=graphLimits.edges)return
     if(edgeFrom==null){setEdgeFrom(label);return}
     const id=crypto.randomUUID()
-    setGraph({...graph,edges:[...graph.edges,{id,from:edgeFrom,to:label,weight:''}]})
+    updateCanvasGraph({...graph,edges:[...graph.edges,{id,from:edgeFrom,to:label,weight:''}]})
     setEdgeFrom(null)
     setSelection({kind:'edge',id})
   }
@@ -173,9 +185,6 @@ export default function GraphEditor(){
   const selectedColor=selectedEdge?edgeColors.get(selectedEdge.id):vertexColors.get(selectedVertex)
   const selectionLabel=selectedEdge?tr('Cạnh')+' '+selectedEdge.from+(directed?' → ':' — ')+selectedEdge.to
     :selectedVertex!=null?tr('Đỉnh')+' '+selectedVertex:''
-  const modeTip=edgeFrom!=null?tr('Chọn đỉnh đích.')+' '+tr('Đỉnh đầu')+' '+edgeFrom
-    :tr(modes.find(([id])=>id===mode)[3])
-  const atLimit=(mode==='vertex'&&graph.vertices.length>=graphLimits.vertices)||(mode==='edge'&&graph.edges.length>=graphLimits.edges)
 
   return <>
     <Link to="tools" className="textlink">‹ {tr('Tiện ích')}</Link>
@@ -215,14 +224,10 @@ export default function GraphEditor(){
             )}
           </div>
         </div>
-        <div className="graph-footer">
-          <small className="graph-tip">{atLimit?tr('Giới hạn 100 đỉnh và 400 cạnh.'):modeTip}</small>
-          <small className="graph-count">{graph.vertices.length} {tr('đỉnh')} · {graph.edges.length} {tr('cạnh')}</small>
-        </div>
       </section>
       <section className="panel graph-data">
         <div className="panel-title"><h2>{tr('Danh sách cạnh')}</h2></div>
-        <form className="form-stack graph-data-form" onSubmit={apply}>
+        <div className="form-stack graph-data-form">
           <label className="graph-switch inline">
             <input type="checkbox" checked={directed} onChange={event=>setDirected(event.target.checked)}/>
             {tr('Đồ thị có hướng')}
@@ -230,30 +235,26 @@ export default function GraphEditor(){
           <label>
             <span>{tr('Dữ liệu đồ thị')}</span>
             <textarea className="graph-input mono" spellCheck={false} autoCapitalize="off" maxLength={20000} rows={11}
-              value={draft??graphText(graph)} onChange={event=>{setDraft(event.target.value);setError(null);setRootError(false)}}/>
+              value={draft??graphText(graph)} aria-invalid={Boolean(error)} onChange={event=>editGraph(event.target.value)}/>
           </label>
-          <small>{tr('Mỗi dòng là u v hoặc u v w (có trọng số). Nhập riêng u cho đỉnh cô lập.')}</small>
           <Alert>{error?tr('Dòng')+' '+error.line+' · '+tr(error.error):''}</Alert>
-          <div className="graph-data-actions">
-            <button type="submit" className="button">{tr('Áp dụng')}</button>
-            <button type="button" className="button secondary" onClick={()=>{setPlacement(null);setArrangement({kind:'free'});setRootError(false)}}>{tr(isTree?'Về bố cục tự do':'Sắp xếp lại')}</button>
-          </div>
           <div className="graph-tree-controls">
             <label>
               <span>{tr('Gốc R')}</span>
               <input type="text" value={root} maxLength={12} autoComplete="off" className="mono"
                 aria-invalid={rootError} aria-describedby="graph-tree-hint"
                 onChange={event=>{setRoot(event.target.value);setRootError(false)}}
-                onKeyDown={event=>{if(event.key==='Enter'&&!event.nativeEvent.isComposing)apply(event,'tree')}}/>
+                onKeyDown={event=>{if(event.key==='Enter'&&!event.nativeEvent.isComposing)arrangeTree(event)}}/>
             </label>
             <small id="graph-tree-hint">{tr('Để trống để chọn đỉnh có chỉ số nhỏ nhất.')}</small>
             <Alert>{rootError?tr('Đỉnh gốc R không có trong đồ thị.'):''}</Alert>
             <div className="graph-data-actions">
-              <button type="button" className="button secondary" onClick={event=>apply(event,'tree')}>{tr('Xếp dạng cây')}</button>
+              <button type="button" className="button secondary" disabled={Boolean(error)} onClick={arrangeTree}>{tr('Xếp dạng cây')}</button>
+              {isTree&&<button type="button" className="button secondary" onClick={()=>{setPlacement(null);setArrangement({kind:'free'});setRootError(false)}}>{tr('Về bố cục tự do')}</button>}
               {currentRoot!=null&&<small>{tr('Gốc hiện tại')}{' · '}{currentRoot}</small>}
             </div>
           </div>
-        </form>
+        </div>
         {selectionLabel&&<div className="graph-selection" aria-live="polite">
           <strong>{selectionLabel}</strong>
           <button type="button" className="textlink danger" onClick={()=>remove(selection)}>{tr('Xóa phần tử')}</button>

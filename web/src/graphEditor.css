@@ -14,7 +14,7 @@
 }
 .graph-editor>.panel{margin:0}
 .graph-workspace{container-type:inline-size}
-.graph-toolbar,.graph-footer{
+.graph-toolbar{
   display:flex;justify-content:space-between;align-items:center;gap:10px 16px;flex-wrap:wrap;
   padding:12px 14px;
 }
@@ -111,7 +111,8 @@
   display:block;width:100%;height:auto;min-height:255px;max-height:630px;
   overflow:hidden;user-select:none;touch-action:none;
 }
-.graph-canvas:focus-visible{outline:2px solid var(--primary);outline-offset:-3px}
+.graph-canvas:focus{outline:none}
+.graph-canvas:focus-visible{box-shadow:inset 0 0 0 2px var(--primary)}
 .graph-mode-move{cursor:grab}
 .graph-mode-move:active{cursor:grabbing}
 .graph-mode-vertex{cursor:crosshair}
@@ -119,9 +120,6 @@
 .graph-stage-empty{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);font-size:14px;pointer-events:none;padding:18px;text-align:center}
 .graph-viewport-actions{position:absolute;right:12px;bottom:12px;display:flex;gap:5px}
 .graph-viewport-actions .icon-btn{width:34px;height:34px;font-size:17px}
-.graph-footer{border-top:1px solid var(--line)}
-.graph-tip{flex:1 1 220px}
-.graph-count{white-space:nowrap;font-variant-numeric:tabular-nums}
 .graph-data-form{padding:0 16px 16px}
 .graph-input{width:100%;min-height:135px;font-family:"Cascadia Code",Consolas,monospace;font-size:13px;line-height:1.55}
 .graph-data-actions{display:flex;gap:8px;flex-wrap:wrap}
@@ -153,6 +151,6 @@
 .graph-vertex.pending:not(.locked) .graph-vertex-ring{stroke-dasharray:4 3}
 @media(max-width:1030px){.graph-editor{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:450px){
-  .graph-toolbar,.graph-footer,.graph-palette{padding-inline:10px}
+  .graph-toolbar,.graph-palette{padding-inline:10px}
   .graph-mode-button{padding:4px 6px}
 }
