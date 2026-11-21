@@ -2,14 +2,21 @@ import React,{useState} from 'react'
 import {db,rows,value} from './api'
 import {useLanguage} from './language'
 import {Alert} from './ui'
-import {tddlDongFolder,tddlFolder,tddlProblemFolder,tddlThuanFolder} from './problemMetadata'
+import {tddlDongFolder,tddlFolder,tddlFolders,tddlNDungFolder,tddlProblemFolder,tddlThuanFolder} from './problemMetadata'
 
 const mib=1024*1024
 
+const packageLimits={
+  [tddlFolder]:{format:'mambo-tddl26-1',maxProblems:26,maxGroups:4},
+  [tddlDongFolder]:{format:'mambo-tddl26-dong-1',maxProblems:29,maxGroups:50},
+  [tddlThuanFolder]:{format:'mambo-tddl26-thuan-1',maxProblems:18,maxGroups:6},
+  [tddlNDungFolder]:{format:'mambo-tddl26-ndung-1',maxProblems:15,maxGroups:7},
+}
+const csesLimits={format:'mambo-cses-1',maxProblems:400}
+
 async function readPackage(file,folder){
   const isTddl=Boolean(folder)
-  const isDong=folder===tddlDongFolder
-  const isThuan=folder===tddlThuanFolder
+  const {format,maxProblems,maxGroups}=isTddl?packageLimits[folder]:csesLimits
   if(file.size>(isTddl?24:8)*mib)throw new Error(isTddl?'Gói đề và test vượt quá 24 MiB.':'Gói CSES vượt quá 8 MiB.')
   const reader=file.stream().pipeThrough(new DecompressionStream('gzip')).getReader()
   const chunks=[]
@@ -27,8 +34,7 @@ async function readPackage(file,folder){
   }
   const bundle=JSON.parse(await new Blob(chunks).text())
   const invalid=new Error(isTddl?'Gói đề và test không hợp lệ.':'Gói CSES không hợp lệ.')
-  const format=isThuan?'mambo-tddl26-thuan-1':isDong?'mambo-tddl26-dong-1':isTddl?'mambo-tddl26-1':'mambo-cses-1'
-  if(bundle?.format!==format||!Array.isArray(bundle.problems)||!bundle.problems.length||bundle.problems.length>(isThuan?18:isDong?29:isTddl?26:400)){
+  if(bundle?.format!==format||!Array.isArray(bundle.problems)||!bundle.problems.length||bundle.problems.length>maxProblems){
     throw invalid
   }
   const slugs=new Set()
@@ -37,7 +43,7 @@ async function readPackage(file,folder){
     if(!info||slugs.has(info.slug)||!Array.isArray(cases)||!cases.length||cases.length>64)throw invalid
     if(isTddl){
       if(tddlProblemFolder(info.slug)!==folder||(folder===tddlFolder&&info.author!=='thai9cdb1')||cases.length!==50||
-        typeof published!=='boolean'||!validTddlGroups(weights,cases,isDong?50:isThuan?6:4))throw invalid
+        typeof published!=='boolean'||!validTddlGroups(weights,cases,maxGroups))throw invalid
     }else if(!/^[1-9][0-9]{0,6}$/.test(info.cses_id)||info.slug!=='CSES'+info.cses_id)throw invalid
     slugs.add(info.slug)
   }
@@ -64,7 +70,7 @@ export function TddlImport({reload,folder=tddlFolder}){return <ProblemImport rel
 function ProblemImport({reload,folder}){
   const {tr}=useLanguage()
   const isTddl=Boolean(folder)
-  const multiple=folder===tddlDongFolder||folder===tddlThuanFolder
+  const multiple=tddlFolders.includes(folder)&&folder!==tddlFolder
   const [files,setFiles]=useState([]),[busy,setBusy]=useState(false),[progress,setProgress]=useState(null),[note,setNote]=useState('')
 
   const [errors,setErrors]=useState([])

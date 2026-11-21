@@ -8,10 +8,12 @@ export const problemTextFields=['title','statement','input_format','output_forma
 export const tddlFolder='TDDL26_Thai'
 export const tddlDongFolder='TDDL26_Dong'
 export const tddlThuanFolder='TDDL_Thuan'
-export const tddlFolders=[tddlFolder,tddlDongFolder,tddlThuanFolder]
+export const tddlNDungFolder='TDDL_NDung'
+export const tddlFolders=[tddlFolder,tddlDongFolder,tddlThuanFolder,tddlNDungFolder]
 export const tddlRoot='TDDL26'
 
 export function tddlProblemFolder(slug){
+  if(/^TDDL26_NDUNG_[A-O]$/.test(slug))return tddlNDungFolder
   if(/^TDDL26_THUAN_[A-Z0-9]+$/.test(slug))return tddlThuanFolder
   if(/^TDDL26_DONG_[A-Z0-9]+$/.test(slug))return tddlDongFolder
   if(/^TDDL26_[A-Z0-9]+$/.test(slug))return tddlFolder

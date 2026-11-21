@@ -10,7 +10,7 @@ import {Admin} from './Admin'
 import {VisitCaptcha} from './VisitCaptcha'
 import {ContentMotion} from './ContentMotion'
 import {MotionProvider} from './motion'
-import {localizeProblem,tddlDongFolder,tddlProblemFolder,tddlRoot,tddlThuanFolder} from './problemMetadata'
+import {localizeProblem,tddlDongFolder,tddlNDungFolder,tddlProblemFolder,tddlRoot,tddlThuanFolder} from './problemMetadata'
 import './style.css'
 import './interface.css'
 
@@ -25,6 +25,7 @@ const loadWorkspace=()=>import('./ProblemWorkspace')
 const catalogLoaders={
  [tddlDongFolder]:()=>import('./dong-statements.json').then(module=>module.default),
  [tddlThuanFolder]:()=>import('./thuan-statements.json').then(module=>module.default),
+ [tddlNDungFolder]:()=>import('./ndung-statements.json').then(module=>module.default),
 }
 const Profile=lazy(()=>loadProfile().then(module=>({default:module.Profile})))
 const Detail=lazy(()=>loadSubmission().then(module=>({default:module.Detail})))

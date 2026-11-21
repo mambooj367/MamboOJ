@@ -1,0 +1,346 @@
+{
+  "TDDL26_NDUNG_A": {
+    "slug": "TDDL26_NDUNG_A",
+    "title": "A. Những vùng sáng còn lại",
+    "statement": "Một bảo tàng có một hành lang gồm n bóng đèn, đánh số từ 1 đến n theo thứ tự từ trái sang phải. Mỗi bóng đèn phát ra một màu ánh sáng, biểu diễn bằng một chữ cái thường. Xâu S gồm n ký tự mô tả màu ánh sáng của các bóng đèn.\n\nĐể tiết kiệm năng lượng, bảo tàng quyết định chỉ giữ sáng đúng m bóng, các bóng còn lại sẽ tắt. Nếu các bóng được giữ có vị trí i1 < i2 < ... < im thì màu thu được là xâu W = S[i1] S[i2]... S[im].\n\nHành lang có q khu vực trưng bày. Khu vực thứ j được chiếu sáng bởi các bóng ở vị trí từ lj đến rj (gồm cả hai đầu). Để mỗi khu vực vẫn có ánh sáng, mỗi đoạn [lj, rj] phải chứa ít nhất một vị trí được giữ sáng. Các khu vực có thể giao nhau, bao chứa nhau, hoặc trùng nhau.\n\nTrong số mọi cách chọn thỏa mãn các điều kiện trên, hãy tìm:\n\n- Xâu W nhỏ nhất theo thứ tự từ điển.\n\n- Số cách chọn đúng m bóng tạo ra chính xâu W nhỏ nhất đó, lấy phần dư theo $10^9+7$.\n\nHai cách chọn là khác nhau khi tập vị trí được giữ sáng khác nhau, ngay cả khi chúng tạo ra cùng một xâu. Các ký tự trong xâu giữ nguyên thứ tự tương đối của vị trí.",
+    "input_format": "Đọc từ đầu vào chuẩn:\n\n- Dòng đầu chứa ba số nguyên n, m và q.\n\n- Dòng thứ hai chứa xâu S gồm n chữ cái thường.\n\n- q dòng tiếp theo, dòng thứ j chứa hai số nguyên lj và rj. Nếu q = 0 thì không có dòng nào trong phần này.\n\nDữ liệu thỏa mãn:\n\n- 1 ≤ m ≤ n ≤ 10000.\n\n- 0 ≤ q ≤ 2· $10^5$.\n\n- 1 ≤ lj ≤ rj ≤ n với mọi j.\n\n- S gồm các chữ cái thường từ a đến z.\n\n- Dữ liệu bảo đảm tồn tại ít nhất một cách chọn hợp lệ.",
+    "output_format": "In ra hai dòng:\n\n- Dòng đầu: xâu W nhỏ nhất theo thứ tự từ điển.\n\n- Dòng thứ hai: số cách chọn đúng m bóng tạo thành xâu W đó, lấy phần dư theo $10^9+7$.",
+    "constraints": "Bài chấm điểm từng phần theo 5 subtask; mỗi subtask chỉ được điểm khi lời giải đúng trên tất cả các test của subtask đó.\n\n- Subtask 1 (10 điểm): n ≤ 18.\n\n- Subtask 2 (15 điểm): q = 0.\n\n- Subtask 3 (20 điểm): lj = rj với mọi khu vực j.\n\n- Subtask 4 (20 điểm): các khu vực đôi một không giao nhau và n ≤ 500.\n\n- Subtask 5 (35 điểm): không có giới hạn bổ sung.",
+    "samples": [
+      {
+        "input": "8 4 2\nbbaacaac\n1 2\n2 5\n",
+        "output": "baaa\n8\n"
+      },
+      {
+        "input": "3 1 2\ncba\n1 2\n2 3\n",
+        "output": "b\n1\n"
+      },
+      {
+        "input": "5 3 0\naaaaa\n",
+        "output": "aaa\n10\n"
+      }
+    ],
+    "time_ms": 1000,
+    "memory_mb": 256,
+    "output_kb": 1024,
+    "points": 100,
+    "source": "Trại đông Đà Lạt 2026",
+    "tags": []
+  },
+  "TDDL26_NDUNG_B": {
+    "slug": "TDDL26_NDUNG_B",
+    "title": "B. Cấu hình H trọng số lớn nhất",
+    "statement": "Xét quan hệ chia hết trên tập hợp {1, 2, ..., n}: hai số nguyên dương x, y được gọi là so sánh được nếu x chia hết cho y hoặc y chia hết cho x. Dựng đồ thị vô hướng G trên tập đỉnh {1, ..., n}, nối hai đỉnh khi và chỉ khi chúng so sánh được theo quan hệ chia hết.\n\nGọi H là đồ thị 6 đỉnh A, B, C, D, E, F với đúng 7 cạnh: AB, AC, BC (tam giác trên A, B, C), DE, DF, EF (tam giác trên D, E, F), và cạnh cầu CD — không còn cạnh nào khác.\n\nMỗi số nguyên i (1 ≤ i ≤ n) có trọng số ai (có thể âm). Hãy chọn 6 số nguyên phân biệt sao cho đồ thị cảm sinh bởi G trên tập {A, B, C, D, E, F} (đúng theo thứ tự nhãn A, B, C, D, E, F ở trên) trùng khớp với H, và tổng trọng số aA + aB + aC + aD + aE + aF là lớn nhất có thể.\n\nNếu không tồn tại cách chọn nào thỏa mãn, in ra - 1.",
+    "input_format": "Dòng đầu tiên chứa một số nguyên n (1 ≤ n ≤ 3000).\n\nDòng thứ hai chứa n số nguyên a1, a2, ..., an ( - 109 ≤ ai ≤ 109).",
+    "output_format": "In ra một số nguyên duy nhất — tổng trọng số lớn nhất có thể đạt được, hoặc - 1 nếu không tồn tại cấu hình hợp lệ.",
+    "constraints": "Bài được tính điểm độc lập theo từng test. Các nhóm theo kích thước $n$ lần lượt là $n\\le19$, $20\\le n\\le300$, $301\\le n\\le1000$ và $1001\\le n\\le3000$. Bộ luyện tập chia đều điểm cho bốn nhóm.",
+    "samples": [
+      {
+        "input": "10\n1 2 3 4 5 6 7 8 9 10\n",
+        "output": "-1\n"
+      },
+      {
+        "input": "16\n1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16\n",
+        "output": "49\n"
+      },
+      {
+        "input": "19\n190 734 -602 860 976 104 892 -266 -44 -901 358 31 -561 232 -546 879 -410 -6 418\n",
+        "output": "1821\n"
+      }
+    ],
+    "time_ms": 850,
+    "memory_mb": 256,
+    "output_kb": 1024,
+    "points": 100,
+    "source": "Trại đông Đà Lạt 2026",
+    "tags": []
+  },
+  "TDDL26_NDUNG_C": {
+    "slug": "TDDL26_NDUNG_C",
+    "title": "C. Diện tích kỳ vọng",
+    "statement": "Cho một đa giác lồi $n$ đỉnh theo thứ tự chiều kim đồng hồ. Chọn ngẫu nhiên đều ba đỉnh phân biệt. Tính kỳ vọng diện tích tam giác tạo bởi ba đỉnh đã chọn.",
+    "input_format": "Dòng đầu chứa $n$ với $1\\le n\\le2500$. Mỗi dòng trong $n$ dòng sau chứa tọa độ một đỉnh theo chiều kim đồng hồ. Mỗi tọa độ thuộc $[-10,10]$, dùng dấu chấm thập phân và có tối đa 6 chữ số sau dấu chấm.",
+    "output_format": "In diện tích kỳ vọng với sai số tuyệt đối tối đa $10^{-6}$.",
+    "constraints": "- Subtask 1 (60%): $n\\le100$.\n- Subtask 2 (40%): không có ràng buộc bổ sung.",
+    "samples": [
+      {
+        "input": "4\n1 1\n2 1\n1 0\n0 0\n",
+        "output": "0.500000000\n"
+      },
+      {
+        "input": "4\n3 1\n4 1\n4 0\n2 0\n",
+        "output": "0.750000000\n"
+      }
+    ],
+    "time_ms": 1000,
+    "memory_mb": 256,
+    "output_kb": 1024,
+    "points": 100,
+    "source": "Trại đông Đà Lạt 2026",
+    "tags": []
+  },
+  "TDDL26_NDUNG_D": {
+    "slug": "TDDL26_NDUNG_D",
+    "title": "D. Xây dựng dãy IV",
+    "statement": "Cho $n$ và $k$. Hãy dựng dãy $A$ có $n$ phần tử nguyên trong $[-1000,1000]$ sao cho đúng $k$ đoạn con liên tiếp có tổng dương, tất cả đoạn con còn lại có tổng âm. Dữ liệu bảo đảm có phương án.",
+    "input_format": "- Dòng đầu chứa $t$ là số bộ dữ liệu, $1\\le t\\le100$.\n- Mỗi dòng tiếp theo chứa $n,k$, với $2\\le n\\le1000$ và $0\\le k\\le n(n+1)/2$. Tổng $n$ trên mọi bộ dữ liệu không quá 10000.",
+    "output_format": "Mỗi bộ dữ liệu in một dòng chứa đúng $n$ số nguyên của một phương án hợp lệ.",
+    "constraints": "Nếu có bất kỳ bộ dữ liệu nào sai định dạng hoặc sai điều kiện, test nhận 0 điểm. Với phương án hợp lệ, gọi $M$ là giá trị tuyệt đối lớn nhất của mọi phần tử được in trong test.\n\n- $M\\le3$: 100% điểm.\n- $3<M\\le10$: 70% điểm.\n- $10<M\\le1000$: 40% điểm.",
+    "samples": [
+      {
+        "input": "1\n3 2\n",
+        "output": "2 -1 -2\n"
+      }
+    ],
+    "time_ms": 2000,
+    "memory_mb": 256,
+    "output_kb": 1024,
+    "points": 100,
+    "source": "Trại đông Đà Lạt 2026",
+    "tags": []
+  },
+  "TDDL26_NDUNG_E": {
+    "slug": "TDDL26_NDUNG_E",
+    "title": "E. Diện tích kỳ vọng - Hard",
+    "statement": "Cho một đa giác lồi $n$ đỉnh theo thứ tự chiều kim đồng hồ. Chọn ngẫu nhiên đều $k$ đỉnh phân biệt. Tính kỳ vọng diện tích đa giác tạo bởi các đỉnh đã chọn theo thứ tự trên đa giác ban đầu.",
+    "input_format": "Dòng đầu chứa $n,k$ với $3\\le k\\le n\\le10000$. Mỗi dòng trong $n$ dòng sau chứa tọa độ một đỉnh theo chiều kim đồng hồ. Mỗi tọa độ thuộc $[-10,10]$, dùng dấu chấm thập phân và có tối đa 6 chữ số sau dấu chấm.",
+    "output_format": "In diện tích kỳ vọng với sai số tuyệt đối tối đa $10^{-6}$.",
+    "constraints": "- Subtask 1 (40%): $n\\le10$.\n- Subtask 2 (40%): $n\\le2500$.\n- Subtask 3 (20%): không có ràng buộc bổ sung.",
+    "samples": [
+      {
+        "input": "4 3\n1 1\n2 1\n1 0\n0 0\n",
+        "output": "0.5\n"
+      },
+      {
+        "input": "4 3\n3 1\n4 1\n4 0\n2 0\n",
+        "output": "0.75\n"
+      },
+      {
+        "input": "4 4\n3 1\n4 1\n4 0\n2 0\n",
+        "output": "1.5\n"
+      }
+    ],
+    "time_ms": 1000,
+    "memory_mb": 256,
+    "output_kb": 1024,
+    "points": 100,
+    "source": "Trại đông Đà Lạt 2026",
+    "tags": []
+  },
+  "TDDL26_NDUNG_F": {
+    "slug": "TDDL26_NDUNG_F",
+    "title": "F. Tổng khoảng cách",
+    "statement": "Cho $N$ điểm trên mặt phẳng. Hãy tính tổng bình phương khoảng cách Euclid của mọi cặp điểm $i<j$.",
+    "input_format": "- Dòng đầu chứa $N$ với $1\\le N\\le100000$.\n- Dòng thứ hai chứa $X_1,Y_1$. Dòng thứ ba chứa $P,Q,S,T$. Sáu giá trị này là các số nguyên trong $[0,10^8)$.\n- Các điểm sau được sinh theo công thức $X_{i+1}=(X_iP+Q)\\bmod 10^8$ và $Y_{i+1}=(Y_iS+T)\\bmod 10^8$.",
+    "output_format": "In một số nguyên là tổng cần tìm.",
+    "constraints": "",
+    "samples": [
+      {
+        "input": "3\n0 1\n0 3 1 1\n",
+        "output": "24\n"
+      }
+    ],
+    "time_ms": 1000,
+    "memory_mb": 256,
+    "output_kb": 1024,
+    "points": 100,
+    "source": "Trại đông Đà Lạt 2026",
+    "tags": []
+  },
+  "TDDL26_NDUNG_G": {
+    "slug": "TDDL26_NDUNG_G",
+    "title": "G. Rối lượng tử",
+    "statement": "Cho một cây có $n$ đỉnh. Đỉnh $i$ có năng lượng $p_i$ và các cạnh có trọng số năng lượng. Chi phí ghép đỉnh $i$ với $j$ bằng tổng trọng số các cạnh trên đường đi từ $i$ đến $j$ cộng với $p_i p_j$. Có thể ghép một đỉnh với chính nó, với chi phí $p_i^2$. Với mỗi $i$, tìm chi phí nhỏ nhất khi chọn $j$ tùy ý. Hãy tính tổng các chi phí nhỏ nhất đó.",
+    "input_format": "- Dòng đầu chứa $n$ với $1\\le n\\le200000$.\n- Dòng thứ hai chứa $p_1,\\ldots,p_n$, $1\\le p_i\\le10^6$.\n- Mỗi dòng trong $n-1$ dòng sau chứa $i,j,w$ mô tả cạnh nối hai đỉnh phân biệt, với $1\\le w\\le10^6$.",
+    "output_format": "In tổng chi phí nhỏ nhất tính trên tất cả các đỉnh.",
+    "constraints": "",
+    "samples": [
+      {
+        "input": "12\n19690 997863 90426 999326 505 952649 113975 11575 997464 985650 280863 143\n7 1 744414\n4 3 591315\n11 1 593670\n10 1 433559\n3 1 911703\n8 7 439307\n12 3 197185\n5 4 272381\n2 1 950833\n6 4 877460\n9 8 983998\n",
+        "output": "796039034\n"
+      }
+    ],
+    "time_ms": 1000,
+    "memory_mb": 256,
+    "output_kb": 1024,
+    "points": 100,
+    "source": "Trại đông Đà Lạt 2026",
+    "tags": []
+  },
+  "TDDL26_NDUNG_H": {
+    "slug": "TDDL26_NDUNG_H",
+    "title": "H. Dây chuyền theo đơn hàng",
+    "statement": "Một nhà máy có n cỗ máy, đánh số từ 1 đến n. Máy i có công suất a[i], đảm nhiệm công đoạn (t[i] có thể là 1, 2,3), và có mức tiêu thụ năng lượng e[i].\n\nHai máy lắp ghép được với nhau khi số hiệu của máy này chia hết cho số hiệu của máy kia. Một dây chuyền hợp lệ gồm ba máy phân biệt x, y, z thỏa mãn t[x] = 1, t[y] = 2, t[z] = 3, đồng thời x|y và y|z (số hiệu y chia hết cho x và z chia hết cho y).\n\nXưởng xử lý q thao tác lần lượt theo thứ tự cho trước. Mỗi thao tác cho bởi bốn số nguyên, số đầu tiên cho biết loại:\n\n- Loại 1, dạng '1 l r v': cộng v vào công suất của mọi máy công đoạn 2 có số hiệu nằm trong đoạn [l, r].\n\n- Loại 2, dạng '2 l r λ': một đơn hàng với đơn giá năng lượng λ. Xét mọi dây chuyền hợp lệ có máy giữa y thỏa mãn l ≤ y ≤ r, hãy tìm giá trị lớn nhất của lợi nhuận a[x] + a[y] + a[z] - λ·e[y]. Nếu không tồn tại dây chuyền hợp lệ nào như vậy, in ra 'NONE'.",
+    "input_format": "Đọc từ đầu vào chuẩn:\n\n- Dòng đầu chứa hai số nguyên n và q.\n\n- Dòng thứ hai chứa n số nguyên a[1], a[2], ..., a[n] — công suất của các máy.\n\n- Dòng thứ ba chứa n số nguyên t[1], t[2], ..., t[n] — công đoạn của các máy.\n\n- Dòng thứ tư chứa n số nguyên e[1], e[2], ..., e[n] — mức tiêu thụ năng lượng của các máy.\n\n- q dòng tiếp theo, mỗi dòng mô tả một thao tác có dạng '1 l r v' hoặc '2 l r λ' như trên.\n\nDữ liệu thỏa mãn:\n\n- 3 ≤ n ≤ 2· $10^5$ và 1 ≤ q ≤ 5·104.\n\n- |a[i]| ≤ 106 và |v| ≤ 106.\n\n- $t[i]\\in\\{1,2,3\\}$ với mọi $i$.\n\n- 1 ≤ e[i] ≤ 106.\n\n- |λ| ≤ 106.\n\n- 1 ≤ l ≤ r ≤ n.",
+    "output_format": "Với mỗi thao tác loại 2, in trên một dòng riêng lợi nhuận lớn nhất (một số nguyên), hoặc 'NONE' nếu không có dây chuyền hợp lệ nào thỏa mãn.",
+    "constraints": "Bài chấm điểm từng phần theo 3 subtask; mỗi subtask chỉ được điểm khi lời giải đúng trên tất cả các test của nhóm đó.\n\n- Subtask 1 (20 điểm): n, q ≤ 2000.\n\n- Subtask 2 (30 điểm): λ = 0 trong mọi thao tác loại 2.\n\n- Subtask 3 (50 điểm): không có giới hạn bổ sung.",
+    "samples": [
+      {
+        "input": "12 6\n2 5 -4 3 7 -2 1 8 -3 4 1 6\n1 1 1 2 1 2 1 2 3 3 1 3\n1 1 1 3 1 1 2 4 1 1 1 2\n2 1 12 0\n2 1 12 4\n1 5 8 10\n2 1 12 4\n2 1 6 -2\n2 7 12 0\n",
+        "output": "14\n5\n15\n21\nNONE\n"
+      }
+    ],
+    "time_ms": 1000,
+    "memory_mb": 256,
+    "output_kb": 1024,
+    "points": 100,
+    "source": "Trại đông Đà Lạt 2026",
+    "tags": []
+  },
+  "TDDL26_NDUNG_I": {
+    "slug": "TDDL26_NDUNG_I",
+    "title": "I. Dãn cách trên tàu",
+    "statement": "Trên tàu có $N$ hàng, mỗi hàng có hai ghế. Mỗi khi một hành khách lên tàu, chọn ghế trống sao cho khoảng cách Euclid đến hành khách gần nhất lớn nhất. Nếu có nhiều ghế tối ưu, ưu tiên hàng nhỏ nhất rồi cột nhỏ nhất. Khi tàu trống, ghế được chọn là hàng 1 cột 1.",
+    "input_format": "- Dòng đầu chứa $N,M$, với $1\\le N\\le150000$ và $1\\le M\\le30000$.\n- $M$ dòng tiếp theo là các sự kiện. `E` nghĩa là có người lên tàu. `L x` nghĩa là người lên ở sự kiện số $x$ rời tàu. Dữ liệu bảo đảm các sự kiện hợp lệ.",
+    "output_format": "Với mỗi sự kiện `E`, in số hàng và cột của ghế được chọn.",
+    "constraints": "- Nhóm 1 (25%): $N,M\\le150$.\n- Nhóm 2 (20%): $N,M\\le1500$.\n- Nhóm 3 (20%): $N\\le150000$, $M\\le1500$.\n- Nhóm 4 (35%): không có ràng buộc bổ sung.",
+    "samples": [
+      {
+        "input": "3 7\nE\nE\nE\nL 2\nE\nL 1\nE\n",
+        "output": "1 1\n3 2\n1 2\n3 1\n1 1\n"
+      },
+      {
+        "input": "100 3\nE\nE\nE\n",
+        "output": "1 1\n100 2\n50 2\n"
+      }
+    ],
+    "time_ms": 250,
+    "memory_mb": 64,
+    "output_kb": 1024,
+    "points": 100,
+    "source": "Trại đông Đà Lạt 2026",
+    "tags": []
+  },
+  "TDDL26_NDUNG_J": {
+    "slug": "TDDL26_NDUNG_J",
+    "title": "J. Dư âm của tràng pháo",
+    "statement": "Một xưởng pháo cổ truyền treo một dây pháo dài gồm n quả, đánh số từ 1 đến n từ trái sang phải. Mỗi quả pháo được nhồi một loại thuốc nổ, ký hiệu bằng một chữ cái tiếng Anh thường. Xâu S mô tả loại thuốc của dây pháo gốc theo đúng thứ tự đó.\n\nMỗi loại thuốc nổ c có một **ngưỡng phản ứng** d[c] ≥ 2. Thợ pháo có thể châm ngòi một cụm gồm **đúng** d[c] quả pháo cùng loại c đứng liền nhau trên dây (các quả này có thể nằm trong một dãy cùng loại dài hơn; khi đó thợ tự chọn d[c] quả liên tiếp nào cũng được). Cả d[c] quả đó nổ và biến mất không để lại gì. Hai đoạn dây còn lại ở hai bên lập tức chập vào nhau, và điều này có thể khiến các quả pháo vốn không liền nhau nay đứng cạnh nhau, tạo ra một cụm mới có thể châm ngòi tiếp. Thợ pháo được châm ngòi bao nhiêu cụm tùy ý, lần lượt từng cụm một, theo thứ tự tùy ý (kể cả không châm cụm nào).\n\nXưởng nhận q đơn đặt thử nghiệm độc lập. Đơn thứ i yêu cầu: lấy một bản sao mới của đoạn dây S[li..ri] từ dây pháo **gốc** (các đơn không dùng lại phần dây đã cháy hay bị cắt bởi đơn khác), rồi châm ngòi sao cho đoạn dây còn lại **ngắn nhất có thể**. Nếu có nhiều đoạn còn lại cùng độ dài ngắn nhất, chọn đoạn nhỏ nhất theo thứ tự từ điển. Hãy báo cáo:\n\n- Đoạn dây còn lại có bao nhiêu quả pháo. - Quả pháo thứ ki tính từ trái trong đoạn còn lại thuộc loại thuốc nào — hoặc xác nhận đoạn còn lại không có đủ ki quả.",
+    "input_format": "Dòng đầu chứa $n,q$ ($1\\le n,q\\le2\\cdot10^5$). Dòng thứ hai chứa 26 ngưỡng $d[c]$ theo thứ tự từ `a` đến `z`, mỗi ngưỡng nằm trong $[2,2\\cdot10^5]$. Dòng thứ ba chứa xâu $S$ gồm $n$ chữ cái thường. Mỗi dòng trong $q$ dòng sau chứa $l_i,r_i,k_i$ với $1\\le l_i\\le r_i\\le n$ và $1\\le k_i\\le n$.",
+    "output_format": "Với mỗi truy vấn, in hai giá trị cách nhau bởi dấu cách. Giá trị thứ nhất là độ dài xâu sau khi rút gọn tối ưu. Giá trị thứ hai là ký tự ở vị trí $k_i$ trong xâu đó, hoặc dấu `-` nếu xâu ngắn hơn $k_i$.",
+    "constraints": "Mỗi nhóm chỉ được điểm nếu đạt tất cả test trong nhóm.\n\n- Nhóm 1 (8 điểm): $n,q\\le10$.\n- Nhóm 2 (12 điểm): $n\\le200$.\n- Nhóm 3 (12 điểm): Giới hạn chưa có trong bản đề được gửi.\n- Nhóm 4 (20 điểm): mọi $l_i=1$.\n- Nhóm 5 (10 điểm): có nhiều nhất 50 giá trị $l_i$ khác nhau.\n- Nhóm 6 (20 điểm): mọi $d[c]=2$.\n- Nhóm 7 (18 điểm): không có ràng buộc bổ sung.",
+    "samples": [
+      {
+        "input": "5 3\n3 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2\naabba\n1 5 1\n2 4 1\n1 3 3\n",
+        "output": "0 -\n1 a\n3 b\n"
+      },
+      {
+        "input": "4 1\n2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2\nabba\n1 4 1\n",
+        "output": "0 -\n"
+      },
+      {
+        "input": "5 3\n3 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2\naaaaa\n1 5 1\n1 5 2\n1 5 3\n",
+        "output": "2 a\n2 a\n2 -\n"
+      }
+    ],
+    "time_ms": 2000,
+    "memory_mb": 256,
+    "output_kb": 1024,
+    "points": 100,
+    "source": "Trại đông Đà Lạt 2026",
+    "tags": []
+  },
+  "TDDL26_NDUNG_K": {
+    "slug": "TDDL26_NDUNG_K",
+    "title": "K. Máy Pachinko",
+    "statement": "Một máy Pachinko là bảng chữ nhật M hàng (đánh số 1 trên cùng tới M dưới cùng) và N cột (đánh số 1 trái tới N phải). Mỗi ô chứa đúng một tấm chéo: kiểu `\\` (nghiêng từ góc trên-trái xuống góc dưới-phải) hoặc kiểu \"/\" (từ góc trên-phải xuống góc dưới-trái).\n\nThả một viên bi từ phía trên cột y: bi vào ô (1, y) theo hướng xuống. Mỗi khi vào một ô, tấm chéo đổi hướng đi của bi (bi không xuyên qua tấm): với tấm `\\` thì xuống → phải, lên → trái, trái → lên, phải → xuống; với tấm \"/\" thì xuống → trái, lên → phải, trái → xuống, phải → lên. Sau khi đổi hướng, bi đi sang ô kề theo hướng mới, rồi lại tiếp tục.\n\nQuá trình dừng khi bi ra khỏi bảng: ra cạnh dưới (từ hàng M đi xuống) thì bi rơi ra đáy tại một cột; ra cạnh trên/trái/phải thì bi văng ra ngoài; nếu bi đi mãi không ra khỏi bảng thì bi kẹt.\n\nCó Q truy vấn, xử lý tuần tự (một phép lật làm thay đổi bảng cho mọi truy vấn sau):\n\n\"1 x y\": lật tấm chéo tại ô (x, y) (`\\` thành \"/\" hoặc ngược lại).\n\"2 y\": thả một viên bi từ phía trên cột y.",
+    "input_format": "Dòng đầu chứa ba số nguyên M, N, Q.\n\nTiếp theo là M dòng, mỗi dòng gồm đúng N ký tự `\\` hoặc \"/\" mô tả bảng ban đầu.\n\nTiếp theo là Q dòng, mỗi dòng là một truy vấn dạng \"1 x y\" hoặc \"2 y\".",
+    "output_format": "Với mỗi truy vấn loại 2, in ra trên một dòng: chỉ số cột nơi bi rơi ra ở cạnh dưới, hoặc - 1 nếu bi văng ra cạnh trên/trái/phải hoặc bị kẹt.",
+    "constraints": "1 ≤ M·N ≤ 105, 1 ≤ Q ≤ 105, 1 ≤ x ≤ M, 1 ≤ y ≤ N.\n\nSubtask 1 (7 điểm): M·N ≤ 2000 và Q ≤ 2000.\nSubtask 2 (14 điểm): không có truy vấn loại 1.\nSubtask 3 (17 điểm): M·N ≤ 2000.\nSubtask 4 (28 điểm): M ≥ N.\nSubtask 5 (34 điểm): không có ràng buộc thêm.",
+    "samples": [
+      {
+        "input": "4 4 7\n\\\\\\\\\n////\n\\\\\\\\\n/\\\\\\\n2 4\n2 1\n1 4 2\n2 1\n2 2\n1 4 4\n2 2\n",
+        "output": "-1\n3\n1\n4\n-1\n"
+      }
+    ],
+    "time_ms": 2000,
+    "memory_mb": 512,
+    "output_kb": 1024,
+    "points": 100,
+    "source": "Trại đông Đà Lạt 2026",
+    "tags": []
+  },
+  "TDDL26_NDUNG_L": {
+    "slug": "TDDL26_NDUNG_L",
+    "title": "L. Tập trung học tập",
+    "statement": "Mỗi môn $i$ có khoảng thời gian $[a_i,b_i]$ và độ khó $d_i$. Một lần tập trung tại thời điểm nguyên $t$ với cường độ nguyên dương $R$ tốn $R$ năng lượng. Lần tập trung này giúp vượt qua mọi môn thỏa $a_i\\le t\\le b_i$ và $d_i\\le R$. Hãy tìm tổng năng lượng nhỏ nhất để vượt qua tất cả các môn.",
+    "input_format": "Dòng đầu chứa số bộ dữ liệu $T$, $1\\le T\\le10$. Mỗi bộ bắt đầu bằng số môn $n$ rồi có $n$ dòng $a_i,b_i,d_i$ với $1\\le a_i<b_i\\le10^9$ và $1\\le d_i\\le10^4$. Tổng $n$ không quá 1000.",
+    "output_format": "Mỗi bộ dữ liệu in một dòng chứa năng lượng nhỏ nhất.",
+    "constraints": "- 10 điểm: Tổng số môn không quá 18.\n- 20 điểm: Tổng không quá 120.\n- 30 điểm: Tổng không quá 400.\n- 40 điểm: Tổng không quá 1000.",
+    "samples": [
+      {
+        "input": "1\n3\n1 4 4\n4 7 5\n3 4 7\n",
+        "output": "7\n"
+      }
+    ],
+    "time_ms": 4000,
+    "memory_mb": 256,
+    "output_kb": 1024,
+    "points": 100,
+    "source": "Trại đông Đà Lạt 2026",
+    "tags": []
+  },
+  "TDDL26_NDUNG_M": {
+    "slug": "TDDL26_NDUNG_M",
+    "title": "M. Trạm tiếp sóng vành đai",
+    "statement": "Kỹ sư Lan phụ trách n trạm tiếp sóng đặt quanh một ngọn đồi hình vành đai, đánh số từ 1 đến n theo chiều kim đồng hồ (trạm tiếp theo trạm n là trạm 1). Trạm i đang phát ở tần số ai.\n\nXét một đoạn vành đai bắt đầu tại trạm s, gồm m trạm liên tiếp theo chiều kim đồng hồ tính cả trạm s, với 1 ≤ m ≤ n. Gọi tần số các trạm theo thứ tự trên đoạn là b1, b2, ..., bm.\n\nBa trạm ở vị trí i < j < k trong đoạn tạo thành một chuỗi tiếp sóng hợp lệ nếu trạm ở giữa đóng vai trò trạm gốc cho cả hai trạm còn lại, tức là:\n\n1 ≤ i < j < k ≤ m, bj|bi, bj|bk, \ntrong đó x|y nghĩa là y chia hết cho x. Các tần số trong chuỗi được phép trùng nhau.\n\nTần số các trạm có thể được hiệu chỉnh theo thời gian, và Lan cần liên tục kiểm tra xem một đoạn có đang bị \"quá tải tiếp sóng\" hay không — quá nhiều chuỗi hợp lệ đồng thời trong một đoạn sẽ gây nhiễu xuyên kênh. Bạn cần giúp Lan thực hiện q thao tác:\n\n- 1 i x: hiệu chỉnh trạm i sang phát ở tần số x. - 2 s K: cho ngân sách nhiễu K, tìm độ dài lớn nhất của đoạn vành đai bắt đầu tại trạm s sao cho số chuỗi tiếp sóng hợp lệ trong đoạn đó không vượt quá K.",
+    "input_format": "Dòng đầu chứa hai số nguyên n, q.\n\nDòng thứ hai chứa n số nguyên a1, a2, ..., an — tần số ban đầu của n trạm.\n\nMỗi dòng trong q dòng tiếp theo mô tả một thao tác theo định dạng trên.\n\nGiới hạn:\n\n- 1 ≤ n, q ≤ 4 × 104. - 1 ≤ ai, x ≤ 109. - 1 ≤ i, s ≤ n. - 0 ≤ K ≤ $10^{15}$. - Gọi D là số tần số phân biệt xuất hiện trong toàn bộ các giá trị ban đầu a1, ..., an và các giá trị x của mọi thao tác hiệu chỉnh. D ≤ 20.",
+    "output_format": "Với mỗi thao tác loại 2, in ra độ dài lớn nhất tìm được trên một dòng.",
+    "constraints": "Điểm được chia theo 7 subtask:\n\nSubtask 1 (4 điểm): n = q ≤ 80.\nSubtask 2 (12 điểm): n = q ≤ 950.\nSubtask 3 (16 điểm): n = q ≤ 7 000.\nSubtask 4 (16 điểm): n = q ≤ 14 000.\nSubtask 5 (16 điểm): n = q ≤ 29 000, và D ≤ 4.\nSubtask 6 (16 điểm): n = q ≤ 4 × 104, mọi truy vấn loại 2 đều có s = 1.\nSubtask 7 (20 điểm): n = q ≤ 4 × 104 (đầy đủ, không ràng buộc thêm).",
+    "samples": [
+      {
+        "input": "4 6\n6 2 4 8\n2 1 0\n2 2 0\n2 4 1\n1 2 3\n2 1 0\n2 4 0\n",
+        "output": "2\n4\n3\n4\n4\n"
+      },
+      {
+        "input": "5 5\n2 2 2 2 2\n2 3 0\n2 3 1\n2 3 4\n2 3 10\n1 1 7\n",
+        "output": "2\n3\n4\n5\n"
+      }
+    ],
+    "time_ms": 1700,
+    "memory_mb": 128,
+    "output_kb": 1024,
+    "points": 100,
+    "source": "Trại đông Đà Lạt 2026",
+    "tags": []
+  },
+  "TDDL26_NDUNG_N": {
+    "slug": "TDDL26_NDUNG_N",
+    "title": "N. Sắp xếp bằng gộp và tách",
+    "statement": "Cho hoán vị p1, p2, ..., pn của các số từ 1 đến n. Ban đầu, dãy gồm các số này theo đúng thứ tự đã cho.\n\nMỗi phần tử trên dãy có thể là một số nguyên hoặc một vector chứa các phần tử khác. Giá trị của một phần tử là tổng các số nguyên bên trong nó; với số nguyên, giá trị chính là số đó.\n\nBạn được dùng hai loại thao tác.\n\nThao tác Gộp: chọn ba phần tử liên tiếp trên dãy, thay chúng bằng một vector chứa ba phần tử đó theo đúng thứ tự hiện tại (vector mới nằm ở vị trí phần tử bên trái nhất).\n\nThao tác Tách: chọn một phần tử là vector có ít nhất hai con trực tiếp. Chia các con trực tiếp thành hai nhóm không rỗng, giữ nguyên thứ tự tương đối trong mỗi nhóm. Gọi S1, S2 là tổng giá trị hai nhóm; cách chia phải làm min(S1, S2) lớn nhất có thể (nếu nhiều cách đạt, chọn cách nào cũng được). Sau đó bỏ vector và đưa hai phần thu được trở lại dãy tại hai vị trí khác nhau do bạn chọn, theo một trong hai thứ tự.\n\nMột dãy đạt yêu cầu nếu khi trải phẳng mọi vector, ta thu được 1, 2, ..., n.\n\nHãy in ra một dãy thao tác hợp lệ gồm không quá 5000 thao tác biến dãy ban đầu thành một dãy đạt yêu cầu; nếu không thể, in - 1. Bảo đảm: nếu biến đổi được thì luôn tồn tại cách dùng không quá 5000 thao tác. Mọi dãy thao tác hợp lệ trong giới hạn đều được chấp nhận.",
+    "input_format": "Dòng đầu chứa số nguyên n (1 ≤ n ≤ 1000).\n\nDòng thứ hai chứa n số nguyên p1, ..., pn — một hoán vị của 1..n.",
+    "output_format": "Nếu không thể biến đổi, in một dòng chứa - 1.\n\nNgược lại, dòng đầu in k — số thao tác (0 ≤ k ≤ 5000). Mỗi thao tác trong k dòng tiếp theo tham chiếu theo vị trí trong dãy mức ngoài hiện tại (vị trí thay đổi sau mỗi thao tác; gọi L là độ dài dãy hiện tại):\n\n- 1 i — gộp ba phần tử mức ngoài ở vị trí i, i + 1, i + 2 (cần 1 ≤ i ≤ L - 2).\n\n- 2 i s pA pB — tách vector ở vị trí i (phải có ≥ 2 con). s là xâu độ dài bằng số con, mỗi ký tự thuộc {1,2}: con thứ t vào phần 1 nếu st = 1, vào phần 2 nếu st = 2 (hai phần khác rỗng). Phân hoạch phải làm min(S1, S2) lớn nhất. Dãy mới (độ dài L + 1): phần 1 ở vị trí pA, phần 2 ở vị trí pB (pA ≠ pB), các phần tử còn lại giữ thứ tự điền vào các vị trí trống.\n\nMột nhóm có đúng một con thì phần tương ứng chính là con đó; nhóm có ≥ 2 con là một vector.",
+    "constraints": "Bài chấm điểm từng phần theo 4 subtask; mỗi subtask chỉ được điểm khi lời giải đúng trên tất cả các test của subtask đó.\n\n- Subtask 1 (20 điểm): n ≤ 10.\n\n- Subtask 2 (20 điểm): n ≤ 100.\n\n- Subtask 3 (30 điểm): p là dãy sắp xếp ngược, tức pi = n + 1 - i với mọi i (n ≤ 1000).\n\n- Subtask 4 (30 điểm): Không có ràng buộc gì thêm.",
+    "samples": [
+      {
+        "input": "3\n1 3 2\n",
+        "output": "3\n1 1\n2 1 212 1 2\n2 2 12 1 2\n"
+      }
+    ],
+    "time_ms": 3000,
+    "memory_mb": 256,
+    "output_kb": 1024,
+    "points": 100,
+    "source": "Trại đông Đà Lạt 2026",
+    "tags": []
+  },
+  "TDDL26_NDUNG_O": {
+    "slug": "TDDL26_NDUNG_O",
+    "title": "O. Min-flip",
+    "statement": "Cho một xâu S gồm n ký tự số ('0'-'9'). Ta định nghĩa phép flip(i,j) là phép lật biến xâu S thành xâu S' với S'[i] = S[j], S'[i + 1] = S[j - 1], ... S'[j] = S[i]\n\nCho trước m (m ≤ 200) xâu đích T1, T2, ..., Tm.\n\nYêu cầu: Với mỗi xâu đích Ti, bạn cần tìm số phép flip ít nhất để biến xâu S thành Ti",
+    "input_format": "Dòng đầu ghi hai số n, m (n ≤ 15, m ≤ 200).\n\nDòng thứ hai ghi là xâu S.\n\nDòng thứ i trong số m dòng tiếp theo là xâu Ti.",
+    "output_format": "Ghi ra m dòng. Dòng thứ i ghi một số nguyên stepi là số bước biến đổi ít nhất để biến xâu S thành Ti. Trong trường hợp không thể biến đổi ghi ra -1.",
+    "constraints": "",
+    "samples": [
+      {
+        "input": "10 3\n1402033331\n1302403331\n0313033214\n0330330142\n",
+        "output": "2\n4\n-1\n"
+      }
+    ],
+    "time_ms": 1000,
+    "memory_mb": 256,
+    "output_kb": 1024,
+    "points": 100,
+    "source": "Trại đông Đà Lạt 2026",
+    "tags": []
+  }
+}

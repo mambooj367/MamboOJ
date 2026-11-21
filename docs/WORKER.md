@@ -78,6 +78,8 @@ Các bài trong `TDDL26_Dong` có giới hạn bộ nhớ 500 MiB. Trên máy wo
 
 Cài lại worker theo bước 2 và khởi động lại trước khi công bố `PILLAR`, `RELIEF` và `SCALE` trong `TDDL_Thuan`. Ba bài dùng bộ chấm điểm từng phần trong `judge/thuan.py`.
 
+Cập nhật worker lên phiên bản có `judge/ndung.py` trước khi công bố các bài B, C, D, E và N trong `TDDL_NDung`. Bài K cần worker nhận được giới hạn bộ nhớ 512 MiB.
+
 ## 4. Chuyển sang VPS
 
 Dùng VM Linux riêng có systemd/cgroup v2 hiện đại và tối thiểu khoảng 2 GiB RAM cho cấu hình mặc định. Thực hiện phần Linux ở trên và chạy `doctor` trước. Dừng worker WSL rồi đăng ký bộ key mới ở VPS, sau đó bật worker VPS. Giữ cùng project Supabase và frontend.
