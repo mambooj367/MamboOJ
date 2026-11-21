@@ -25,13 +25,39 @@ md.inline.ruler.after('escape','dollar_math',(state,silent)=>{
   return true
 })
 md.renderer.rules.dollar_math=(tokens,index)=>renderMath(tokens[index].content,tokens[index].meta)
-function Text({text}){return <div className="statement" dangerouslySetInnerHTML={{__html:md.render(String(text||''))}}/>}
+md.core.ruler.push('sample_blocks',state=>{
+  let sampleLevel=0
+  for(let i=0;i<state.tokens.length;i++){
+    const token=state.tokens[i]
+    if(token.type==='heading_open'){
+      const level=Number(token.tag.slice(1))
+      if(/^(ví dụ|examples?)$/iu.test(state.tokens[i+1]?.content.trim()))sampleLevel=level
+      else if(level<=sampleLevel)sampleLevel=0
+    }
+    if(sampleLevel&&(token.type==='fence'||token.type==='code_block'))token.meta={copySample:true}
+  }
+})
+for(const type of ['fence','code_block']){
+  const render=md.renderer.rules[type]
+  md.renderer.rules[type]=(tokens,index,options,env,self)=>{
+    const block=render(tokens,index,options,env,self)
+    if(!tokens[index].meta?.copySample)return block
+    const label=md.utils.escapeHtml(env.copyLabel)
+    return `<div class="sample-copy-box">${block}<button type="button" class="textlink sample-copy">${label}</button></div>`
+  }
+}
+function Text({text}){
+  const {tr}=useLanguage()
+  return <div className="statement" onClick={event=>{
+    const button=event.target.closest('button.sample-copy')
+    if(button)copy(button.parentElement.querySelector('code').textContent,button,tr)
+  }} dangerouslySetInnerHTML={{__html:md.render(String(text||''),{copyLabel:tr('Sao chép')})}}/>
+}
 
 const CPP_TEMPLATE='#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n\n    return 0;\n}\n'
 const PY_TEMPLATE='import sys\n\ndef main():\n    pass\n\nif __name__ == "__main__":\n    main()\n'
 
-async function copy(text,event,tr){
-  const el=event.currentTarget
+async function copy(text,el,tr){
   try {await navigator.clipboard.writeText(text);el.textContent=tr("Đã chép");setTimeout(()=>{el.textContent=tr("Sao chép")},1200)}
   catch {el.textContent=tr("Hãy chọn và chép tay")}
 }
@@ -73,7 +99,7 @@ export function Detail({problem,contest,session,profile,health,readingOnly=false
     </section><article className="panel article">
       <Text text={problem.statement}/>
       {[[problem.input_format,tr("Dữ liệu vào")],[problem.output_format,tr("Dữ liệu ra")],[problem.constraints,tr("Ràng buộc")]].map(([body,title])=>body&&<section key={title}><h2>{title}</h2><Text text={body}/></section>)}
-      {problem.samples?.length>0&&<section><h2>{tr("Ví dụ")}</h2>{problem.samples.map((sample,i)=><div className="sample" key={i}>{[['Input',sample.input],['Output',sample.output]].map(([label,content])=><div className="sample-box" key={label}><div><strong>{label}</strong><button className="textlink" type="button" onClick={e=>copy(content,e,tr)}>{tr("Sao chép")}</button></div><pre>{content}</pre></div>)}</div>)}</section>}
+      {problem.samples?.length>0&&<section><h2>{tr("Ví dụ")}</h2>{problem.samples.map((sample,i)=><div className="sample" key={i}>{[['Input',sample.input],['Output',sample.output]].map(([label,content])=><div className="sample-box" key={label}><div><strong>{label}</strong></div><div className="sample-copy-box"><pre>{content}</pre><button className="textlink sample-copy" type="button" onClick={e=>copy(content,e.currentTarget,tr)}>{tr("Sao chép")}</button></div></div>)}</div>)}</section>}
     </article></div>
     {!readingOnly&&<SubmitForm key={JSON.stringify([problem.slug,contest,session?.user.id])} embedded
       problem={problem} contest={contest} session={session} profile={profile} health={health}/>}
