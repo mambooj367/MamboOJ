@@ -4,6 +4,7 @@ import {useLoad} from './api'
 import {csesGroup,localizeProblem} from './problemMetadata'
 import {Detail} from './Submission'
 import {Alert,Empty} from './ui'
+import {ContentMotion} from './ContentMotion'
 
 const statements=import.meta.glob('./cses-statements/*.json',{import:'default'})
 
@@ -11,7 +12,10 @@ export default function CsesProblem({id}){
   const {tr,language}=useLanguage()
   const group=csesGroup({cses_id:id})
   const load=statements['./cses-statements/'+group+'.json']
-  const query=useLoad(()=>load?load():null,[group])
-  if(query.loading&&load)return <Empty>{tr('Đang tải đề bài…')}</Empty>
-  return <><Alert>{query.error}</Alert><Detail problem={localizeProblem(query.data?.[id],language)} readingOnly/></>
+  const query=useLoad(async()=>load?{group,problems:await load()}:null,[group])
+  const problems=query.data?.group===group?query.data?.problems:null
+  if(load&&!problems&&!query.error)return <Empty>{tr('Đang tải đề bài…')}</Empty>
+  return <ContentMotion revision={id} className="problem-content">
+    <Alert>{query.error}</Alert><Detail problem={localizeProblem(problems?.[id],language)} readingOnly/>
+  </ContentMotion>
 }

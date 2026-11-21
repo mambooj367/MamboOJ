@@ -76,11 +76,16 @@ function App(){
  const shouldLoadDetail=!!db&&(page==='problems'||page==='submit')&&validId(id)
  const selected=useLoad(async()=>{
    if(!shouldLoadDetail)return null
-   const row=await value(rows('problems','info').eq('slug',id).maybeSingle())
-   return row?.info||null
+   const {data,error}=await rows('problems','info').eq('slug',id).maybeSingle()
+   return {id,userId,info:data?.info,error:error?.message}
  },[userId,shouldLoadDetail,id])
+ const detail=selected.data?.id===id&&selected.data?.userId===userId?selected.data:null
+ const problemError=detail?.error||selected.error
+ const loadingProblem=shouldLoadDetail&&!detail&&!problemError
  const localProblem=id?problems.find(p=>p.slug===id):null
- const problem=shouldLoadDetail?(selected.data?.slug===id?localizeProblem(selected.data,language):selected.error?localProblem:null):localProblem
+ const problem=shouldLoadDetail?(detail?.info?.slug===id?localizeProblem(detail.info,language):problemError?localProblem:null):localProblem
+ const loadingProblemset=page==='problems'&&!id&&route.params.get('folder')!=='cses'&&list.loading
+ const csesId=page==='problems'&&!problem&&!contestId?/^CSES([1-9][0-9]{0,6})$/.exec(id)?.[1]:null
  const shared={session,profile}
  const title=page==='tools'&&id==='whiteboard'?'Whiteboard':page==='tools'&&id==='graph'?'Graph Editor':tr(labels[page]??({account:"Tài khoản",profile:"Hồ sơ",admin:"Quản trị",submit:"Nộp bài"}[page]||'MamboOJ'))
  useEffect(()=>{document.title=title+' · MamboOJ'},[title])
@@ -91,13 +96,12 @@ function App(){
      case '':return <Home profile={profile} problems={problems} stats={stats.data} health={health.data}/>
      case 'problems': {
        if(!id)return <Problemset key={routeKey} problems={problems} stats={stats.data} params={route.params} loading={list.loading}/>
-       if(selected.loading&&shouldLoadDetail)return <Empty>{tr('Đang tải đề bài…')}</Empty>
-       const csesId=/^CSES([1-9][0-9]{0,6})$/.exec(id)?.[1]
-       return <><Alert>{selected.error}</Alert>{csesId&&!problem&&!contestId?<CsesProblem id={csesId}/>:<Detail {...shared} problem={problem} contest={contestId} health={health.data}/>}</>
+       if(loadingProblem)return <Empty>{tr('Đang tải đề bài…')}</Empty>
+       return <><Alert>{problemError}</Alert>{csesId?<CsesProblem id={csesId}/>:<Detail {...shared} problem={problem} contest={contestId} health={health.data}/>}</>
      }
      case 'submit': {
-       if(shouldLoadDetail&&selected.loading)return <Empty>{tr('Đang tải đề bài…')}</Empty>
-       if(!problem)return <><Alert>{selected.error}</Alert><Empty>{tr(id?'Không tìm thấy bài hoặc bài chưa mở.':'Mở đề bài để nộp code.')}</Empty><Link className="button secondary" to="problems">{tr('Kho bài tập')}</Link></>
+       if(loadingProblem)return <Empty>{tr('Đang tải đề bài…')}</Empty>
+       if(!problem)return <><Alert>{problemError}</Alert><Empty>{tr(id?'Không tìm thấy bài hoặc bài chưa mở.':'Mở đề bài để nộp code.')}</Empty><Link className="button secondary" to="problems">{tr('Kho bài tập')}</Link></>
        return <Submit key={routeKey+':'+userId} {...shared} problem={problem} contest={contestId} from={route.params.get('from')} health={health.data}/>
      }
      case 'submissions':return <Submissions key={routeKey+':'+userId} {...shared} id={id} problems={problems}/>
@@ -143,7 +147,7 @@ function App(){
     <main id="main-content" className="main" tabIndex={-1}>
      <Alert>{authError||member.error||(list.error?tr("Không tải được kho bài. Hãy thử lại sau."):'')}</Alert>
      <Suspense fallback={<Empty>{tr("Đang tải…")}</Empty>}>
-      <ContentMotion revision={motionRevision} className="route-content">{content()}</ContentMotion>
+      <ContentMotion revision={motionRevision} ready={!loadingProblem&&!loadingProblemset&&!csesId} className="route-content">{content()}</ContentMotion>
      </Suspense>
     </main>
    </div>

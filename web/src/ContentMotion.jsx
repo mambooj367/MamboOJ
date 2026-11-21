@@ -12,7 +12,10 @@ export function ContentMotion({revision,ready=true,className,children}){
 
     const element=target.current
     if(reduced||!element?.animate)return
-    const animation=element.animate([{opacity:.84},{opacity:1}],{duration:180,easing:'ease-out'})
+    const animation=element.animate(
+      [{opacity:.38,translate:'0 14px'},{opacity:1,translate:'0 0'}],
+      {duration:260,easing:'cubic-bezier(.22,.61,.36,1)',fill:'backwards'},
+    )
     return ()=>animation.cancel()
   },[revision,ready,reduced])
 

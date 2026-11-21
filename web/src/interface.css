@@ -176,7 +176,7 @@ tbody tr:nth-child(even) {
 }
 
 .nav-link.selected::before {
-  animation: interface-fade var(--motion-fast) var(--motion-ease);
+  animation: interface-nav-indicator var(--motion-normal) var(--motion-ease);
 }
 
 :root[data-motion=full] .tabs :is(button, a).active {
@@ -190,12 +190,13 @@ tbody tr:nth-child(even) {
   inset: auto 0 -2px;
   height: 2px;
   background: var(--primary);
-  animation: interface-tab-indicator var(--motion-fast) var(--motion-ease);
+  transform-origin: left;
+  animation: interface-tab-indicator var(--motion-normal) var(--motion-ease);
 }
 
 details[open] > :not(summary),
 :is(.problem-tool, #graph-tool-data, #whiteboard-shapes, .problem-tool #whiteboard-pen-settings):not([hidden]) {
-  animation: interface-reveal var(--motion-fast) var(--motion-ease);
+  animation: interface-reveal var(--motion-normal) var(--motion-ease);
 }
 
 .mobile-overlay {
@@ -229,15 +230,19 @@ details[open] > :not(summary),
 }
 
 @keyframes interface-reveal {
-  from { opacity: .78; }
+  from { opacity: .42; }
+}
+
+@keyframes interface-nav-indicator {
+  from { opacity: .35; transform: scaleY(.25); }
 }
 
 @keyframes interface-tab-indicator {
-  from { opacity: .5; transform: scaleX(.55); }
+  from { opacity: .35; transform: scaleX(.1); }
 }
 
 @keyframes interface-drawer {
-  from { opacity: .72; translate: -12px 0; }
+  from { opacity: .6; translate: -28px 0; }
 }
 
 @keyframes interface-fade {
