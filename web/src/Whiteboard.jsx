@@ -114,7 +114,7 @@ function TextBox({item,editing,onChange,onKeyDown,inputRef,label}){
   </foreignObject>
 }
 
-function transformSelection(drag,point){
+function transformSelection(drag,point,proportional){
   const {items,box,handle}=drag
   const dx=point[0]-drag.point[0],dy=point[1]-drag.point[1]
   const single=items.length===1?items[0]:null
@@ -125,12 +125,15 @@ function transformSelection(drag,point){
     const cos=Math.cos(angle),sin=Math.sin(angle)
     updated=items.map(item=>transformItem(item,[cos,sin,-sin,cos,x-cos*x+sin*y,y-sin*x-cos*y]))
   }else if(handle==='resize'){
-    const factor=1+(dx*box.width+dy*box.height)/(box.width**2+box.height**2)
+    const width=Math.max(.01,box.width),height=Math.max(.01,box.height)
+    const factor=1+(dx*width+dy*height)/(width**2+height**2)
     if(single&&!single.transform&&single.kind!=='ink'){
-      updated=[single.kind==='image'?resizeImage(single,factor):resizeBox(single,dx,dy)]
+      updated=[proportional?resizeImage(single,factor):resizeBox(single,dx,dy)]
     }else{
-      const scale=Math.max(.05,Math.min(20,factor))
-      updated=items.map(item=>transformItem(item,[scale,0,0,scale,box.x*(1-scale),box.y*(1-scale)]))
+      const clamp=value=>Math.max(.05,Math.min(20,value))
+      const sx=clamp(proportional?factor:1+dx/width)
+      const sy=clamp(proportional?factor:1+dy/height)
+      updated=items.map(item=>transformItem(item,[sx,0,0,sy,box.x*(1-sx),box.y*(1-sy)]))
     }
   }else{
     updated=items.map(item=>item.kind==='ink'||item.transform?transformItem(item,[1,0,0,1,dx,dy]):{...item,x:item.x+dx,y:item.y+dy})
@@ -381,7 +384,8 @@ export default function Whiteboard({embedded=false,active=true}){
     }else if(drag.kind==='marquee'){
       setPreview({marquee:selectionBox(drag.point,worldPoint(event))})
     }else{
-      drag.next=transformSelection(drag,worldPoint(event))
+      drag.lastPoint=worldPoint(event)
+      drag.next=transformSelection(drag,drag.lastPoint,event.shiftKey)
       setPreview({updates:drag.next})
     }
   }
@@ -397,7 +401,7 @@ export default function Whiteboard({embedded=false,active=true}){
       dispatch({type:'add',item})
     }
     if(drag.kind==='erase'&&drag.ids.size)dispatch({type:'remove',ids:drag.ids})
-    if(drag.kind==='selection'&&drag.next)dispatch({type:'transform',items:drag.next})
+    if(drag.kind==='selection'&&drag.next)dispatch({type:'transform',items:transformSelection(drag,worldPoint(event),event.shiftKey)})
     if(drag.kind==='marquee'){
       const area=selectionBox(drag.point,worldPoint(event))
       if(area.width*view.scale<3&&area.height*view.scale<3)return
@@ -412,6 +416,13 @@ export default function Whiteboard({embedded=false,active=true}){
     if(!selection.length)return
     dispatch({type:'remove',ids:selected})
     setSelected(new Set())
+  }
+
+  function previewShiftResize(event){
+    const drag=gesture.current
+    if(event.key!=='Shift'||drag?.handle!=='resize'||!drag.lastPoint)return
+    drag.next=transformSelection(drag,drag.lastPoint,event.shiftKey)
+    setPreview({updates:drag.next})
   }
 
   function keyboard(event){
@@ -444,7 +455,7 @@ export default function Whiteboard({embedded=false,active=true}){
   return <>
     {!embedded&&<><Link to="tools" className="textlink">‹ {tr('Tiện ích')}</Link>
     <PageTitle title="Whiteboard"/></>}
-    <section ref={board} className="panel whiteboard" onKeyDown={keyboard}>
+    <section ref={board} className="panel whiteboard" onKeyDown={event=>{keyboard(event);previewShiftResize(event)}} onKeyUp={previewShiftResize}>
       <div className="whiteboard-toolbar">
         <div className="whiteboard-actions" role="group" aria-label={tr('Công cụ bảng trắng')}>
           {tools.map(([id,label,icon])=><ToolButton key={id} icon={icon} label={tr(label)} aria-pressed={mode===id}
@@ -483,7 +494,7 @@ export default function Whiteboard({embedded=false,active=true}){
               {item.kind==='ink'?<Ink item={item} eraser={mode==='eraser'||mode==='select'}/>
                 :item.kind==='table'?<TableGrid item={item}/>
                 :item.kind==='text'?<TextBox item={item}/>
-                :<image data-object={item.id} href={item.src} x={item.x} y={item.y} width={item.width} height={item.height}/>}
+                :<image data-object={item.id} href={item.src} x={item.x} y={item.y} width={item.width} height={item.height} preserveAspectRatio="none"/>}
             </g>)}
             {preview?.item?.kind==='ink'&&<Ink item={preview.item}/>}
             {editing&&<g transform={editing.transform?'matrix('+editing.transform.join(' ')+')':undefined}>
