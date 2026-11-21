@@ -126,7 +126,6 @@
 .graph-tree-controls{display:grid;gap:8px;padding-top:12px;border-top:1px solid var(--line)}
 .graph-tree-controls .graph-data-actions{align-items:center}
 .graph-data-form .notice{margin:0}
-.graph-selection{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:12px 16px;border-top:1px solid var(--line);background:var(--raised)}
 
 .graph-arrow{fill:var(--graph-edge);fill:context-stroke}
 .graph-edge{cursor:pointer}

@@ -84,7 +84,7 @@ export function Standings({contestId,memberId,session,profile,embedded=false}){
     return ()=>clearTimeout(timer)
   },[hasFocusRow])
   if(!profile?.enabled)return <><PageTitle title={tr("Bảng xếp hạng")}/><Gate session={session} profile={profile}/></>
-  return <>{!embedded&&<>{contestId&&<Link to={'contests/'+contestId} className="textlink">{tr("‹ Về kỳ thi")}</Link>}<PageTitle title={tr("Bảng xếp hạng")} subtitle={contest?(demo?contest.title+' · '+tr('Dữ liệu thử'):contest.title):!contestId?tr("Luyện tập"):null} action={<Link to="members" className="button secondary"><Icon name="search"/>{tr("Tìm thành viên")}</Link>}/></>}
+  return <>{!embedded&&<>{contestId&&<Link to={'contests/'+contestId} className="textlink">{tr("‹ Về kỳ thi")}</Link>}<PageTitle title={tr("Bảng xếp hạng")} subtitle={contest?(demo?contest.title+' · '+tr('Dữ liệu thử'):contest.title):!contestId?tr("Luyện tập"):null}/></>}
     <Alert>{query.error}</Alert><section className="panel">
     {embedded&&<div className="panel-title"><h2>{tr('Bảng xếp hạng')}</h2></div>}
     <div className="scroll"><table><thead><tr><th>{tr("Hạng")}</th><th>{tr("Thành viên")}</th><th>{tr("Bài đã giải")}</th><th>{tr("Điểm")}</th><th>Rating</th>{contest?.mode==='ICPC'&&<th>Penalty</th>}</tr></thead><tbody>

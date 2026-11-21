@@ -185,8 +185,6 @@ export default function GraphEditor(){
   const paletteLabel=selectedEdge?tr('Màu cạnh')+' '+selectedEdge.from+(directed?' → ':' — ')+selectedEdge.to
     :selectedVertex!=null?tr('Màu đỉnh')+' '+selectedVertex:''
   const selectedColor=selectedEdge?edgeColors.get(selectedEdge.id):vertexColors.get(selectedVertex)
-  const selectionLabel=selectedEdge?tr('Cạnh')+' '+selectedEdge.from+(directed?' → ':' — ')+selectedEdge.to
-    :selectedVertex!=null?tr('Đỉnh')+' '+selectedVertex:''
 
   return <>
     <Link to="tools" className="textlink">‹ {tr('Tiện ích')}</Link>
@@ -256,15 +254,10 @@ export default function GraphEditor(){
             <Alert>{rootError?tr('Đỉnh gốc R không có trong đồ thị.'):''}</Alert>
             <div className="graph-data-actions">
               <button type="button" className="button secondary" disabled={Boolean(error)} onClick={arrangeTree}>{tr('Xếp dạng cây')}</button>
-              {isTree&&<button type="button" className="button secondary" onClick={()=>{setPlacement(null);setArrangement({kind:'free'});setRootError(false)}}>{tr('Về bố cục tự do')}</button>}
               {currentRoot!=null&&<small>{tr('Gốc hiện tại')}{' · '}{currentRoot}</small>}
             </div>
           </div>
         </div>
-        {selectionLabel&&<div className="graph-selection" aria-live="polite">
-          <strong>{selectionLabel}</strong>
-          <button type="button" className="textlink danger" onClick={()=>remove(selection)}>{tr('Xóa phần tử')}</button>
-        </div>}
       </section>
     </div>
   </>
