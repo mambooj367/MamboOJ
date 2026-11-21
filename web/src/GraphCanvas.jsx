@@ -55,12 +55,16 @@ export function GraphCanvas({
       nodes:placeNodes(graph.vertices,reuse?previous??undefined:undefined),bounds:graphSize,
     }
     let {width,height}=layout.bounds
-    for(const label of graph.vertices){
-      const node=previous?.get(label)
-      if(!node?.locked)continue
-      layout.nodes.set(label,node)
-      width=Math.max(width,node.x+nodeRadius+5)
-      height=Math.max(height,node.y+nodeRadius+5)
+    if(!reuse&&arrangement.kind==='tree'){
+      for(const node of layout.nodes.values())node.locked=true
+    }else{
+      for(const label of graph.vertices){
+        const node=previous?.get(label)
+        if(!node?.locked)continue
+        layout.nodes.set(label,node)
+        width=Math.max(width,node.x+nodeRadius+5)
+        height=Math.max(height,node.y+nodeRadius+5)
+      }
     }
     const resize=width!==bounds.current.width||height!==bounds.current.height
     bounds.current={width,height}

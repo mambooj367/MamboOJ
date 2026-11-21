@@ -38,7 +38,6 @@
 }
 .graph-switch{display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:650;cursor:pointer}
 .graph-switch input{width:15px;height:15px;margin:0;accent-color:var(--accent)}
-.graph-switch:has(:disabled){color:var(--muted);cursor:default}
 .graph-stage{
   /* Reserve the palette row so opening it keeps the canvas under the pointer. */
   --graph-palette-height:54px;

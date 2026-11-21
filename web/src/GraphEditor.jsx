@@ -123,6 +123,8 @@ export default function GraphEditor(){
     const label=root.trim()
     if(label&&!graph.vertices.includes(label)){setRootError(true);return}
     setRootError(false)
+    setMode('move')
+    setEdgeFrom(null)
     setPlacement(null)
     setArrangement({kind:'tree',root:label})
   }
@@ -205,14 +207,14 @@ export default function GraphEditor(){
             </button>)}
           </div>
           <label className="graph-switch">
-            <input type="checkbox" checked={!isTree&&physics} disabled={isTree} onChange={event=>setPhysics(event.target.checked)}/>
+            <input type="checkbox" checked={physics} onChange={event=>setPhysics(event.target.checked)}/>
             {tr('Mô phỏng lực')}
           </label>
         </div>
         <div className="graph-stage">
           {paletteLabel&&<ColorPalette label={paletteLabel} color={selectedColor}
             onColor={color=>setElementColor(selectedEdge?setEdgeColors:setVertexColors,selection.id,color)}/>}
-          <GraphCanvas graph={graph} directed={directed} physics={!isTree&&physics} mode={mode} selection={selection} vertexColors={vertexColors} edgeColors={edgeColors}
+          <GraphCanvas graph={graph} directed={directed} physics={physics} mode={mode} selection={selection} vertexColors={vertexColors} edgeColors={edgeColors}
             edgeFrom={edgeFrom} arrangement={arrangement} placement={placement} viewCommand={viewCommand}
             onVertex={vertexAction} onEdge={edgeAction} onAdd={addVertex} onClearSelection={()=>setSelection(null)}/>
           {!graph.vertices.length&&mode!=='vertex'&&<div className="graph-stage-empty">{tr('Chọn Thêm đỉnh hoặc nhập danh sách cạnh.')}</div>}
