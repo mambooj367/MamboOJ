@@ -17,15 +17,20 @@ import './interface.css'
 const nav=[['','Tổng quan','home'],['problems','Kho bài','book'],['submissions','Bài nộp','code'],['contests','Kỳ thi','cup'],['standings','Xếp hạng','bars'],['members','Thành viên','search'],['tools','Tiện ích','layers']]
 const labels=Object.fromEntries(nav.map(([path,label])=>[path,label]))
 const validId=s=>/^[A-Za-z0-9_-]{1,48}$/.test(s||'')
-const Profile=lazy(()=>import('./Profile').then(module=>({default:module.Profile})))
-const Detail=lazy(()=>import('./Submission').then(module=>({default:module.Detail})))
-const Submit=lazy(()=>import('./Submission').then(module=>({default:module.Submit})))
-const Submissions=lazy(()=>import('./Submission').then(module=>({default:module.Submissions})))
+const loadProfile=()=>import('./Profile')
+const loadSubmission=()=>import('./Submission')
+const loadGraph=()=>import('./GraphEditor')
+const loadWhiteboard=()=>import('./Whiteboard')
+const loadWorkspace=()=>import('./ProblemWorkspace')
+const Profile=lazy(()=>loadProfile().then(module=>({default:module.Profile})))
+const Detail=lazy(()=>loadSubmission().then(module=>({default:module.Detail})))
+const Submit=lazy(()=>loadSubmission().then(module=>({default:module.Submit})))
+const Submissions=lazy(()=>loadSubmission().then(module=>({default:module.Submissions})))
 const CsesProblem=lazy(()=>import('./CsesProblem'))
-const GraphEditor=lazy(()=>import('./GraphEditor'))
-const Whiteboard=lazy(()=>import('./Whiteboard'))
-const ProblemWorkspace=lazy(()=>import('./ProblemWorkspace'))
-const Utilities=lazy(()=>import('./GraphEditor').then(module=>({default:module.Utilities})))
+const GraphEditor=lazy(loadGraph)
+const Whiteboard=lazy(loadWhiteboard)
+const ProblemWorkspace=lazy(loadWorkspace)
+const Utilities=lazy(()=>loadGraph().then(module=>({default:module.Utilities})))
 function App(){
  const {tr,language,setLanguage}=useLanguage()
 
@@ -43,13 +48,16 @@ function App(){
    return ()=>media.removeEventListener('change',resize)
  },[])
  useEffect(()=>{
-  function change(){setRoute(readRoute());setExpanded(false);window.scrollTo(0,0)}
+  function change(){setRoute(readRoute());window.scrollTo(0,0)}
   window.addEventListener('hashchange',change)
   window.addEventListener('popstate',change)
   return ()=>{
     window.removeEventListener('hashchange',change)
     window.removeEventListener('popstate',change)
   }
+ },[])
+ useEffect(()=>{
+   void Promise.allSettled([loadProfile(),loadSubmission(),loadGraph(),loadWhiteboard(),loadWorkspace()])
  },[])
  useEffect(()=>{
    if(!db)return
@@ -63,7 +71,7 @@ function App(){
    })
    return ()=>{alive=false;subscription.unsubscribe()}
  },[])
- const member=useLoad(()=>userId?value(rows('profiles').eq('id',userId).maybeSingle()):null,[userId,page])
+ const member=useLoad(()=>userId?value(rows('profiles').eq('id',userId).maybeSingle()):null,[userId])
  const profile=member.data?.id===userId?member.data:null
  const list=useLoad(async()=>{
    if(!db)return []
@@ -71,8 +79,10 @@ function App(){
    return results.map(row=>row.info)
  },[userId])
  const problems=useMemo(()=>(list.data??[]).map(problem=>localizeProblem(problem,language)),[list.data,language])
- const health=useLoad(()=>db?rpc('health'):null,[],30000)
- const stats=useLoad(()=>profile?.enabled?rpc('stats',{p_user:userId}):null,[userId,profile?.enabled,page],20000)
+ const health=useLoad(()=>db?rpc('health'):null,[],30000,{keepData:true})
+ const stats=useLoad(()=>profile?.enabled?rpc('stats',{p_user:userId}):null,[userId,profile?.enabled],20000)
+ const judgeStatus=!db?tr('Chưa kết nối'):health.data?.online?'Judge Online':health.data?'Judge Offline':tr('Chưa có tín hiệu')
+ const refreshLabel=tr('Làm mới trạng thái trình chấm')
  const shouldLoadDetail=!!db&&(page==='problems'||page==='submit')&&validId(id)
  const selected=useLoad(async()=>{
    if(!shouldLoadDetail)return null
@@ -138,9 +148,15 @@ function App(){
    <aside className="sidebar" id="navigation" inert={navigationOpen?undefined:''}>
     <nav aria-label={tr("Điều hướng chính")}>{links.map(([path,label,icon])=>{
       const current=page===path||page==='profile'&&path.startsWith('profile/')
-      return <Link className={current?'nav-link selected':'nav-link'} aria-current={current?'page':undefined} key={path} to={path}><Icon name={icon}/><span>{tr(label)}</span></Link>
+      return <Link className={current?'nav-link selected':'nav-link'} aria-current={current?'page':undefined} key={path} to={path}
+        onClick={event=>{if(event.button===0&&!event.ctrlKey&&!event.metaKey&&!event.shiftKey&&!event.altKey)setExpanded(false)}}><Icon name={icon}/><span>{tr(label)}</span></Link>
     })}</nav>
-    <div className="sidebar-bottom"><div className={'state-dot '+(health.data?.online?'online':'')}/><span>{!db?tr("Chưa kết nối"):health.data?.online?'Judge Online':health.data?'Judge Offline':tr("Chưa có tín hiệu")}</span></div>
+    <div className="sidebar-bottom">
+      <div className={'state-dot '+(health.data?.online?'online':'')}/>
+      <span role="status">{judgeStatus}{health.error&&<small>{tr('Không kiểm tra được trình chấm.')}</small>}</span>
+      <button type="button" className="icon-btn judge-refresh" onClick={health.refresh} disabled={!db||health.loading}
+        aria-label={refreshLabel} title={health.loading&&db?tr('Đang tải…'):refreshLabel} aria-busy={health.loading&&Boolean(db)}><Icon name="refresh" size={15}/></button>
+    </div>
    </aside>
    {compact&&<button type="button" aria-label={tr("Đóng điều hướng")} inert={expanded?undefined:''} onClick={()=>setExpanded(false)} className="mobile-overlay"/>}
    <div className="content">

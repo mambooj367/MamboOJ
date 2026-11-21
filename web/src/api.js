@@ -34,15 +34,16 @@ export async function profileDisplayInfo(ids){
   }))
   return new Map(profiles.flat().map(row=>[row.id,row]))
 }
-export function useLoad(fn,deps,interval=0) {
+export function useLoad(fn,deps,interval=0,{keepData=false}={}) {
   const [state,setState]=useState({data:null,loading:true,error:''})
   const [revision,reload]=useState(0)
   useEffect(()=>{
     let live=true,busy=false
-    setState({data:null,loading:true,error:''})
+    if(!keepData)setState({data:null,loading:true,error:''})
     const run=async()=>{
       if(busy) return
       busy=true
+      if(keepData)setState(s=>({...s,loading:true,error:''}))
       try {const data=await fn();if(live) setState({data,loading:false,error:''})}
       catch(e){if(live)setState(s=>({...s,loading:false,error:e.message||'Không thể kết nối'}))}
       finally{busy=false}
