@@ -71,6 +71,35 @@ async function verifyCaptcha(token: unknown, origin: string | null, action: stri
   }
 }
 
+const visitLifetime = 24 * 60 * 60 * 1000
+const visitProofPattern = /^(\d{13})\.([0-9a-f-]{36})\.([0-9a-f]{64})$/
+
+async function visitKey() {
+  const secret = Deno.env.get('MAMBO_TURNSTILE_SECRET')
+  if (!secret) throw new AccountError('unavailable', 503)
+  return crypto.subtle.importKey('raw', new TextEncoder().encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign', 'verify'])
+}
+
+function visitPayload(claim: string, origin: string | null) {
+  return new TextEncoder().encode(`mambo-visit-v1:${origin ?? site.origin}:${claim}`)
+}
+
+async function createVisitProof(origin: string | null) {
+  const claim = `${Date.now() + visitLifetime}.${crypto.randomUUID()}`
+  const signature = await crypto.subtle.sign('HMAC', await visitKey(), visitPayload(claim, origin))
+  return `${claim}.${bytesToHex(new Uint8Array(signature))}`
+}
+
+async function verifyVisitProof(proof: unknown, origin: string | null) {
+  const match = typeof proof === 'string' ? visitProofPattern.exec(proof) : null
+  if (!match || Number(match[1]) <= Date.now()) throw new AccountError('visit_expired', 400)
+  const [, expiry, nonce, hex] = match
+  const signature = Uint8Array.from(hex.match(/../g)!, byte => parseInt(byte, 16))
+  if (!await crypto.subtle.verify('HMAC', await visitKey(), signature, visitPayload(`${expiry}.${nonce}`, origin))) {
+    throw new AccountError('visit_expired', 400)
+  }
+}
+
 async function createAccount(username: string, password: string, email?: string) {
   const { error } = await admin.auth.admin.createUser({
     email: 'a' + crypto.randomUUID().replaceAll('-', '') + '@accounts.mambo.invalid',
@@ -114,7 +143,7 @@ async function handle(body: Record<string, unknown>, origin: string | null, auth
   const action = body.action
   if (action === 'visit') {
     await verifyCaptcha(body.captcha, origin, action)
-    return accepted
+    return { ok: true, visitProof: await createVisitProof(origin) }
   }
   if (action === 'submit') {
     const token = authorization?.match(/^Bearer (\S+)$/i)?.[1]
@@ -160,7 +189,8 @@ async function handle(body: Record<string, unknown>, origin: string | null, auth
       throw new AccountError('invalid_input', 400)
     }
     if (password.length < 8 || passwordBytes > 72) throw new AccountError('invalid_password', 400)
-    await verifyCaptcha(body.captcha, origin, 'signup')
+    if (body.visitProof === undefined) await verifyCaptcha(body.captcha, origin, 'signup')
+    else await verifyVisitProof(body.visitProof, origin)
     await throttle('signup_global', '*', 3600, 40)
     await throttle('signup_username', username.toLowerCase(), 600, 4)
     if ((await directory(username, null)).length) throw new AccountError('username_taken', 409)

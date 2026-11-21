@@ -3,6 +3,14 @@ import React,{useEffect,useRef,useState} from 'react'
 
 export const signupSiteKey=import.meta.env.VITE_TURNSTILE_SITE_KEY
 export const captchaProtection=import.meta.env.VITE_TURNSTILE_PROTECTION==='true'
+export const visitProofKey='mambo.visit-proof'
+export function validVisitProof(proof){
+  return typeof proof==='string'&&/^\d{13}\.[0-9a-f-]{36}\.[a-f0-9]{64}$/.test(proof)&&Number(proof.split('.')[0])>Date.now()
+}
+export function readVisitProof(){
+  const proof=sessionStorage.getItem(visitProofKey)
+  return validVisitProof(proof)?proof:null
+}
 let scriptPromise
 
 function loadTurnstile(){

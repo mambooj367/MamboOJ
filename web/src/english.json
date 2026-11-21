@@ -185,6 +185,7 @@
   "Mật khẩu cần ít nhất 8 ký tự và tối đa 72 byte khi mã hóa UTF-8.": "Use at least 8 characters and no more than 72 UTF-8 bytes.",
   "Không thể tạo tài khoản. Hãy thử lại sau.": "Could not create your account. Try again later.",
   "Xác minh CAPTCHA chưa thành công. Hãy thử lại.": "CAPTCHA verification failed. Try again.",
+  "Vui lòng tải lại trang để xác minh CAPTCHA khi vào web.": "Reload the page to complete the CAPTCHA at site entry.",
   "Không thể đặt lại mật khẩu. Hãy yêu cầu liên kết mới và thử mật khẩu khác.": "Could not reset your password. Request a new link and try a different password.",
   "MamboOJ hiện chưa gửi được email. Hãy thử lại sau.": "MamboOJ could not send email. Try again later.",
   "Có quá nhiều yêu cầu. Hãy thử lại sau vài phút.": "Too many requests. Try again in a few minutes.",
