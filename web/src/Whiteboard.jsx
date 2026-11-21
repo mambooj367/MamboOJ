@@ -1,4 +1,4 @@
-import React,{useCallback,useEffect,useId,useReducer,useRef,useState} from 'react'
+import React,{useCallback,useEffect,useId,useMemo,useReducer,useRef,useState} from 'react'
 import {useLanguage} from './language'
 import {Alert,Icon,Link,PageTitle} from './ui'
 import {isCustomColor,toolColors} from './toolColors'
@@ -7,7 +7,9 @@ import {
   readColorSlots,resizeBox,resizeImage,saveColorSlots,selectionBox,strokePath,tableGridLimit,transformItem,validTableSize,
 } from './whiteboardModel'
 import {useDraftSave,useToolDraft} from './toolDraft'
-import {eraserCovers,eraserHits,eraserPath,inkPath,insideErasedArea,localEraserCut} from './whiteboardEraser'
+import {
+  eraserCovers,eraserHits,eraserPath,inkClipPath,inkPath,insideErasedArea,localEraserCut,separateLegacyInk,splitErasedInk,
+} from './whiteboardEraser'
 import './whiteboard.css'
 
 const initialView={x:0,y:0,scale:1}
@@ -76,14 +78,17 @@ function Ink({item,selectable}){
   const maskId=useId()
   const masked=item.cuts?.length>0
   const bounds=masked?boardBounds([{...item,transform:undefined}]):null
+  const clips=useMemo(()=>item.clipLayers?.map(inkClipPath)??[],[item.clipLayers])
+  const visibleInk=<path className="whiteboard-ink" d={path} strokeWidth={item.width} mask={masked?'url(#'+maskId+')':undefined}/>
   return <g data-ink={item.id} data-object={item.id} data-tone={item.color} className={custom?undefined:'rating-'+item.color} style={custom?{color:item.color}:undefined}>
     {masked&&<mask id={maskId} maskUnits="userSpaceOnUse" {...bounds}>
       <rect {...bounds} fill="white"/>
       {item.cuts.map((cut,index)=><path key={index} d={eraserPath(cut)} fill="black"
         transform={cut.transform?'matrix('+cut.transform.join(' ')+')':undefined}/>)}
     </mask>}
+    {clips.map((path,index)=><clipPath key={index} id={maskId+'-clip-'+index}><path d={path}/></clipPath>)}
     {selectable&&<path className="whiteboard-erase-hit" d={path} strokeWidth={Math.max(item.width,18)}/>}
-    <path className="whiteboard-ink" d={path} strokeWidth={item.width} mask={masked?'url(#'+maskId+')':undefined}/>
+    {clips.reduceRight((ink,path,index)=><g clipPath={'url(#'+maskId+'-clip-'+index+')'}>{ink}</g>,visibleInk)}
   </g>
 }
 
@@ -161,7 +166,8 @@ export default function Whiteboard({persistDraft=true,...props}){
 function WhiteboardEditor({embedded=false,active=true,storage}){
   const restored=storage?.draft
   const {tr}=useLanguage()
-  const [history,dispatch]=useReducer(boardHistory,restored?.history??{...blankHistory,items:restored?.items??[]})
+  const [history,dispatch]=useReducer(boardHistory,restored?.history??{...blankHistory,items:restored?.items??[]},
+    state=>({...state,items:separateLegacyInk(state.items)}))
   const [mode,setMode]=useState(restored?.mode??(restored?.editing?'select':'pen'))
   const [color,setColor]=useState(restored?.color??'expert'),[width,setWidth]=useState(restored?.width??4)
   const [eraserSize,setEraserSize]=useState(restored?.eraserSize??24)
@@ -311,8 +317,9 @@ function WhiteboardEditor({embedded=false,active=true,storage}){
     const version=++documentVersion.current
     try {
       if(file.size>boardFileLimit)throw new Error('Tệp Whiteboard vượt quá 40 MiB.')
-      const items=decodeBoard(await file.text())
+      const content=await file.text()
       if(version!==documentVersion.current)return
+      const items=separateLegacyInk(decodeBoard(content))
       dispatch({type:'open',items})
       setSelected(new Set())
       setEditing(null)
@@ -455,7 +462,10 @@ function WhiteboardEditor({embedded=false,active=true,storage}){
     if(commit&&drag.kind==='erase'){
       const point=worldPoint(event)
       if(point[0]!==drag.last[0]||point[1]!==drag.last[1])eraseAt(drag,event)
-      if(drag.updates.size)dispatch({type:'erase',items:drag.updates})
+      if(drag.updates.size){
+        const fragments=new Map([...drag.updates].map(([id,item])=>[id,item?splitErasedInk(item,drag.context):[]]))
+        dispatch({type:'erase',items:fragments})
+      }
     }
     setPreview(null)
     if(!commit)return

@@ -55,6 +55,8 @@ export function decodeBoard(source){
         !item.points.every(point))throw invalid()
       if(item.cuts!=null&&(!Array.isArray(item.cuts)||!item.cuts.every(cut=>cut&&point(cut.from)&&point(cut.to)&&
         dimension(cut.size)&&['round','square'].includes(cut.shape)&&(cut.transform==null||matrix(cut.transform)))))throw invalid()
+      if(item.clipLayers!=null&&(!Array.isArray(item.clipLayers)||!item.clipLayers.every(layer=>
+        Array.isArray(layer)&&layer.length&&layer.every(rect=>Array.isArray(rect)&&rect.length===4&&rect.every(coordinate)&&rect[2]>0&&rect[3]>0))))throw invalid()
     }else{
       if(!coordinate(item.x)||!coordinate(item.y)||!dimension(item.width)||!dimension(item.height))throw invalid()
       if(item.kind==='table'){
@@ -78,10 +80,12 @@ export function boardBounds(items){
     let box=item
     if(item.kind==='ink'){
       let x=Infinity,y=Infinity,endX=-Infinity,endY=-Infinity
-      for(const [px,py] of item.points){
-        x=Math.min(x,px);y=Math.min(y,py);endX=Math.max(endX,px);endY=Math.max(endY,py)
+      const clip=item.clipLayers?.at(-1)
+      for(const [px,py,w=0,h=0] of clip??item.points){
+        x=Math.min(x,px);y=Math.min(y,py);endX=Math.max(endX,px+w);endY=Math.max(endY,py+h)
       }
-      box={x:x-item.width/2,y:y-item.width/2,width:endX-x+item.width,height:endY-y+item.width}
+      const padding=clip?0:item.width/2
+      box={x:x-padding,y:y-padding,width:endX-x+2*padding,height:endY-y+2*padding}
     }
     const [a,b,c,d,e,f]=item.transform??[1,0,0,1,0,0]
     for(const x of [box.x,box.x+box.width])for(const y of [box.y,box.y+box.height]){
