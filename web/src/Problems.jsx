@@ -38,9 +38,9 @@ export function Problemset({problems,stats,params,loading}){
    </div>
  </>
 }
-function HomeBanner({rank,isAdmin}){
+function HomeBanner({rank,isAdmin,username}){
  const {tr}=useLanguage()
- const [slide,setSlide]=useState({orz:false,direction:null})
+ const [slide,setSlide]=useState(()=>({orz:username?.toLowerCase()==='mambo367',direction:null}))
  const canSwitch=rank==='admin'&&isAdmin
  const orz=rank==='orz'||canSwitch&&slide.orz
  const canLoad=rank==='orz'||canSwitch
@@ -69,7 +69,7 @@ export function Home({problems,stats,health,profile}){
  const topics=Object.entries(counts).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0],'vi'))
  const solved=stats?.solved||[]
  return <>
- <HomeBanner key={profile?.id} rank={profile?.banner_rank} isAdmin={profile?.is_admin}/>
+ <HomeBanner key={profile?.id} rank={profile?.banner_rank} isAdmin={profile?.is_admin} username={profile?.username}/>
  <div className="stat-grid">{[[problems.length,tr("Bài tập"),'book','violet'],[topics.length,tr("Chủ đề"),'layers','aqua'],[stats?solved.length:'—',tr("Bài đã giải"),'flag','gold']].map(([v,t,icon,c])=><div className="stat" key={t}><span className={'square '+c}><Icon name={icon}/></span><div><strong>{v}</strong><small>{t}</small></div></div>)}</div>
  <div className="split"><Section title={tr("Bài tập luyện")} link={tr("Xem tất cả")} to="problems"><ProblemRows items={problems.slice(0,6)} solved={solved}/></Section><div className="right-panels"><Section title={tr("Theo chủ đề")}><div className="topics">{topics.slice(0,5).map(([t,n])=><a key={t} href={href('problems?topic='+encodeURIComponent(t))}><span>{t}</span><span className="count">{n}</span></a>)}</div></Section><div className="panel judge-box"><span className="square aqua"><Icon name="pulse"/></span><div><h3>Judge Worker</h3><small>{health?.online?tr("Đang hoạt động"):health?tr("Đang ngoại tuyến"):tr("Chưa có tín hiệu")}</small></div></div></div></div></>
 }
