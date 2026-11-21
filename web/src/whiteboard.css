@@ -70,7 +70,7 @@
   user-select:none;touch-action:none;overflow:hidden;
 }
 .whiteboard-canvas:focus{outline:none}
-.whiteboard-canvas:focus-visible{box-shadow:inset 0 0 0 2px var(--primary)}
+:where(:root:not([data-pointer-focus])) .whiteboard-canvas:focus-visible{box-shadow:inset 0 0 0 2px var(--primary)}
 .whiteboard-pen,.whiteboard-line,.whiteboard-eraser{cursor:crosshair}
 .whiteboard-eraser[data-eraser-cursor]{cursor:none}
 .whiteboard-pan,.whiteboard-select :is([data-object],[data-selection-move]){cursor:grab}

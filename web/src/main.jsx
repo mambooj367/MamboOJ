@@ -238,4 +238,14 @@ function App(){
    </div>
  </div>
 }
+
+// A modifier used for a pointer gesture should not switch the page to keyboard focus styling.
+const focusRoot=document.documentElement
+const modifierKeys=new Set(['Shift','Control','Alt','AltGraph','Meta'])
+document.addEventListener('pointerdown',()=>{focusRoot.dataset.pointerFocus=''},{capture:true,passive:true})
+document.addEventListener('keydown',event=>{
+ if(event.isComposing||event.ctrlKey||event.altKey||event.metaKey||modifierKeys.has(event.key))return
+ delete focusRoot.dataset.pointerFocus
+},true)
+
 createRoot(document.getElementById('root')).render(<LanguageProvider><MotionProvider><VisitCaptcha><App/></VisitCaptcha></MotionProvider></LanguageProvider>)

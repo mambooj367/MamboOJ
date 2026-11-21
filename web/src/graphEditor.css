@@ -98,7 +98,7 @@
   overflow:hidden;user-select:none;touch-action:none;
 }
 .graph-canvas:focus{outline:none}
-.graph-canvas:focus-visible{box-shadow:inset 0 0 0 2px var(--primary)}
+:where(:root:not([data-pointer-focus])) .graph-canvas:focus-visible{box-shadow:inset 0 0 0 2px var(--primary)}
 .graph-mode-move{cursor:grab}
 .graph-mode-move:active{cursor:grabbing}
 .graph-mode-vertex{cursor:crosshair}
@@ -119,7 +119,7 @@
 .graph-edge-hit{fill:none;stroke:transparent;stroke-width:15;pointer-events:stroke}
 .graph-edge[data-tone],.graph-vertex[data-tone]{--graph-tone:currentColor}
 .graph-edge-line{fill:none;stroke:var(--graph-tone,var(--graph-edge));stroke-width:2}
-.graph-edge:is(.active,:hover,:focus-visible) .graph-edge-line{stroke:var(--graph-tone,var(--primary));stroke-width:3}
+.graph-edge:is(.active,:hover,:focus-visible:not(:where([data-pointer-focus] *))) .graph-edge-line{stroke:var(--graph-tone,var(--primary));stroke-width:3}
 .graph-edge:focus,.graph-vertex:focus{outline:none}
 .graph-weight,.graph-vertex-label{pointer-events:none;text-anchor:middle;fill:var(--text);font-weight:700}
 .graph-weight{font:700 13px Inter,system-ui,sans-serif;stroke:var(--input);stroke-width:5px;paint-order:stroke}
@@ -131,8 +131,8 @@
   --vertex-active-fill:color-mix(in srgb,var(--graph-tone) 36%,var(--raised));
 }
 .graph-vertex:is(.locked,.pending) .graph-vertex-ring{stroke:var(--graph-tone,var(--primary))}
-.graph-vertex:is(.active,.locked,.pending,:hover,:focus-visible) .graph-vertex-body{fill:var(--vertex-active-fill,color-mix(in srgb,var(--accent) 22%,var(--panel)));stroke:var(--graph-tone,var(--primary))}
-.graph-vertex:is(.active,:focus-visible) .graph-vertex-body{stroke-width:3px}
+.graph-vertex:is(.active,.locked,.pending,:hover,:focus-visible:not(:where([data-pointer-focus] *))) .graph-vertex-body{fill:var(--vertex-active-fill,color-mix(in srgb,var(--accent) 22%,var(--panel)));stroke:var(--graph-tone,var(--primary))}
+.graph-vertex:is(.active,:focus-visible:not(:where([data-pointer-focus] *))) .graph-vertex-body{stroke-width:3px}
 .graph-vertex.pending:not(.locked) .graph-vertex-ring{stroke-dasharray:4 3}
 @media(max-width:1030px){.graph-editor{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:450px){

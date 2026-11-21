@@ -23,7 +23,7 @@
 .profile-days{grid-template-rows:repeat(7,auto);grid-auto-flow:column}
 .profile-days>[data-level]{aspect-ratio:1;width:100%;padding:0;border:0;border-radius:3px}
 .profile-weekday{align-self:center;color:var(--muted);font-size:10px;line-height:1}
-.profile-days button:is([aria-pressed=true],:focus-visible){outline:2px solid var(--text);outline-offset:-2px}
+.profile-days button:is([aria-pressed=true],:focus-visible:not(:where([data-pointer-focus] *))){outline:2px solid var(--text);outline-offset:-2px}
 .profile-days .future{opacity:.35}
 .profile-calendar [data-level="0"],.profile-legend [data-level="0"]{background:var(--raised)}
 .profile-calendar [data-level="1"],.profile-legend [data-level="1"]{background:color-mix(in srgb,var(--mint) 35%,var(--panel))}
@@ -40,7 +40,7 @@
 .rating-chart-body{padding:0 16px 14px}
 .rating-chart-controls{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;margin-bottom:10px}
 .rating-chart{--rating-series:var(--gold);display:block;width:100%;min-width:540px;font:12px Inter,system-ui,sans-serif;user-select:none}
-.rating-chart:focus-visible{outline:2px solid var(--primary);outline-offset:-2px}
+:where(:root:not([data-pointer-focus])) .rating-chart:focus-visible{outline:2px solid var(--primary);outline-offset:-2px}
 .rating-chart text{fill:var(--muted)}
 .rating-band{fill:currentColor;opacity:.21}
 .rating-grid-line{stroke:var(--line);stroke-width:1}
@@ -50,7 +50,7 @@
 .rating-point-target{fill:transparent}
 .rating-point-dot{fill:var(--panel);stroke:var(--rating-series);stroke-width:2.5}
 .rating-point[aria-pressed=true] .rating-point-dot{fill:var(--rating-series)}
-.rating-point:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+:where(:root:not([data-pointer-focus])) .rating-point:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
 .rating-selection{fill:var(--primary);opacity:.25;pointer-events:none}
 .rating-tooltip{pointer-events:none}
 .rating-tooltip rect{fill:var(--sidebar);stroke:var(--line)}
