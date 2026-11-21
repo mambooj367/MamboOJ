@@ -135,14 +135,14 @@ function App(){
       <Link className="button secondary account-button" to={accountTarget} title={session?tr('Tài khoản'):tr('Đăng nhập')}><Icon name="user" size={17}/><MemberName member={profile} fallback={session?tr("Tài khoản"):tr("Đăng nhập")}/></Link>
     </div>
    </header>
-   <aside className="sidebar" id="navigation" hidden={!navigationOpen}>
+   <aside className="sidebar" id="navigation" inert={navigationOpen?undefined:''}>
     <nav aria-label={tr("Điều hướng chính")}>{links.map(([path,label,icon])=>{
       const current=page===path||page==='profile'&&path.startsWith('profile/')
       return <Link className={current?'nav-link selected':'nav-link'} aria-current={current?'page':undefined} key={path} to={path}><Icon name={icon}/><span>{tr(label)}</span></Link>
     })}</nav>
     <div className="sidebar-bottom"><div className={'state-dot '+(health.data?.online?'online':'')}/><span>{!db?tr("Chưa kết nối"):health.data?.online?'Judge Online':health.data?'Judge Offline':tr("Chưa có tín hiệu")}</span></div>
    </aside>
-   {compact&&expanded&&<button aria-label={tr("Đóng điều hướng")} onClick={()=>setExpanded(false)} className="mobile-overlay"/>}
+   {compact&&<button type="button" aria-label={tr("Đóng điều hướng")} inert={expanded?undefined:''} onClick={()=>setExpanded(false)} className="mobile-overlay"/>}
    <div className="content">
     <main id="main-content" className="main" tabIndex={-1}>
      <Alert>{authError||member.error||(list.error?tr("Không tải được kho bài. Hãy thử lại sau."):'')}</Alert>
