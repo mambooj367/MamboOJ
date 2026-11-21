@@ -26,6 +26,7 @@ export function boardHistory(state,action){
   if(action.type==='remove')next=items.filter(item=>!action.ids.has(item.id))
   if(action.type==='update')next=items.map(item=>item.id===action.item.id?action.item:item)
   if(action.type==='transform')next=items.map(item=>action.items.get(item.id)??item)
+  if(action.type==='erase')next=items.flatMap(item=>action.items.has(item.id)?action.items.get(item.id)??[]:item)
   if(next===items)return state
   return {past:[...past.slice(1-historyLimit),items],items:next,future:[]}
 }
@@ -42,6 +43,8 @@ export function decodeBoard(source){
   const ids=new Set()
   const coordinate=value=>Number.isFinite(value)&&Math.abs(value)<=1e8
   const dimension=value=>Number.isFinite(value)&&value>0&&value<=16000
+  const point=value=>Array.isArray(value)&&value.length===2&&value.every(coordinate)
+  const matrix=value=>Array.isArray(value)&&value.length===6&&value.every(Number.isFinite)
   const validColor=color=>presets.has(color)||isCustomColor(color)
   for(const item of board.items){
     if(!item||typeof item.id!=='string'||!item.id||ids.has(item.id))throw invalid()
@@ -49,7 +52,9 @@ export function decodeBoard(source){
     if(item.transform!=null&&(!Array.isArray(item.transform)||item.transform.length!==6||!item.transform.every(coordinate)))throw invalid()
     if(item.kind==='ink'){
       if(!validColor(item.color)||!dimension(item.width)||!Array.isArray(item.points)||!item.points.length||
-        item.points.some(point=>!Array.isArray(point)||point.length!==2||!point.every(coordinate)))throw invalid()
+        !item.points.every(point))throw invalid()
+      if(item.cuts!=null&&(!Array.isArray(item.cuts)||!item.cuts.every(cut=>cut&&point(cut.from)&&point(cut.to)&&
+        dimension(cut.size)&&['round','square'].includes(cut.shape)&&(cut.transform==null||matrix(cut.transform)))))throw invalid()
     }else{
       if(!coordinate(item.x)||!coordinate(item.y)||!dimension(item.width)||!dimension(item.height))throw invalid()
       if(item.kind==='table'){

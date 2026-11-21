@@ -58,6 +58,9 @@
 .whiteboard-width{gap:7px;white-space:nowrap}
 .whiteboard-width input[type=range]{width:75px;padding:0;accent-color:var(--primary)}
 .whiteboard-width>span{min-width:31px}
+.whiteboard-eraser-settings label{display:flex;align-items:center;gap:7px;color:var(--muted);font-size:12px}
+.whiteboard-eraser-settings select{padding:4px 24px 4px 8px;font-size:12px}
+.whiteboard-eraser-cursor{fill:color-mix(in srgb,var(--primary) 15%,transparent);stroke:var(--primary);pointer-events:none}
 .whiteboard>.notice{margin:10px 12px}
 .whiteboard-stage{position:relative}
 .whiteboard-canvas{

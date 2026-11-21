@@ -1,4 +1,4 @@
-import React,{useCallback,useEffect,useReducer,useRef,useState} from 'react'
+import React,{useCallback,useEffect,useId,useReducer,useRef,useState} from 'react'
 import {useLanguage} from './language'
 import {Alert,Icon,Link,PageTitle} from './ui'
 import {isCustomColor,toolColors} from './toolColors'
@@ -7,6 +7,7 @@ import {
   readColorSlots,resizeBox,resizeImage,saveColorSlots,selectionBox,strokePath,tableGridLimit,transformItem,validTableSize,
 } from './whiteboardModel'
 import {useDraftSave,useToolDraft} from './toolDraft'
+import {eraserCovers,eraserHits,eraserPath,inkPath,insideErasedArea,localEraserCut} from './whiteboardEraser'
 import './whiteboard.css'
 
 const initialView={x:0,y:0,scale:1}
@@ -69,12 +70,20 @@ function PenPalette({color,setColor,width,setWidth}){
   </div>
 }
 
-function Ink({item,eraser}){
+function Ink({item,selectable}){
   const custom=isCustomColor(item.color)
   const path=strokePath(item.points)
+  const maskId=useId()
+  const masked=item.cuts?.length>0
+  const bounds=masked?boardBounds([{...item,transform:undefined}]):null
   return <g data-ink={item.id} data-object={item.id} data-tone={item.color} className={custom?undefined:'rating-'+item.color} style={custom?{color:item.color}:undefined}>
-    {eraser&&<path className="whiteboard-erase-hit" d={path} strokeWidth={Math.max(item.width,18)}/>}
-    <path className="whiteboard-ink" d={path} strokeWidth={item.width}/>
+    {masked&&<mask id={maskId} maskUnits="userSpaceOnUse" {...bounds}>
+      <rect {...bounds} fill="white"/>
+      {item.cuts.map((cut,index)=><path key={index} d={eraserPath(cut)} fill="black"
+        transform={cut.transform?'matrix('+cut.transform.join(' ')+')':undefined}/>)}
+    </mask>}
+    {selectable&&<path className="whiteboard-erase-hit" d={path} strokeWidth={Math.max(item.width,18)}/>}
+    <path className="whiteboard-ink" d={path} strokeWidth={item.width} mask={masked?'url(#'+maskId+')':undefined}/>
   </g>
 }
 
@@ -155,6 +164,9 @@ function WhiteboardEditor({embedded=false,active=true,storage}){
   const [history,dispatch]=useReducer(boardHistory,restored?.history??{...blankHistory,items:restored?.items??[]})
   const [mode,setMode]=useState(restored?.mode??(restored?.editing?'select':'pen'))
   const [color,setColor]=useState(restored?.color??'expert'),[width,setWidth]=useState(restored?.width??4)
+  const [eraserSize,setEraserSize]=useState(restored?.eraserSize??24)
+  const [eraserShape,setEraserShape]=useState(restored?.eraserShape??'round')
+  const [eraserCursor,setEraserCursor]=useState(null)
   const [showShapes,setShowShapes]=useState(restored?.showShapes??false)
   const [showPenColors,setShowPenColors]=useState(restored?.showPenColors??false)
   const [view,setView]=useState(restored?.view??initialView),[selected,setSelected]=useState(()=>restored?.selected??new Set()),[preview,setPreview]=useState(null)
@@ -164,7 +176,7 @@ function WhiteboardEditor({embedded=false,active=true,storage}){
   const [draftError,setDraftError]=useState(storage===null?'Không lưu được bản nháp trên trình duyệt này.':'')
   const board=useRef(null),canvas=useRef(null),fileInput=useRef(null),gesture=useRef(null),documentVersion=useRef(0)
   const {items,past,future}=history
-  useDraftSave(storage,{history,editing,filename,view,mode,color,width,showShapes,showPenColors,selected},setDraftError)
+  useDraftSave(storage,{history,editing,filename,view,mode,color,width,eraserSize,eraserShape,showShapes,showPenColors,selected},setDraftError)
   const selection=items.filter(item=>selected.has(item.id))
   const object=selection.length===1?selection[0]:null
 
@@ -187,6 +199,7 @@ function WhiteboardEditor({embedded=false,active=true,storage}){
 
   function changeTool(next){
     completeText()
+    setEraserCursor(null)
     setMode(next)
     if(next!=='select')setSelected(new Set())
   }
@@ -222,6 +235,11 @@ function WhiteboardEditor({embedded=false,active=true,storage}){
   useEffect(()=>{
     const element=canvas.current
     function wheel(event){
+      if(mode==='eraser'&&event.ctrlKey){
+        event.preventDefault()
+        if(event.deltaY)setEraserSize(size=>Math.max(4,Math.min(160,size-4*Math.sign(event.deltaY))))
+        return
+      }
       if(event.ctrlKey||event.metaKey)return
       event.preventDefault()
       if(gesture.current)return
@@ -231,7 +249,7 @@ function WhiteboardEditor({embedded=false,active=true,storage}){
     }
     element.addEventListener('wheel',wheel,{passive:false})
     return ()=>element.removeEventListener('wheel',wheel)
-  },[])
+  },[mode])
 
   function fitBoard(elements=items){
     if(!elements.length){setView(initialView);return}
@@ -321,20 +339,36 @@ function WhiteboardEditor({embedded=false,active=true,storage}){
     setTimeout(()=>URL.revokeObjectURL(url),1000)
   }
 
-  function eraseAt(drag,event){
-    const first=drag.last??event
-    const count=Math.max(1,Math.ceil(Math.hypot(event.clientX-first.clientX,event.clientY-first.clientY)/6))
-    const previousSize=drag.ids.size
-    for(let i=0;i<=count;i++){
-      const x=first.clientX+(event.clientX-first.clientX)*i/count
-      const y=first.clientY+(event.clientY-first.clientY)*i/count
-      for(const target of document.elementsFromPoint(x,y)){
-        const ink=target.closest('[data-ink]')
-        if(ink)drag.ids.add(ink.dataset.ink)
+  function eraseAt(drag,event,wholeStroke=event.shiftKey){
+    const to=worldPoint(event)
+    const from=drag.last??to
+    drag.last=to
+    const cut={from,to,size:eraserSize/view.scale,shape:eraserShape}
+    const r=cut.size/2
+    const left=Math.min(from[0],to[0])-r,right=Math.max(from[0],to[0])+r
+    const top=Math.min(from[1],to[1])-r,bottom=Math.max(from[1],to[1])+r
+    let changed=false
+    for(const candidate of drag.inks){
+      const {item,bounds}=candidate
+      const current=drag.updates.has(item.id)?drag.updates.get(item.id):item
+      if(!current||bounds.x>right||bounds.y>bottom||bounds.x+bounds.width<left||bounds.y+bounds.height<top)continue
+      candidate.path??=inkPath(item)
+      if(!eraserHits(drag.context,current,candidate.path,cut,view))continue
+      if(wholeStroke||eraserCovers(bounds,cut))drag.updates.set(item.id,null)
+      else{
+        const local=localEraserCut(cut,item.transform)
+        if(!local)continue
+        drag.updates.set(item.id,{...current,cuts:[...(current.cuts??[]),local]})
       }
+      changed=true
     }
-    drag.last={clientX:event.clientX,clientY:event.clientY}
-    if(previousSize!==drag.ids.size)setPreview({hidden:new Set(drag.ids)})
+    if(changed)setPreview({erased:new Map(drag.updates)})
+  }
+
+  function trackEraser(event){
+    if(mode!=='eraser')return
+    const box=canvas.current.getBoundingClientRect()
+    setEraserCursor({x:event.clientX-box.left,y:event.clientY-box.top})
   }
 
   function start(event){
@@ -352,7 +386,11 @@ function WhiteboardEditor({embedded=false,active=true,storage}){
       gesture.current={kind:'ink',pointerId,item,straight:mode==='line'}
       setPreview({item})
     }else if(mode==='eraser'){
-      const drag={kind:'erase',pointerId,ids:new Set()}
+      trackEraser(event)
+      const inks=items.filter(item=>item.kind==='ink').map(item=>({item,bounds:boardBounds([item])}))
+      const context=document.createElement('canvas').getContext('2d',{willReadFrequently:true})
+      if(!context)return
+      const drag={kind:'erase',pointerId,inks,context,updates:new Map()}
       gesture.current=drag
       eraseAt(drag,event)
     }else if(mode==='text'){
@@ -366,7 +404,12 @@ function WhiteboardEditor({embedded=false,active=true,storage}){
       return
     }else{
       const handle=event.target.hasAttribute('data-rotate')?'rotate':event.target.hasAttribute('data-resize')?'resize':null
-      const id=event.target.closest('[data-object]')?.dataset.object
+      let id=event.target.closest('[data-object]')?.dataset.object
+      if(insideErasedArea(items.find(item=>item.id===id),point)){
+        id=document.elementsFromPoint(event.clientX,event.clientY)
+          .map(element=>element.closest('[data-object]')?.dataset.object)
+          .find(candidate=>candidate&&candidate!==id&&!insideErasedArea(items.find(item=>item.id===candidate),point))
+      }
       const chosen=handle||selected.has(id)?selection:items.filter(item=>item.id===id)
       if(chosen.length){
         setSelected(new Set(chosen.map(item=>item.id)))
@@ -380,6 +423,7 @@ function WhiteboardEditor({embedded=false,active=true,storage}){
   }
 
   function move(event){
+    trackEraser(event)
     const drag=gesture.current
     if(!drag||drag.pointerId!==event.pointerId)return
     if(drag.kind==='pan'){
@@ -392,7 +436,8 @@ function WhiteboardEditor({embedded=false,active=true,storage}){
       const item=drag.straight||event.shiftKey?{...drag.item,points:[drag.item.points[0],points.at(-1)]}:drag.item
       setPreview({item})
     }else if(drag.kind==='erase'){
-      eraseAt(drag,event)
+      const samples=event.nativeEvent.getCoalescedEvents?.()??[]
+      for(const sample of samples.length?samples:[event])eraseAt(drag,sample,event.shiftKey)
     }else if(drag.kind==='marquee'){
       setPreview({marquee:selectionBox(drag.point,worldPoint(event))})
     }else{
@@ -406,13 +451,17 @@ function WhiteboardEditor({embedded=false,active=true,storage}){
     const drag=gesture.current
     if(!drag||drag.pointerId!==event.pointerId)return
     gesture.current=null
+    if(commit&&drag.kind==='erase'){
+      const point=worldPoint(event)
+      if(point[0]!==drag.last[0]||point[1]!==drag.last[1])eraseAt(drag,event)
+      if(drag.updates.size)dispatch({type:'erase',items:drag.updates})
+    }
     setPreview(null)
     if(!commit)return
     if(drag.kind==='ink'){
       const item=drag.straight||event.shiftKey?{...drag.item,points:[drag.item.points[0],worldPoint(event)]}:drag.item
       dispatch({type:'add',item})
     }
-    if(drag.kind==='erase'&&drag.ids.size)dispatch({type:'remove',ids:drag.ids})
     if(drag.kind==='selection'&&drag.next)dispatch({type:'transform',items:transformSelection(drag,worldPoint(event),event.shiftKey)})
     if(drag.kind==='marquee'){
       const area=selectionBox(drag.point,worldPoint(event))
@@ -453,8 +502,7 @@ function WhiteboardEditor({embedded=false,active=true,storage}){
     }else if(key==='escape')setSelected(new Set())
   }
 
-  const displayed=items.filter(item=>!preview?.hidden?.has(item.id))
-    .map(item=>preview?.updates?.get(item.id)??item)
+  const displayed=items.flatMap(item=>preview?.erased?.has(item.id)?preview.erased.get(item.id)??[]:preview?.updates?.get(item.id)??item)
   const selectionBounds=mode==='select'&&!editing?boardBounds(preview?.updates?[...preview.updates.values()]:selection):null
 
   function changeColor(next){
@@ -494,16 +542,30 @@ function WhiteboardEditor({embedded=false,active=true,storage}){
         <PenPalette color={editing?.color??(object?.kind==='text'?object.color:color)} setColor={changeColor} width={width}
           setWidth={next=>{setWidth(next);if(mode!=='line')changeTool('pen')}}/>
       </div>
+      {mode==='eraser'&&<div className="whiteboard-palette whiteboard-eraser-settings">
+        <label>{tr('Đầu tẩy')}
+          <select value={eraserShape} onChange={event=>setEraserShape(event.target.value)}>
+            <option value="round">{tr('Tẩy tròn')}</option>
+            <option value="square">{tr('Tẩy vuông')}</option>
+          </select>
+        </label>
+        <label className="whiteboard-width" title={tr('Ctrl + lăn chuột để chỉnh kích thước tẩy')}>{tr('Kích thước tẩy')}
+          <input type="range" min="4" max="160" value={eraserSize} onChange={event=>setEraserSize(Number(event.target.value))}/>
+          <span>{eraserSize} px</span>
+        </label>
+        <small>{tr('Giữ Shift để xóa cả nét')}</small>
+      </div>}
       <Alert>{tr(error||draftError)}</Alert>
       <div className="whiteboard-stage">
         <svg ref={canvas} className={'whiteboard-canvas whiteboard-'+mode} role="group" tabIndex={0} aria-label={tr('Bảng vẽ')}
           style={{backgroundSize:(28*view.scale)+'px '+(28*view.scale)+'px',backgroundPosition:view.x+'px '+view.y+'px'}}
           onPointerDown={start} onPointerMove={move} onPointerUp={event=>finish(event,true)}
+          onPointerLeave={()=>setEraserCursor(null)}
           onPointerCancel={event=>finish(event,false)} onLostPointerCapture={event=>finish(event,false)}>
           <g transform={`translate(${view.x} ${view.y}) scale(${view.scale})`}>
             {displayed.filter(item=>item.id!==editing?.id).map(item=><g key={item.id}
               transform={item.transform?'matrix('+item.transform.join(' ')+')':undefined}>
-              {item.kind==='ink'?<Ink item={item} eraser={mode==='eraser'||mode==='select'}/>
+              {item.kind==='ink'?<Ink item={item} selectable={mode==='select'}/>
                 :item.kind==='table'?<TableGrid item={item}/>
                 :item.kind==='text'?<TextBox item={item}/>
                 :<image data-object={item.id} href={item.src} x={item.x} y={item.y} width={item.width} height={item.height} preserveAspectRatio="none"/>}
@@ -525,6 +587,9 @@ function WhiteboardEditor({embedded=false,active=true,storage}){
             </g>}
             {preview?.marquee&&<rect className="whiteboard-marquee" {...preview.marquee}/>}
           </g>
+          {mode==='eraser'&&eraserCursor&&<rect className="whiteboard-eraser-cursor" aria-hidden="true"
+            x={eraserCursor.x-eraserSize/2} y={eraserCursor.y-eraserSize/2} width={eraserSize} height={eraserSize}
+            rx={eraserShape==='round'?eraserSize/2:0}/>}
         </svg>
         {!items.length&&!preview&&!editing&&<span className="whiteboard-empty">{tr('Vẽ hoặc dán ảnh để bắt đầu.')}</span>}
       </div>
