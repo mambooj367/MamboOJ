@@ -3,20 +3,22 @@ import React,{useState} from 'react'
 import {href,rpc,useLoad} from './api'
 import {Icon,Link,Empty,Section,PageTitle,Rating} from './ui'
 import {CsesFolder} from './CsesFolder'
-import {validRating} from './problemMetadata'
+import {tddlFolder,tddlSlug,validRating} from './problemMetadata'
 
 export function ProblemRows({items,solved=[]}){
  const {tr}=useLanguage()
  return <div className="scroll"><table><thead><tr><th>{tr("Mã bài")}</th><th>{tr("Bài tập")}</th><th>Rating</th><th className="align-r">{tr("Điểm")}</th></tr></thead><tbody>{items.map(p=><tr key={p.slug}><td className="mono id">{p.slug}</td><td><Link className="problem-link" to={'problems/'+p.slug}>{p.title} {solved.includes(p.slug)&&<span className="passed" aria-label={tr("Đã giải")}>✓</span>}</Link></td><td><Rating value={p.rating}/></td><td className="mono align-r">{p.points||100}</td></tr>)}</tbody></table>{!items.length&&<Empty>{tr("Không tìm thấy bài phù hợp.")}</Empty>}</div>
 }
 
-export function Problemset({problems,stats,params,loading}){
+export function Problemset({problems:catalog,stats,params,loading}){
  const {tr,language}=useLanguage()
  const [q,setQ]=useState(''),[rating,setRating]=useState(''),[tag,setTag]=useState(params.get('topic')||''),[status,setStatus]=useState('')
  const solved=stats?.solved||[]
+ const inTddl=params.get('folder')===tddlFolder
+ const problems=inTddl?catalog.filter(problem=>tddlSlug.test(problem.slug)):catalog
  if(params.get('folder')==='cses')return <CsesFolder problems={problems} groupId={params.get('group')} solved={solved}/>
- if(loading)return <><PageTitle title={tr('Kho bài tập')}/><Empty>{tr('Đang tải…')}</Empty></>
- if(!problems.length)return <CsesFolder problems={problems} solved={solved} fromProblemset/>
+ if(loading)return <><PageTitle title={inTddl?tddlFolder:tr('Kho bài tập')}/><Empty>{tr('Đang tải…')}</Empty></>
+ if(!inTddl&&!problems.length)return <CsesFolder problems={problems} solved={solved} fromProblemset/>
 
  const topics=[...new Set(problems.flatMap(p=>p.tags))].sort((a,b)=>a.localeCompare(b,language))
  const ratings=[...new Set(problems.map(p=>p.rating).filter(validRating))].sort((a,b)=>a-b)
@@ -25,8 +27,11 @@ export function Problemset({problems,stats,params,loading}){
  const items=problems.filter(p=>(!query||fold([p.slug,p.title,...p.tags].join(' ')).includes(query))
    &&(!rating||Number(rating)===p.rating)&&(!tag||p.tags.includes(tag))&&(!status||(status==='ac')===solved.includes(p.slug)))
  return <>
-   <PageTitle title={tr("Kho bài tập")} subtitle={problems.length+tr(" bài tập · ")+topics.length+tr(" chủ đề")}
-     action={<Link className="button secondary" to="problems?folder=cses"><Icon name="folder"/>{tr('Thư mục CSES')}</Link>}/>
+   <PageTitle title={inTddl?tddlFolder:tr("Kho bài tập")} subtitle={problems.length+tr(" bài tập · ")+topics.length+tr(" chủ đề")}
+     action={inTddl?<Link className="button secondary" to="problems">{tr('Kho bài tập')}</Link>:<div className="inline">
+       <Link className="button secondary" to="problems?folder=cses"><Icon name="folder"/>{tr('Thư mục CSES')}</Link>
+       {problems.some(problem=>tddlSlug.test(problem.slug))&&<Link className="button secondary" to={'problems?folder='+tddlFolder}><Icon name="folder"/>{tddlFolder}</Link>}
+     </div>}/>
    <div className="panel">
      <div className="filters">
        <label className="search"><Icon name="search"/><input aria-label={tr("Tìm bài")} placeholder={tr("Tìm theo tên hoặc mã bài")} value={q} onChange={e=>setQ(e.target.value)}/></label>

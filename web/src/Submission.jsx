@@ -9,7 +9,7 @@ import katex from 'katex'
 import 'katex/dist/katex.min.css'
 import {db,value,rows,rpc,useLoad,dateText,langs,go,profilePath,resubmitPath} from './api'
 import {Alert,Empty,Gate,Icon,Link,MemberName,PageTitle,Rating,Verdict} from './ui'
-import {csesGroup} from './problemMetadata'
+import {csesGroup,tddlFolder,tddlSlug} from './problemMetadata'
 import ProblemWorkspace from './ProblemWorkspace'
 import {accountRequest} from './Account'
 import {captchaProtection,SignupCaptcha,signupSiteKey} from './SignupCaptcha'
@@ -52,9 +52,10 @@ export function Detail({problem,contest,session,profile,health,readingOnly=false
 
   if(!problem)return <><PageTitle title={tr("Đề bài")}/><Empty>{tr("Không tìm thấy bài hoặc bài chưa mở.")}</Empty></>
   const category=csesGroup(problem)
-  const back=contest?'contests/'+contest:category?'problems?folder=cses&group='+category:'problems'
+  const folder=tddlSlug.test(problem.slug)?tddlFolder:null
+  const back=contest?'contests/'+contest:category?'problems?folder=cses&group='+category:folder?'problems?folder='+folder:'problems'
   return <ProblemWorkspace key={JSON.stringify([problem.slug,contest])} title={problem.title} subtitle={problem.slug}
-    back={<Link to={back} className="textlink">‹ {contest?tr("Về kỳ thi"):category?tr('Thư mục CSES'):tr("Kho bài tập")}</Link>}>
+    back={<Link to={back} className="textlink">‹ {contest?tr("Về kỳ thi"):category?tr('Thư mục CSES'):folder||tr("Kho bài tập")}</Link>}>
     {readingOnly&&<Alert>{tr('Bài này đang chờ nhập bộ test hoặc kiểu chấm phù hợp để mở nộp bài.')}</Alert>}
     <div className="detail-grid"><section className="panel facts">
       <h2>{tr("Thông tin bài")}</h2>
@@ -63,7 +64,8 @@ export function Detail({problem,contest,session,profile,health,readingOnly=false
         <div><dt>{tr("Thời gian")}</dt><dd>{(problem.time_ms/1000).toLocaleString(language==='en'?'en-US':'vi-VN')}{tr(" giây")}</dd></div>
         <div><dt>{tr("Bộ nhớ")}</dt><dd>{problem.memory_mb} MiB</dd></div>
         <div><dt>{tr("Điểm")}</dt><dd>{problem.points||100}</dd></div>
-        <div><dt>{tr('Người đăng')}</dt><dd className="attribution">{problem.author}</dd></div>
+        <div><dt>{tr('Người đăng')}</dt><dd className="attribution">Mambo367</dd></div>
+        {problem.author&&<div><dt>{tr('Tác giả')}</dt><dd className="attribution">{problem.author}</dd></div>}
         <div><dt>{tr('Nguồn')}</dt><dd className="attribution">{category&&problem.cses_id?<a className="textlink" href={'https://cses.fi/problemset/task/'+problem.cses_id} target="_blank" rel="noreferrer">CSES</a>:problem.source}</dd></div>
       </dl>
       {category&&problem.cses_id&&<p className="cses-credit"><small>{tr('Đề CSES được định dạng lại và dịch sang tiếng Việt.')} <a className="textlink" href="https://github.com/ntanthedev/CSES-Problems-set" target="_blank" rel="noreferrer">ntanthedev</a> · <a className="textlink" href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noreferrer">CC BY-SA 4.0</a></small></p>}

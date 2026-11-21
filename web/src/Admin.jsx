@@ -3,7 +3,7 @@ import React,{useState} from 'react'
 import {db,rows,rpc,value,useLoad,dateText,profilePath,resubmitPath} from './api'
 import {Alert,Empty,Gate,Link,MemberName,PageTitle,Section,Verdict} from './ui'
 import {csesCategories,csesGroup,problemTextFields,validRating} from './problemMetadata'
-import {CsesImport} from './CsesImport'
+import {CsesImport,TddlImport} from './CsesImport'
 import {ContentMotion} from './ContentMotion'
 
 const emptyProblem={slug:'',title:'',tags:[],statement:'',input_format:'',output_format:'',constraints:'',samples:[],time_ms:2000,memory_mb:256,output_kb:1024,points:100,editorial:'',complexity:'',source:'',author:''}
@@ -66,7 +66,7 @@ function ProblemForm({item,save,cancel}){
    </div>
    <div className="form-row">
      <label>{tr('Nguồn')}<input name="source" maxLength={300} defaultValue={problem.source||''}/></label>
-     <label>{tr('Tác giả / Người đăng')}<input name="author" maxLength={300} defaultValue={problem.author||''}/></label>
+     <label>{tr('Tác giả')}<input name="author" maxLength={300} defaultValue={problem.author||''}/></label>
    </div>
    {fields.map(([k,v])=><label key={k}>{v}<textarea name={k} rows={k==='statement'?5:2} required={k==='statement'} defaultValue={problem[k]}/></label>)}
    <details className="problem-translation" open={problem.en?true:undefined}>
@@ -141,7 +141,8 @@ export function Admin({profile,session,health,reloadCatalog}){
  {busy&&<p className="empty">{tr("Đang lưu…")}</p>}
  {loading&&(tab==='problems'||tab==='profiles')&&<Empty>{tr('Đang tải…')}</Empty>}
  {tab==='problems'&&<><div className="padded form-stack"><button className="button" disabled={busy} onClick={()=>setEdit({kind:'new'})}>{tr("Thêm bài")}</button>
- <CsesImport reload={()=>{query.refresh();reloadCatalog()}}/></div>
+ <CsesImport reload={()=>{query.refresh();reloadCatalog()}}/>
+ <TddlImport reload={()=>{query.refresh();reloadCatalog()}}/></div>
  {edit&&<ProblemForm key={edit.item?.slug||'new'} item={edit.item} save={save} cancel={()=>setEdit(null)}/>}
  <div className="scroll"><table><thead><tr><th>{tr("Mã bài")}</th><th>{tr("Tên bài")}</th><th>{tr("Trạng thái")}</th><th>{tr("Thao tác")}</th></tr></thead><tbody>{items.map(p=><tr key={p.slug}><td className="mono">{p.slug}</td><td>{p.info?.title||p.slug}</td><td>{p.archived?tr("Đã lưu trữ"):p.published?tr("Đã công bố"):tr("Ẩn")}</td><td><div className="inline"><button disabled={busy} className="textlink" onClick={()=>setEdit({item:p})}>{tr("Sửa")}</button>{!p.archived&&(archive===p.slug?<><button disabled={busy} className="textlink" onClick={()=>save(async()=>{await rpc('archive',{p_slug:p.slug});setArchive(null)},tr("Đã lưu trữ bài."))}>{tr("Xác nhận lưu trữ")}</button><button className="textlink" onClick={()=>setArchive(null)}>{tr("Hủy")}</button></>:<button className="textlink" onClick={()=>setArchive(p.slug)}>{tr("Lưu trữ")}</button>)}</div></td></tr>)}</tbody></table></div></>}
  {tab==='contests'&&<><div className="padded"><button className="button" disabled={busy} onClick={()=>setEdit({kind:'new'})}>{tr("Thêm kỳ thi")}</button></div>

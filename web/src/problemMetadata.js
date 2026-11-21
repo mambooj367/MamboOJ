@@ -5,6 +5,8 @@ const categoryByTask=new Map(categories.flatMap(group=>group.tasks.flatMap(([,,i
 const categoryIds=new Set(categories.map(group=>group.id))
 
 export const problemTextFields=['title','statement','input_format','output_format','constraints']
+export const tddlFolder='TDDL26_Thai'
+export const tddlSlug=/^TDDL26_[A-Z0-9]+$/
 
 export function csesGroup(problem){
   if(categoryIds.has(problem.cses_group))return problem.cses_group
