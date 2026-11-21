@@ -111,17 +111,19 @@ export function Admin({profile,session,health,reloadCatalog}){
 
  const [tab,setTab]=useState('problems'),[edit,setEdit]=useState(null),[note,setNote]=useState(''),[busy,setBusy]=useState(false),[archive,setArchive]=useState(null)
  const query=useLoad(async()=>{
-  if(!profile?.is_admin||!profile.enabled)return []
+  if(!profile?.is_admin||!profile.enabled)return null
   if(tab==='contests'){
    const [contests,problems,lineup]=await Promise.all([value(rows('contests').order('starts_at',{ascending:false})),value(rows('problems','slug,archived').order('slug')),value(rows('contest_problems').order('position'))])
-   return {contests,problems,lineup}
+   return {tab,contests,problems,lineup}
   }
   const query=tab==='profiles'?rows('profiles').eq('is_admin',false)
     :tab==='submissions'?rows('submissions','*,submitter:mambo_profiles!inner(is_admin)').eq('submitter.is_admin',false):rows(tab)
-  return {items:await value(query.order(tab==='problems'?'slug':'created_at',{ascending:tab==='problems'}).limit(150))}
+  return {tab,items:await value(query.order(tab==='problems'?'slug':'created_at',{ascending:tab==='problems'}).limit(150))}
  },[profile?.enabled,profile?.is_admin,tab])
  if(!profile?.enabled||!profile?.is_admin)return <><PageTitle title={tr("Quản trị")}/>{profile?.enabled?<Alert>{tr("Trang này cần quyền quản trị viên.")}</Alert>:<Gate profile={profile} session={session}/>}</>
- const items=query.data?.items||[]
+ const data=query.data?.tab===tab?query.data:null
+ const items=data?.items||[]
+ const loading=query.loading||(!data&&!query.error)
  function choose(t){setTab(t);setEdit(null);setArchive(null);setNote('')}
  async function save(fn,success){
   if(busy)return
@@ -135,20 +137,21 @@ export function Admin({profile,session,health,reloadCatalog}){
  <div className="panel"><div className="tabs">{[['problems',tr("Bài tập")],['contests',tr("Kỳ thi")],['profiles',tr("Thành viên")],['submissions',tr("Bài nộp")]].map(([k,t])=><button className={tab===k?'active':''} key={k} onClick={()=>choose(k)}>{t}</button>)}</div>
  <Alert>{note||query.error}</Alert>
  {busy&&<p className="empty">{tr("Đang lưu…")}</p>}
+ {loading&&(tab==='problems'||tab==='profiles')&&<Empty>{tr('Đang tải…')}</Empty>}
  {tab==='problems'&&<><div className="padded form-stack"><button className="button" disabled={busy} onClick={()=>setEdit({kind:'new'})}>{tr("Thêm bài")}</button>
  <CsesImport reload={()=>{query.refresh();reloadCatalog()}}/></div>
  {edit&&<ProblemForm key={edit.item?.slug||'new'} item={edit.item} save={save} cancel={()=>setEdit(null)}/>}
- <div className="scroll"><table><thead><tr><th>{tr("Mã bài")}</th><th>{tr("Tên bài")}</th><th>{tr("Trạng thái")}</th><th>{tr("Thao tác")}</th></tr></thead><tbody>{items.map(p=><tr key={p.slug}><td className="mono">{p.slug}</td><td>{p.info.title}</td><td>{p.archived?tr("Đã lưu trữ"):p.published?tr("Đã công bố"):tr("Ẩn")}</td><td><div className="inline"><button disabled={busy} className="textlink" onClick={()=>setEdit({item:p})}>{tr("Sửa")}</button>{!p.archived&&(archive===p.slug?<><button disabled={busy} className="textlink" onClick={()=>save(async()=>{await rpc('archive',{p_slug:p.slug});setArchive(null)},tr("Đã lưu trữ bài."))}>{tr("Xác nhận lưu trữ")}</button><button className="textlink" onClick={()=>setArchive(null)}>{tr("Hủy")}</button></>:<button className="textlink" onClick={()=>setArchive(p.slug)}>{tr("Lưu trữ")}</button>)}</div></td></tr>)}</tbody></table></div></>}
+ <div className="scroll"><table><thead><tr><th>{tr("Mã bài")}</th><th>{tr("Tên bài")}</th><th>{tr("Trạng thái")}</th><th>{tr("Thao tác")}</th></tr></thead><tbody>{items.map(p=><tr key={p.slug}><td className="mono">{p.slug}</td><td>{p.info?.title||p.slug}</td><td>{p.archived?tr("Đã lưu trữ"):p.published?tr("Đã công bố"):tr("Ẩn")}</td><td><div className="inline"><button disabled={busy} className="textlink" onClick={()=>setEdit({item:p})}>{tr("Sửa")}</button>{!p.archived&&(archive===p.slug?<><button disabled={busy} className="textlink" onClick={()=>save(async()=>{await rpc('archive',{p_slug:p.slug});setArchive(null)},tr("Đã lưu trữ bài."))}>{tr("Xác nhận lưu trữ")}</button><button className="textlink" onClick={()=>setArchive(null)}>{tr("Hủy")}</button></>:<button className="textlink" onClick={()=>setArchive(p.slug)}>{tr("Lưu trữ")}</button>)}</div></td></tr>)}</tbody></table></div></>}
  {tab==='contests'&&<><div className="padded"><button className="button" disabled={busy} onClick={()=>setEdit({kind:'new'})}>{tr("Thêm kỳ thi")}</button></div>
- {edit&&<ContestForm key={edit.item?.id||'new'} item={edit.item} problemList={query.data?.problems||[]} lineup={query.data?.lineup?.filter(p=>p.contest_id===edit.item?.id)} save={save} cancel={()=>setEdit(null)}/>}
- <div className="list">{query.data?.contests?.map(c=><div key={c.id}><Link to={'contests/'+c.id}>{c.title}</Link><small>{c.mode} · {dateText(c.starts_at,language)}</small>
+ {edit&&<ContestForm key={edit.item?.id||'new'} item={edit.item} problemList={data?.problems||[]} lineup={data?.lineup?.filter(p=>p.contest_id===edit.item?.id)} save={save} cancel={()=>setEdit(null)}/>}
+ <div className="list">{data?.contests?.map(c=><div key={c.id}><Link to={'contests/'+c.id}>{c.title}</Link><small>{c.mode} · {dateText(c.starts_at,language)}</small>
  {c.rating_finalized_at?<small>{tr('Đã chốt rating')}</small>:Object.hasOwn(c,'rating_finalized_at')&&Date.now()>=Date.parse(c.ends_at)&&
    <button type="button" className="button secondary" disabled={busy} onClick={()=>{
      if(window.confirm(tr('Chốt rating một lần theo kết quả hiện tại?')))
        save(()=>rpc('finalize_contest_rating',{p_contest:c.id}),tr('Đã chốt rating'))
    }}>{tr('Chốt rating')}</button>}
  {Date.now()<Date.parse(c.starts_at)&&<button className="textlink" onClick={()=>setEdit({item:c})}>{tr("Sửa")}</button>}</div>)}</div>
- {!query.data?.contests?.length&&<Empty>{query.loading?tr("Đang tải…"):tr("Chưa có kỳ thi.")}</Empty>}</>}
+ {!data?.contests?.length&&<Empty>{loading?tr("Đang tải…"):tr("Chưa có kỳ thi.")}</Empty>}</>}
  {tab==='profiles'&&<div className="scroll"><table>
  <thead><tr><th>{tr("Thành viên")}</th><th>{tr("Quyền")}</th><th>{tr("Rank banner")}</th><th>{tr("Trạng thái")}</th><th>{tr("Thao tác")}</th></tr></thead>
  <tbody>{items.map(p=><tr key={p.id}>
@@ -168,6 +171,6 @@ export function Admin({profile,session,health,reloadCatalog}){
    {!p.enabled&&!p.rejected&&<button disabled={busy} className="textlink danger" onClick={()=>save(()=>rpc('reject_member',{p_id:p.id}),tr("Đã từ chối yêu cầu tham gia."))}>{tr("Từ chối")}</button>}
   </div>}</td>
  </tr>)}</tbody></table></div>}
- {tab==='submissions'&&<><div className="scroll"><table><thead><tr><th>{tr("Mã bài")}</th><th>{tr("Kết quả")}</th><th>{tr("Đã nộp")}</th><th/></tr></thead><tbody>{items.map(s=><tr key={s.id}><td><Link to={'submissions/'+s.id}>{s.slug} · {s.id.slice(0,8)}</Link></td><td><Verdict row={s}/></td><td>{dateText(s.created_at,language)}</td><td>{s.user_id===session.user.id&&s.state==='Finished'&&<Link className="textlink" to={resubmitPath(s)}>{tr('Nộp lại')}</Link>}</td></tr>)}</tbody></table></div>{!items.length&&<Empty>{query.loading?tr("Đang tải…"):tr("Chưa có bài nộp.")}</Empty>}</>}
+ {tab==='submissions'&&<><div className="scroll"><table><thead><tr><th>{tr("Mã bài")}</th><th>{tr("Kết quả")}</th><th>{tr("Đã nộp")}</th><th/></tr></thead><tbody>{items.map(s=><tr key={s.id}><td><Link to={'submissions/'+s.id}>{s.slug} · {s.id.slice(0,8)}</Link></td><td><Verdict row={s}/></td><td>{dateText(s.created_at,language)}</td><td>{s.user_id===session?.user.id&&s.state==='Finished'&&<Link className="textlink" to={resubmitPath(s)}>{tr('Nộp lại')}</Link>}</td></tr>)}</tbody></table></div>{!items.length&&<Empty>{loading?tr("Đang tải…"):tr("Chưa có bài nộp.")}</Empty>}</>}
  </div></>
 }
