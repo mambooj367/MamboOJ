@@ -113,10 +113,10 @@ function App(){
    <a className="skip" href="#main-content" onClick={e=>{e.preventDefault();document.getElementById('main-content').focus()}}>{tr("Chuyển đến nội dung")}</a>
    <header className="topbar">
     <div className="topbar-start">
+      <Link className="brand" to=""><img src="/assets/mambo-oj-logo.png" width="753" height="290" alt="MamboOJ"/></Link>
       <button type="button" className="icon-btn navigation-toggle" aria-label={tr(navigationOpen?'Đóng điều hướng':'Mở điều hướng')}
         title={tr(navigationOpen?'Đóng điều hướng':'Mở điều hướng')} aria-controls="navigation" aria-expanded={navigationOpen}
         onClick={()=>compact?setExpanded(value=>!value):setSidebarOpen(value=>!value)}><Icon name="menu"/></button>
-      <Link className="brand" to=""><img src="/assets/mambo-oj-logo.png" width="753" height="290" alt="MamboOJ"/></Link>
       <span className="breadcrumb"><strong>{title}</strong></span>
     </div>
     <div className="top-actions"><select className="language-select" aria-label={tr('Ngôn ngữ')} value={language} onChange={e=>setLanguage(e.target.value)}><option value="vi">Tiếng Việt</option><option value="en">English</option></select><Theme/><Link className="button secondary account-button" to={accountTarget}><Icon name="user" size={17}/><MemberName member={profile} fallback={session?tr("Tài khoản"):tr("Đăng nhập")}/></Link></div>
