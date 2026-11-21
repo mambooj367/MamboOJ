@@ -21,7 +21,9 @@ hr{border:0;border-top:1px solid var(--line)}
 .nav-link.selected{color:var(--primary);background:color-mix(in srgb,var(--accent) 18%,var(--sidebar));border-color:color-mix(in srgb,var(--accent) 48%,var(--line));font-weight:720}
 .sidebar-bottom{margin:auto 16px 20px;padding:12px 10px;border-top:1px solid var(--line);display:flex;align-items:center;gap:9px;color:var(--muted);font-size:12px}
 .sidebar-bottom small{display:block;color:var(--rose);margin-top:2px;line-height:1.25}
-.sidebar-bottom .judge-refresh{width:26px;height:26px;flex:none;margin-inline-start:auto}
+.sidebar-bottom :is(.judge-refresh,.judge-power){width:26px;height:26px;flex:none}
+.sidebar-bottom .judge-refresh{margin-inline-start:auto}
+.sidebar-bottom .judge-power[aria-pressed=true]{color:var(--mint);border-color:var(--mint)}
 .state-dot{width:7px;height:7px;flex:none;border-radius:50%;background:#857895}
 .state-dot.online{background:var(--mint);box-shadow:0 0 12px var(--mint)}
 .content{grid-area:2/2;min-width:0}.topbar{grid-column:1/-1;position:sticky;top:0;z-index:5;height:var(--topbar-height);display:flex;align-items:center;justify-content:space-between;gap:14px;padding:0 clamp(18px,3vw,42px);border-bottom:1px solid var(--line);background:var(--sidebar)}

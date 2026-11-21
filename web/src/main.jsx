@@ -10,6 +10,7 @@ import {Admin} from './Admin'
 import {VisitCaptcha} from './VisitCaptcha'
 import {ContentMotion} from './ContentMotion'
 import {MotionProvider} from './motion'
+import {JudgeLauncherSetup,JudgePowerButton,useJudgeLauncher} from './JudgeLauncher'
 import {localizeProblem,tddlDongFolder,tddlNDungFolder,tddlProblemFolder,tddlRoot,tddlThuanFolder} from './problemMetadata'
 import './style.css'
 import './interface.css'
@@ -103,6 +104,7 @@ function App(){
    return [...ordered,...problems.filter(problem=>!Object.hasOwn(statements,problem.slug))]
  },[problems,statements,showFolderCatalog])
  const health=useLoad(()=>db?rpc('health'):null,[],30000,{keepData:true})
+ const launcher=useJudgeLauncher({session,profile,health})
  const stats=useLoad(()=>profile?.enabled?rpc('stats',{p_user:userId}):null,[userId,profile?.enabled],20000)
  const judgeStatus=!db?tr('Chưa kết nối'):health.data?.online?'Judge Online':health.data?'Judge Offline':tr('Chưa có tín hiệu')
  const refreshLabel=tr('Làm mới trạng thái trình chấm')
@@ -123,7 +125,7 @@ function App(){
  const loadingProblemset=page==='problems'&&!id&&route.params.get('folder')!=='cses'&&list.loading
  const csesId=page==='problems'&&!problem&&!contestId?/^CSES([1-9][0-9]{0,6})$/.exec(id)?.[1]:null
  const shared={session,profile}
- const title=page==='tools'&&id==='whiteboard'?'Whiteboard':page==='tools'&&id==='graph'?'Graph Editor':tr(labels[page]??({account:"Tài khoản",profile:"Hồ sơ",admin:"Quản trị",submit:"Nộp bài"}[page]||'MamboOJ'))
+ const title=page==='tools'&&id==='whiteboard'?'Whiteboard':page==='tools'&&id==='graph'?'Graph Editor':tr(labels[page]??({account:"Tài khoản",profile:"Hồ sơ",admin:"Quản trị",submit:"Nộp bài","judge-launcher":"Ghép nối trình chấm"}[page]||'MamboOJ'))
  useEffect(()=>{document.title=title+' · MamboOJ'},[title])
  const routeKey=route.parts.join('/')+route.params.toString()
  const motionRevision=JSON.stringify([route.parts,page==='profile'?'':route.params.toString()])
@@ -151,6 +153,7 @@ function App(){
        :<Utilities/>
      case 'profile':return <Profile key={String(id)+':'+userId} {...shared} identifier={id} params={route.params} problems={problems} refresh={member.refresh}/>
      case 'account':return <Account key={routeKey} {...shared} mode={id} params={route.params}/>
+     case 'judge-launcher':return <JudgeLauncherSetup launcher={launcher} loading={Boolean(userId&&member.loading&&!profile)}/>
      case 'admin':return <Admin key={userId} {...shared} health={health.data} reloadCatalog={list.refresh}/>
      default:return <><Empty>{tr("Trang không tồn tại.")}</Empty><Link className="button" to="">{tr("Về tổng quan")}</Link></>
    }
@@ -181,9 +184,11 @@ function App(){
     })}</nav>
     <div className="sidebar-bottom">
       <div className={'state-dot '+(health.data?.online?'online':'')}/>
-      <span role="status">{judgeStatus}{health.error&&<small>{tr('Không kiểm tra được trình chấm.')}</small>}</span>
+      <span role="status">{judgeStatus}{health.error&&<small>{tr('Không kiểm tra được trình chấm.')}</small>}
+        {launcher.visible&&launcher.note&&<small>{tr(launcher.note)}</small>}</span>
       <button type="button" className="icon-btn judge-refresh" onClick={health.refresh} disabled={!db||health.loading}
         aria-label={refreshLabel} title={health.loading&&db?tr('Đang tải…'):refreshLabel} aria-busy={health.loading&&Boolean(db)}><Icon name="refresh" size={15}/></button>
+      <JudgePowerButton launcher={launcher}/>
     </div>
    </aside>
    {compact&&<button type="button" aria-label={tr("Đóng điều hướng")} inert={expanded?undefined:''} onClick={()=>setExpanded(false)} className="mobile-overlay"/>}

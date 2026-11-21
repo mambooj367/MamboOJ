@@ -80,7 +80,24 @@ Cài lại worker theo bước 2 và khởi động lại trước khi công b�
 
 Cập nhật worker lên phiên bản có `judge/ndung.py` trước khi công bố các bài B, C, D, E và N trong `TDDL_NDung`. Bài K cần worker nhận được giới hạn bộ nhớ 512 MiB.
 
-## 4. Chuyển sang VPS
+## 4. Bật và tắt worker từ MamboOJ trên máy Windows
+
+Hoàn tất bước 1–3 trên distro chấm bài. Nếu đang chạy worker thủ công trong một terminal WSL, kết thúc tiến trình đó trước khi chuyển sang vận hành bằng dịch vụ `mambo-judge.service`. Dùng Node.js 20 trở lên trên Windows. Trong PowerShell của VS Code, tại thư mục MamboOJ, chạy:
+
+```powershell
+git pull --ff-only
+node .\scripts\judge-launcher.cjs install Ubuntu-24.04
+```
+
+Thay `Ubuntu-24.04` bằng tên distro chấm bài thực tế trong `wsl -l -v`. Trình cài chạy với quyền root **bên trong distro WSL** để đặt tập lệnh khởi động cố định và chuẩn bị mount riêng của Isolate khi bật. Nếu dịch vụ hoặc cấu hình môi trường đã có, trình cài dùng cấu hình đó. Bộ khởi động Windows chạy dưới tài khoản Windows hiện tại và tự mở khi tài khoản này đăng nhập Windows.
+
+Đăng nhập **Mambo367** tại MamboOJ, mở trang ghép nối rồi dán mã vừa in trong PowerShell. Nếu Edge hoặc Chrome hỏi, cấp quyền truy cập kết nối cục bộ cho `mambooj.pages.dev`. Sau khi ghép nối, biểu tượng nguồn xuất hiện cạnh nút làm mới. Mỗi lần bấm, hãy đọc và xác nhận thao tác trong hộp thoại Windows. Hộp thoại mặc định chọn từ chối và tự đóng sau 30 giây. Khi tắt giữa lúc đang chấm, bài có thể phải chờ chấm lại. Trạng thái toàn trang dựa vào tín hiệu từ Supabase nên có thể chậm tối đa 90 giây. Cần ghép lại khi đổi hồ sơ trình duyệt hoặc xóa dữ liệu trang. [Ghép nối trình chấm](https://mambooj.pages.dev/#/judge-launcher)
+
+Bộ khởi động chỉ lắng nghe ở `127.0.0.1:38947`. Trang web xác minh phản hồi có chữ ký của bộ khởi động, và bộ khởi động kiểm tra lại phiên quản trị Mambo367 trước khi chạy dịch vụ. Việc ghép nối dùng khóa cục bộ thay vì địa chỉ IP mạng. Máy Windows cần bật và tài khoản Windows cần đang đăng nhập.
+
+**Rủi ro bảo mật.** Giữ mã ghép nối trong máy và chỉ dán vào trang MamboOJ chính thức. Mã độc trên Windows, tiện ích trình duyệt có quyền đọc dữ liệu MamboOJ hoặc mã chạy được trong trang có thể lợi dụng phiên quản trị và khóa ghép nối để yêu cầu hiện hộp thoại bật hoặc tắt worker. Hộp thoại ngăn thao tác âm thầm từ trình duyệt. Nếu chính tài khoản Windows đã bị kiểm soát, phần mềm trên máy có thể giả lập thao tác hoặc gọi WSL trực tiếp. Nếu nghi máy đã nhiễm mã độc, tạm hoãn cài đặt. Nếu nghi lộ mã, chạy `node .\scripts\judge-launcher.cjs rotate-key` trên Windows. Khóa cũ mất hiệu lực và trình duyệt cần ghép lại bằng mã mới.
+
+## 5. Chuyển sang VPS
 
 Dùng VM Linux riêng có systemd/cgroup v2 hiện đại và tối thiểu khoảng 2 GiB RAM cho cấu hình mặc định. Thực hiện phần Linux ở trên và chạy `doctor` trước. Dừng worker WSL rồi đăng ký bộ key mới ở VPS, sau đó bật worker VPS. Giữ cùng project Supabase và frontend.
 
