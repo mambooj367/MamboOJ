@@ -1,9 +1,10 @@
-import React,{useState} from 'react'
+import React,{useRef,useState} from 'react'
 import {useLanguage} from './language'
 import {Alert,Icon,Link,PageTitle} from './ui'
 import {exampleGraph,graphLimits,graphText,parseGraph,treeRoot} from './graphModel'
 import {GraphCanvas} from './GraphCanvas'
 import {toolColors} from './toolColors'
+import {useDraftSave,useToolDraft} from './toolDraft'
 import './graphEditor.css'
 
 const modes=[
@@ -77,18 +78,32 @@ export function Utilities(){
   </>
 }
 
-export default function GraphEditor({embedded=false}){
+export default function GraphEditor({embedded=false,persistDraft=true}){
+  const {tr}=useLanguage()
+  const storage=useToolDraft('graph',persistDraft)
+  if(storage===undefined)return <p className="empty" role="status">{tr('Đang tải…')}</p>
+  return <GraphEditorView embedded={embedded} startBlank={!persistDraft} storage={persistDraft?storage:undefined}/>
+}
+
+function GraphEditorView({embedded,startBlank,storage}){
+  const restored=storage?.draft
+  const canvasDraft=useRef(restored?.canvas)
+  const [draftSaveError,setDraftSaveError]=useState(storage===null?'Không lưu được bản nháp trên trình duyệt này.':'')
   const {tr}=useLanguage()
   const [showData,setShowData]=useState(false),[showPalette,setShowPalette]=useState(false)
-  const [graph,setGraph]=useState(()=>parseGraph(exampleGraph).graph)
-  const [draft,setDraft]=useState(null),[error,setError]=useState(null)
+  const [graph,setGraph]=useState(()=>restored?.graph??parseGraph(startBlank?'':exampleGraph).graph)
+  const [draft,setDraft]=useState(restored?.draft??null),[error,setError]=useState(()=>{
+    const parsed=restored?.draft!=null&&parseGraph(restored.draft)
+    return parsed?.error?parsed:null
+  })
   const [mode,setMode]=useState('move'),[selection,setSelection]=useState(null),[edgeFrom,setEdgeFrom]=useState(null)
-  const [vertexColors,setVertexColors]=useState(()=>new Map())
-  const [edgeColors,setEdgeColors]=useState(()=>new Map())
-  const [lockCommand,setLockCommand]=useState(()=>window.matchMedia('(prefers-reduced-motion: reduce)').matches?{locked:true}:null)
-  const [directed,setDirected]=useState(false)
-  const [arrangement,setArrangement]=useState({kind:'free'}),[placement,setPlacement]=useState(null),[viewCommand,setViewCommand]=useState(null)
-  const [root,setRoot]=useState(''),[rootError,setRootError]=useState(false)
+  const [vertexColors,setVertexColors]=useState(()=>restored?.vertexColors??new Map())
+  const [edgeColors,setEdgeColors]=useState(()=>restored?.edgeColors??new Map())
+  const [lockCommand,setLockCommand]=useState(()=>!restored&&window.matchMedia('(prefers-reduced-motion: reduce)').matches?{locked:true}:null)
+  const [directed,setDirected]=useState(restored?.directed??false)
+  const [arrangement,setArrangement]=useState(restored?.arrangement??{kind:'free'}),[placement,setPlacement]=useState(null),[viewCommand,setViewCommand]=useState(null)
+  const [root,setRoot]=useState(restored?.root??''),[rootError,setRootError]=useState(false)
+  const scheduleDraft=useDraftSave(storage,{graph,draft,vertexColors,edgeColors,directed,arrangement,root},setDraftSaveError,canvasDraft)
   const isTree=arrangement.kind==='tree'
   const currentRoot=isTree?treeRoot(graph.vertices,arrangement.root):null
 
@@ -220,10 +235,12 @@ export default function GraphEditor({embedded=false}){
             </>}
           </div>
         </div>
+        {draftSaveError&&<Alert>{tr(draftSaveError)}</Alert>}
         <div className="graph-stage">
           {paletteLabel&&(!embedded||showPalette)&&<ColorPalette label={paletteLabel} color={selectedColor}
             onColor={color=>setElementColor(selectedEdge?setEdgeColors:setVertexColors,selection.id,color)}/>}
           <GraphCanvas graph={graph} directed={directed} mode={mode} selection={selection} vertexColors={vertexColors} edgeColors={edgeColors}
+            draftRef={storage?canvasDraft:undefined} onDraftChange={scheduleDraft} initialDraft={restored?.canvas}
             edgeFrom={edgeFrom} arrangement={arrangement} placement={placement} viewCommand={viewCommand} lockCommand={lockCommand}
             onVertex={vertexAction} onEdge={edgeAction} onAdd={addVertex} onClearSelection={()=>{setSelection(null);setShowPalette(false)}}/>
           {!graph.vertices.length&&mode!=='vertex'&&<div className="graph-stage-empty">{tr('Chọn Thêm đỉnh hoặc nhập danh sách cạnh.')}</div>}

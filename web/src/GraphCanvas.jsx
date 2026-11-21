@@ -34,6 +34,7 @@ function elementTone(kind,color){
 
 export function GraphCanvas({
   graph,directed,mode,selection,vertexColors,edgeColors,edgeFrom,arrangement,placement,viewCommand,lockCommand,
+  initialDraft,draftRef,onDraftChange,
   onVertex,onEdge,onAdd,onClearSelection,
 }){
   const {tr}=useLanguage()
@@ -41,7 +42,8 @@ export function GraphCanvas({
   const svg=useRef(null),nodes=useRef(null),gesture=useRef(null),wake=useRef(noWake)
   const bounds=useRef(graphSize)
   const lastArrangement=useRef(arrangement),lastPlacement=useRef(null)
-  const [view,setView]=useState(defaultView)
+  const loaded=useRef(initialDraft)
+  const [view,setView]=useState(initialDraft?.view??defaultView)
   const [positions,setPositions]=useState(()=>placeNodes(graph.vertices))
   const edges=useMemo(()=>groupEdges(graph.edges),[graph.edges])
   const redraw=useCallback(()=>{
@@ -55,7 +57,16 @@ export function GraphCanvas({
       nodes:placeNodes(graph.vertices,reuse?previous??undefined:undefined),bounds:graphSize,
     }
     let {width,height}=layout.bounds
-    if(!reuse&&arrangement.kind==='tree'){
+    const restored=loaded.current
+    if(restored){
+      for(const [label,point] of restored.positions){
+        if(!layout.nodes.has(label))continue
+        layout.nodes.set(label,{...point,vx:0,vy:0})
+        width=Math.max(width,point.x+nodeRadius+5)
+        height=Math.max(height,point.y+nodeRadius+5)
+      }
+      loaded.current=null
+    }else if(!reuse&&arrangement.kind==='tree'){
       for(const node of layout.nodes.values())node.locked=true
     }else{
       for(const label of graph.vertices){
@@ -74,9 +85,15 @@ export function GraphCanvas({
       moveNode(nodes.current.get(placement.label),placement.x,placement.y,bounds.current)
     }
     lastPlacement.current=placement
-    if(!reuse||resize)setView(fitView(bounds.current))
+    if(!restored&&(!reuse||resize))setView(fitView(bounds.current))
     redraw()
   },[graph,arrangement,placement,redraw])
+
+  useLayoutEffect(()=>{
+    if(!draftRef)return
+    draftRef.current={positions,view}
+    onDraftChange()
+  },[draftRef,onDraftChange,positions,view])
 
   useLayoutEffect(()=>{
     let frame,quiet=0,steps=0,lastTime=0

@@ -128,7 +128,7 @@ export default function ProblemWorkspace({title,subtitle,back,children,standalon
               </div>
             </header>
             <div className="problem-tool-content">
-              <Suspense fallback={<Empty>{tr('Đang tải…')}</Empty>}><Tool embedded active={openTools[id]&&(!focused||focused===id)}/></Suspense>
+              <Suspense fallback={<Empty>{tr('Đang tải…')}</Empty>}><Tool embedded persistDraft={standalone} active={openTools[id]&&(!focused||focused===id)}/></Suspense>
             </div>
           </section>
         </React.Fragment>)}

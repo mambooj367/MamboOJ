@@ -6,6 +6,7 @@ import {
   blankHistory,boardBounds,boardFileLimit,boardHistory,decodeBoard,encodeBoard,readBoardImage,
   readColorSlots,resizeBox,resizeImage,saveColorSlots,selectionBox,strokePath,tableGridLimit,transformItem,validTableSize,
 } from './whiteboardModel'
+import {useDraftSave,useToolDraft} from './toolDraft'
 import './whiteboard.css'
 
 const initialView={x:0,y:0,scale:1}
@@ -141,18 +142,28 @@ function transformSelection(drag,point,proportional){
   return new Map(updated.map(item=>[item.id,item]))
 }
 
-export default function Whiteboard({embedded=false,active=true}){
+export default function Whiteboard({persistDraft=true,...props}){
   const {tr}=useLanguage()
-  const [history,dispatch]=useReducer(boardHistory,blankHistory)
-  const [mode,setMode]=useState('pen'),[color,setColor]=useState('expert'),[width,setWidth]=useState(4)
+  const storage=useToolDraft('whiteboard',persistDraft)
+  if(storage===undefined)return <p className="empty" role="status">{tr('Đang tải…')}</p>
+  return <WhiteboardEditor {...props} storage={persistDraft?storage:undefined}/>
+}
+
+function WhiteboardEditor({embedded=false,active=true,storage}){
+  const restored=storage?.draft
+  const {tr}=useLanguage()
+  const [history,dispatch]=useReducer(boardHistory,{...blankHistory,items:restored?.items??[]})
+  const [mode,setMode]=useState(restored?.editing?'select':'pen'),[color,setColor]=useState('expert'),[width,setWidth]=useState(4)
   const [showShapes,setShowShapes]=useState(false)
   const [showPenColors,setShowPenColors]=useState(false)
-  const [view,setView]=useState(initialView),[selected,setSelected]=useState(()=>new Set()),[preview,setPreview]=useState(null)
-  const [editing,setEditing]=useState(null)
+  const [view,setView]=useState(restored?.view??initialView),[selected,setSelected]=useState(()=>new Set()),[preview,setPreview]=useState(null)
+  const [editing,setEditing]=useState(restored?.editing??null)
   const textInput=useRef(null)
-  const [error,setError]=useState(''),[filename,setFilename]=useState('whiteboard')
+  const [error,setError]=useState(''),[filename,setFilename]=useState(restored?.filename??'whiteboard')
+  const [draftError,setDraftError]=useState(storage===null?'Không lưu được bản nháp trên trình duyệt này.':'')
   const board=useRef(null),canvas=useRef(null),fileInput=useRef(null),gesture=useRef(null),documentVersion=useRef(0)
   const {items,past,future}=history
+  useDraftSave(storage,{items,editing,filename,view},setDraftError)
   const selection=items.filter(item=>selected.has(item.id))
   const object=selection.length===1?selection[0]:null
 
@@ -482,7 +493,7 @@ export default function Whiteboard({embedded=false,active=true}){
         <PenPalette color={editing?.color??(object?.kind==='text'?object.color:color)} setColor={changeColor} width={width}
           setWidth={next=>{setWidth(next);if(mode!=='line')changeTool('pen')}}/>
       </div>
-      <Alert>{error&&tr(error)}</Alert>
+      <Alert>{tr(error||draftError)}</Alert>
       <div className="whiteboard-stage">
         <svg ref={canvas} className={'whiteboard-canvas whiteboard-'+mode} role="group" tabIndex={0} aria-label={tr('Bảng vẽ')}
           style={{backgroundSize:(28*view.scale)+'px '+(28*view.scale)+'px',backgroundPosition:view.x+'px '+view.y+'px'}}
