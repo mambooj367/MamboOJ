@@ -90,20 +90,21 @@ function GraphEditorView({embedded,startBlank,storage}){
   const canvasDraft=useRef(restored?.canvas)
   const [draftSaveError,setDraftSaveError]=useState(storage===null?'Không lưu được bản nháp trên trình duyệt này.':'')
   const {tr}=useLanguage()
-  const [showData,setShowData]=useState(false),[showPalette,setShowPalette]=useState(false)
+  const [showData,setShowData]=useState(restored?.showData??false),[showPalette,setShowPalette]=useState(restored?.showPalette??false)
   const [graph,setGraph]=useState(()=>restored?.graph??parseGraph(startBlank?'':exampleGraph).graph)
   const [draft,setDraft]=useState(restored?.draft??null),[error,setError]=useState(()=>{
     const parsed=restored?.draft!=null&&parseGraph(restored.draft)
     return parsed?.error?parsed:null
   })
-  const [mode,setMode]=useState('move'),[selection,setSelection]=useState(null),[edgeFrom,setEdgeFrom]=useState(null)
+  const [mode,setMode]=useState(restored?.mode??'move'),[selection,setSelection]=useState(restored?.selection??null),[edgeFrom,setEdgeFrom]=useState(restored?.edgeFrom??null)
   const [vertexColors,setVertexColors]=useState(()=>restored?.vertexColors??new Map())
   const [edgeColors,setEdgeColors]=useState(()=>restored?.edgeColors??new Map())
   const [lockCommand,setLockCommand]=useState(()=>!restored&&window.matchMedia('(prefers-reduced-motion: reduce)').matches?{locked:true}:null)
   const [directed,setDirected]=useState(restored?.directed??false)
   const [arrangement,setArrangement]=useState(restored?.arrangement??{kind:'free'}),[placement,setPlacement]=useState(null),[viewCommand,setViewCommand]=useState(null)
-  const [root,setRoot]=useState(restored?.root??''),[rootError,setRootError]=useState(false)
-  const scheduleDraft=useDraftSave(storage,{graph,draft,vertexColors,edgeColors,directed,arrangement,root},setDraftSaveError,canvasDraft)
+  const [root,setRoot]=useState(restored?.root??''),[rootError,setRootError]=useState(restored?.rootError??false)
+  const scheduleDraft=useDraftSave(storage,{graph,draft,vertexColors,edgeColors,directed,arrangement,root,rootError,
+    mode,selection,edgeFrom,showData,showPalette},setDraftSaveError,canvasDraft)
   const isTree=arrangement.kind==='tree'
   const currentRoot=isTree?treeRoot(graph.vertices,arrangement.root):null
 

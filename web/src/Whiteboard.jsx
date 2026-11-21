@@ -153,17 +153,18 @@ function WhiteboardEditor({embedded=false,active=true,storage}){
   const restored=storage?.draft
   const {tr}=useLanguage()
   const [history,dispatch]=useReducer(boardHistory,{...blankHistory,items:restored?.items??[]})
-  const [mode,setMode]=useState(restored?.editing?'select':'pen'),[color,setColor]=useState('expert'),[width,setWidth]=useState(4)
-  const [showShapes,setShowShapes]=useState(false)
-  const [showPenColors,setShowPenColors]=useState(false)
-  const [view,setView]=useState(restored?.view??initialView),[selected,setSelected]=useState(()=>new Set()),[preview,setPreview]=useState(null)
+  const [mode,setMode]=useState(restored?.mode??(restored?.editing?'select':'pen'))
+  const [color,setColor]=useState(restored?.color??'expert'),[width,setWidth]=useState(restored?.width??4)
+  const [showShapes,setShowShapes]=useState(restored?.showShapes??false)
+  const [showPenColors,setShowPenColors]=useState(restored?.showPenColors??false)
+  const [view,setView]=useState(restored?.view??initialView),[selected,setSelected]=useState(()=>restored?.selected??new Set()),[preview,setPreview]=useState(null)
   const [editing,setEditing]=useState(restored?.editing??null)
   const textInput=useRef(null)
   const [error,setError]=useState(''),[filename,setFilename]=useState(restored?.filename??'whiteboard')
   const [draftError,setDraftError]=useState(storage===null?'Không lưu được bản nháp trên trình duyệt này.':'')
   const board=useRef(null),canvas=useRef(null),fileInput=useRef(null),gesture=useRef(null),documentVersion=useRef(0)
   const {items,past,future}=history
-  useDraftSave(storage,{items,editing,filename,view},setDraftError)
+  useDraftSave(storage,{items,editing,filename,view,mode,color,width,showShapes,showPenColors,selected},setDraftError)
   const selection=items.filter(item=>selected.has(item.id))
   const object=selection.length===1?selection[0]:null
 

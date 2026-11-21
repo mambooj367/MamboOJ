@@ -1,6 +1,7 @@
 import React,{lazy,Suspense,useRef,useState} from 'react'
 import {useLanguage} from './language'
-import {Empty,Icon,PageTitle} from './ui'
+import {Alert,Empty,Icon,PageTitle} from './ui'
+import {useDraftSave,useToolDraft} from './toolDraft'
 import './problemWorkspace.css'
 
 const Whiteboard=lazy(()=>import('./Whiteboard'))
@@ -45,12 +46,22 @@ function ResizeHandle({orientation,value,min,max,onResize,label}){
   </div>
 }
 
-export default function ProblemWorkspace({title,subtitle,back,children,standalone=false}){
+export default function ProblemWorkspace({standalone=false,...props}){
   const {tr}=useLanguage()
-  const [openTools,setOpenTools]=useState(()=>standalone?{whiteboard:true,graph:true}:{})
-  const [columns,setColumns]=useState(standalone)
-  const [left,setLeft]=useState(52),[top,setTop]=useState(50),[enlarged,setEnlarged]=useState(null)
-  const [problemWidth,setProblemWidth]=useState(34),[toolWidth,setToolWidth]=useState(50)
+  const storage=useToolDraft('workspace',standalone)
+  if(storage===undefined)return <Empty>{tr('Đang tải…')}</Empty>
+  return <WorkspaceView {...props} standalone={standalone} storage={standalone?storage:undefined}/>
+}
+
+function WorkspaceView({title,subtitle,back,children,standalone,storage}){
+  const {tr}=useLanguage()
+  const restored=storage?.draft
+  const [openTools,setOpenTools]=useState(()=>restored?.openTools??(standalone?{whiteboard:true,graph:true}:{}))
+  const [columns,setColumns]=useState(restored?.columns??standalone)
+  const [left,setLeft]=useState(restored?.left??52),[top,setTop]=useState(restored?.top??50),[enlarged,setEnlarged]=useState(restored?.enlarged??null)
+  const [problemWidth,setProblemWidth]=useState(restored?.problemWidth??34),[toolWidth,setToolWidth]=useState(restored?.toolWidth??50)
+  const [draftError,setDraftError]=useState(storage===null?'Không lưu được bản nháp trên trình duyệt này.':'')
+  useDraftSave(storage,{openTools,columns,left,top,enlarged,problemWidth,toolWidth},setDraftError)
   const shown=tools.filter(([id])=>openTools[id]).length
   const focused=shown===2&&openTools[enlarged]?enlarged:null
   const splitColumns=columns&&shown===2&&!focused
@@ -95,6 +106,7 @@ export default function ProblemWorkspace({title,subtitle,back,children,standalon
   </details>
 
   return <div className="problem-workspace">
+    {draftError&&<Alert>{tr(draftError)}</Alert>}
     <div className={'problem-workspace-layout'+(shown?' has-tools':'')+(standalone?' is-standalone':'')}
       style={{'--problem-left':leftWidth+'fr','--problem-right':(100-leftWidth)+'fr'}}>
       <div className="problem-workspace-heading">
