@@ -41,7 +41,42 @@ function Avatar({image,name}){
   </div>
 }
 
-function ActivityCalendar({days,today}){
+async function dayVerdicts(userId,day){
+  const start=new Date(day+'T00:00:00+07:00')
+  const end=new Date(+start+DAY)
+  const counts={}
+  const pageSize=500
+  for(let offset=0;;offset+=pageSize){
+    const submissions=await value(rows('submissions','state,verdict').eq('user_id',userId)
+      .gte('created_at',start.toISOString()).lt('created_at',end.toISOString())
+      .order('id').range(offset,offset+pageSize-1))
+    for(const {verdict,state} of submissions){
+      const result=verdict||state
+      counts[result]=(counts[result]||0)+1
+    }
+    if(submissions.length<pageSize)return counts
+  }
+}
+
+function VerdictCounts({counts}){
+  return Object.entries(counts).filter(([,count])=>count>0).map(([result,count])=>
+    <span className="badge subtle" key={result}>{result} · {count}</span>)
+}
+
+function SelectedDay({day,date,userId,count,demo}){
+  const {tr}=useLanguage()
+  const query=useLoad(()=>demo?null:dayVerdicts(userId,day),[userId,day,demo])
+  const wrong=Math.floor(count/3)
+  return <div className="profile-day-results" aria-live="polite">
+    <span>{date}</span>
+    {demo?<VerdictCounts counts={{AC:count-wrong,WA:wrong}}/>
+      :query.error?<span>{query.error}</span>
+      :query.loading?<span>{tr('Đang tải…')}</span>
+      :<VerdictCounts counts={query.data||{}}/>}
+  </div>
+}
+
+function ActivityCalendar({days,today,userId,demo}){
   const {tr,language}=useLanguage()
   const [selected,setSelected]=useState(null)
   const locale=language==='en'?'en-US':'vi-VN'
@@ -78,7 +113,8 @@ function ActivityCalendar({days,today}){
         </div>
       </div>
       <div className="profile-activity-foot">
-        <span aria-live="polite">{selected?describe(new Date(selected+'T00:00:00Z'),days[selected]):total+' '+tr('lượt nộp trong 52 tuần')}</span>
+        {selected&&days[selected]?<SelectedDay key={selected} day={selected} date={dateLabel.format(new Date(selected+'T00:00:00Z'))}
+          userId={userId} count={days[selected]} demo={demo}/>:<span>{total} {tr('lượt nộp trong 52 tuần')}</span>}
         <div className="profile-legend" aria-hidden="true">{tr('Ít')}{[0,1,2,3,4].map(level=><span data-level={level} key={level}/>)}{tr('Nhiều')}</div>
       </div>
     </div>
@@ -239,7 +275,6 @@ export function Profile({identifier,params,session,profile,problems,refresh}){
   const canDemo=own&&canPreviewRating(profile)
   const demo=canDemo&&tab==='overview'&&params.get('demo')==='1'
   const displayMember=demo?{...member,rating:ratingDemoHistory.at(-1).rating_after}:member
-  const displayVerdicts=demo?{AC:34,WA:14,TLE:3}:verdicts
   const links=own?[...visibleTabs,['edit','Chỉnh sửa hồ sơ']]:visibleTabs
   const solved=Object.values(activity.problems).filter(problem=>problem.solved).length
   const cards=demo?[['check',18,'Bài đã giải'],['cup',1820,'Tổng điểm'],['code',51,'Lượt nộp'],['flag',23,'Bài đã thử']]:[
@@ -272,10 +307,11 @@ export function Profile({identifier,params,session,profile,problems,refresh}){
         <span className="square violet"><Icon name={icon}/></span><div><strong>{number.format(count)}</strong><small>{tr(label)}</small></div>
       </div>)}</div>
       <RatingHistory key={member.id+':'+Boolean(demo)} userId={member.id} currentRating={displayMember.rating} demoHistory={demo?ratingDemoHistory:null}/>
-      {activity.today&&<ActivityCalendar days={demo?ratingDemoDays(activity.today):activity.days} today={activity.today}/>}
-      <Section title={tr('Kết quả nộp bài')}>
-        {Object.keys(displayVerdicts).length?<div className="verdict-counts">{Object.entries(displayVerdicts).map(([result,count])=><span className="badge subtle" key={result}>{result} · {count}</span>)}</div>:<Empty>{tr('Chưa có bài nộp.')}</Empty>}
-      </Section>
+      {activity.today?<ActivityCalendar key={member.id+':'+demo} userId={member.id} demo={demo}
+        days={demo?ratingDemoDays(activity.today):activity.days} today={activity.today}/>
+        :<Section title={tr('Hoạt động nộp bài')}>
+          <div className="profile-activity"><div className="profile-day-results"><VerdictCounts counts={verdicts||{}}/></div></div>
+        </Section>}
     </>}
     {tab==='problems'&&<ProfileProblems key={member.id} problems={problems} activity={activity}/>}
     {tab==='submissions'&&<ProfileSubmissions key={member.id} member={member} problems={problems}/>}

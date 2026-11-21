@@ -30,6 +30,7 @@
 .profile-calendar [data-level="4"],.profile-legend [data-level="4"]{background:var(--mint)}
 .profile-activity-foot,.profile-legend{display:flex;align-items:center;gap:5px;color:var(--muted);font-size:12px}
 .profile-activity-foot{justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:8px}
+.profile-day-results{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
 .profile-legend span{width:12px;height:12px;border-radius:3px}
 @media(max-width:960px){.profile-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:430px){.profile-header{gap:10px}.profile-stat-grid .stat{padding:8px}.profile-stat-grid .square{width:29px;height:29px}}
