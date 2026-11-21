@@ -106,7 +106,7 @@ function ActivityCalendar({days,today,userId,demo}){
               const day=date.toISOString().slice(0,10)
               const count=days[day]||0
               const level=count>=10?4:count>=5?3:count>=2?2:count
-              return count?<button key={day} type="button" data-level={level} aria-label={describe(date,count)} title={describe(date,count)} aria-pressed={selected===day} onClick={()=>setSelected(day)}/>
+              return count?<button key={day} type="button" data-level={level} aria-label={describe(date,count)} title={describe(date,count)} aria-pressed={selected===day} onClick={()=>setSelected(current=>current===day?null:day)}/>
                 :<span key={day} data-level="0" className={+date>last?'future':undefined}/>
             })}
           </div>
@@ -306,8 +306,8 @@ export function Profile({identifier,params,session,profile,problems,refresh}){
       <div className="profile-stat-grid">{cards.filter(([,count])=>count!=null).map(([icon,count,label])=><div className="stat" key={label}>
         <span className="square violet"><Icon name={icon}/></span><div><strong>{number.format(count)}</strong><small>{tr(label)}</small></div>
       </div>)}</div>
-      <RatingHistory key={member.id+':'+Boolean(demo)} userId={member.id} currentRating={displayMember.rating} demoHistory={demo?ratingDemoHistory:null}/>
-      {activity.today?<ActivityCalendar key={member.id+':'+demo} userId={member.id} demo={demo}
+      <RatingHistory key={'rating:'+member.id+':'+demo} userId={member.id} currentRating={displayMember.rating} demoHistory={demo?ratingDemoHistory:null}/>
+      {activity.today?<ActivityCalendar key={'activity:'+member.id+':'+demo} userId={member.id} demo={demo}
         days={demo?ratingDemoDays(activity.today):activity.days} today={activity.today}/>
         :<Section title={tr('Hoạt động nộp bài')}>
           <div className="profile-activity"><div className="profile-day-results"><VerdictCounts counts={verdicts||{}}/></div></div>
