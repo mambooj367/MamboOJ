@@ -41,21 +41,27 @@ function Avatar({image,name}){
   </div>
 }
 
-async function dayVerdicts(userId,day){
-  const start=new Date(day+'T00:00:00+07:00')
-  const end=new Date(+start+DAY)
+const calendarDay=(time=Date.now())=>new Date(time+7*3600000).toISOString().slice(0,10)
+const vietnamMidnight=day=>new Date(day+'T00:00:00+07:00')
+
+async function activityCounts(userId,start,end,columns,keyFor){
   const counts={}
   const pageSize=500
   for(let offset=0;;offset+=pageSize){
-    const submissions=await value(rows('submissions','state,verdict').eq('user_id',userId)
+    const submissions=await value(rows('submissions',columns).eq('user_id',userId)
       .gte('created_at',start.toISOString()).lt('created_at',end.toISOString())
       .order('id').range(offset,offset+pageSize-1))
-    for(const {verdict,state} of submissions){
-      const result=verdict||state
+    for(const row of submissions){
+      const result=keyFor(row)
       counts[result]=(counts[result]||0)+1
     }
     if(submissions.length<pageSize)return counts
   }
+}
+
+function dayVerdicts(userId,day){
+  const start=vietnamMidnight(day)
+  return activityCounts(userId,start,new Date(+start+DAY),'state,verdict',row=>row.verdict||row.state)
 }
 
 function VerdictCounts({counts}){
@@ -76,49 +82,78 @@ function SelectedDay({day,date,userId,count,demo}){
   </div>
 }
 
-function ActivityCalendar({days,today,userId,demo}){
+function ActivityCalendar({userId,createdAt,demo}){
+  const {tr}=useLanguage()
+  const [today,setToday]=useState(()=>calendarDay())
+  const [chosenYear,setChosenYear]=useState(null)
+  useEffect(()=>{
+    const update=()=>setToday(calendarDay())
+    const timer=setInterval(update,30000)
+    window.addEventListener('focus',update)
+    return ()=>{clearInterval(timer);window.removeEventListener('focus',update)}
+  },[])
+  const currentYear=Number(today.slice(0,4))
+  const createdTime=Date.parse(createdAt)
+  const firstYear=Number.isFinite(createdTime)?Math.min(currentYear,Number(calendarDay(createdTime).slice(0,4))):currentYear
+  const year=chosenYear??currentYear
+  return <section className="panel">
+    <div className="panel-title profile-calendar-heading">
+      <h2>{tr('Hoạt động nộp bài')}</h2>
+      <label>{tr('Năm')} <select value={year} onChange={event=>{
+        const next=Number(event.target.value)
+        setChosenYear(next===currentYear?null:next)
+      }}>
+        {Array.from({length:currentYear-firstYear+1},(_,index)=>currentYear-index).map(option=><option key={option}>{option}</option>)}
+      </select></label>
+    </div>
+    <CalendarYear key={year} year={year} today={today} userId={userId} demo={demo}/>
+  </section>
+}
+
+function CalendarYear({year,today,userId,demo}){
   const {tr,language}=useLanguage()
   const [selected,setSelected]=useState(null)
   const locale=language==='en'?'en-US':'vi-VN'
-  const last=Date.parse(today+'T00:00:00Z')
-  const finalWeekday=(new Date(last).getUTCDay()+6)%7
-  const first=last-(51*7+finalWeekday)*DAY
+  const start=Date.UTC(year,0,1),end=Date.UTC(year+1,0,1)
+  const first=start-((new Date(start).getUTCDay()+6)%7)*DAY
+  const weeks=Math.ceil((end-first)/(7*DAY))
+  const query=useLoad(()=>demo?null:activityCounts(userId,vietnamMidnight(year+'-01-01'),vietnamMidnight((year+1)+'-01-01'),
+    'created_at',row=>calendarDay(Date.parse(row.created_at))),[userId,year,demo])
+  const days=demo?ratingDemoDays(today):query.data||{}
   const dateLabel=new Intl.DateTimeFormat(locale,{dateStyle:'medium',timeZone:'UTC'})
   const monthLabel=new Intl.DateTimeFormat(locale,{month:'short',timeZone:'UTC'})
   const weekdayLabels=language==='vi'?['T2','T3','T4','T5','T6','T7','CN']:['Mon','Tue','Wed','Thu','Fri','Sat','Sun']
-  const total=Object.values(days).reduce((sum,count)=>sum+count,0)
+  const total=Object.entries(days).reduce((sum,[day,count])=>day.startsWith(year+'-')?sum+count:sum,0)
   const describe=(date,count)=>dateLabel.format(date)+' · '+count+' '+tr('lượt nộp')
-  return <Section title={tr('Hoạt động nộp bài')}>
-    <div className="profile-activity">
+  return <div className="profile-activity">
+      <Alert>{query.error}</Alert>
       <div className="profile-calendar-scroll">
-        <div className="profile-calendar">
-          <div className="profile-months">{Array.from({length:52},(_,i)=>{
-            const date=new Date(first+i*7*DAY)
-            const previous=new Date(+date-7*DAY)
-            const showMonth=i===0?new Date(+date+7*DAY).getUTCMonth()===date.getUTCMonth():date.getUTCMonth()!==previous.getUTCMonth()
+        <div className="profile-calendar" style={{'--calendar-weeks':weeks}}>
+          <div className="profile-months">{Array.from({length:12},(_,i)=>{
+            const date=new Date(Date.UTC(year,i,1))
             const label=language==='vi'?'T'+(date.getUTCMonth()+1):monthLabel.format(date)
-            return <span key={i}>{showMonth?label:''}</span>
+            return <span key={i} style={{gridColumn:2+Math.floor((+date-first)/(7*DAY))}}>{label}</span>
           })}</div>
           <div className="profile-days">
             {weekdayLabels.map(label=><span key={label} className="profile-weekday" aria-hidden="true">{label}</span>)}
-            {Array.from({length:364},(_,i)=>{
+            {Array.from({length:weeks*7},(_,i)=>{
               const date=new Date(first+i*DAY)
               const day=date.toISOString().slice(0,10)
+              if(+date<start||+date>=end)return <span key={day} aria-hidden="true"/>
               const count=days[day]||0
               const level=count>=10?4:count>=5?3:count>=2?2:count
               return count?<button key={day} type="button" data-level={level} aria-label={describe(date,count)} title={describe(date,count)} aria-pressed={selected===day} onClick={()=>setSelected(current=>current===day?null:day)}/>
-                :<span key={day} data-level="0" className={+date>last?'future':undefined}/>
+                :<span key={day} data-level="0" className={day>today?'future':undefined}/>
             })}
           </div>
         </div>
       </div>
       <div className="profile-activity-foot">
         {selected&&days[selected]?<SelectedDay key={selected} day={selected} date={dateLabel.format(new Date(selected+'T00:00:00Z'))}
-          userId={userId} count={days[selected]} demo={demo}/>:<span>{total} {tr('lượt nộp trong 52 tuần')}</span>}
+          userId={userId} count={days[selected]} demo={demo}/>:<span aria-live="polite">{!demo&&query.loading?tr('Đang tải…'):!query.error&&`${total} ${tr('lượt nộp trong năm')}`}</span>}
         <div className="profile-legend" aria-hidden="true">{tr('Ít')}{[0,1,2,3,4].map(level=><span data-level={level} key={level}/>)}{tr('Nhiều')}</div>
       </div>
     </div>
-  </Section>
 }
 
 function ProfileProblems({problems,activity}){
@@ -307,8 +342,7 @@ export function Profile({identifier,params,session,profile,problems,refresh}){
         <span className="square violet"><Icon name={icon}/></span><div><strong>{number.format(count)}</strong><small>{tr(label)}</small></div>
       </div>)}</div>
       <RatingHistory key={'rating:'+member.id+':'+demo} userId={member.id} currentRating={displayMember.rating} demoHistory={demo?ratingDemoHistory:null}/>
-      {activity.today?<ActivityCalendar key={'activity:'+member.id+':'+demo} userId={member.id} demo={demo}
-        days={demo?ratingDemoDays(activity.today):activity.days} today={activity.today}/>
+      {activity.today?<ActivityCalendar key={'activity:'+member.id+':'+demo} userId={member.id} demo={demo} createdAt={member.created_at}/>
         :<Section title={tr('Hoạt động nộp bài')}>
           <div className="profile-activity"><div className="profile-day-results"><VerdictCounts counts={verdicts||{}}/></div></div>
         </Section>}

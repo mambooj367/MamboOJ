@@ -15,14 +15,15 @@
 .profile-activity{padding:0 16px 14px}
 .profile-calendar-scroll{overflow-x:auto;padding-bottom:6px}
 .profile-calendar{min-width:690px}
-.profile-months,.profile-days{display:grid;grid-template-columns:29px repeat(52,minmax(0,1fr));gap:3px}
+.profile-calendar-heading label{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted)}
+.profile-months,.profile-days{display:grid;grid-template-columns:29px repeat(var(--calendar-weeks),minmax(0,1fr));gap:3px}
 .profile-months::before{content:''}
 .profile-months{margin:4px 0 6px;color:var(--muted);font-size:10px;white-space:nowrap}
 .profile-days{grid-template-rows:repeat(7,auto);grid-auto-flow:column}
 .profile-days>[data-level]{aspect-ratio:1;width:100%;padding:0;border:0;border-radius:3px}
 .profile-weekday{align-self:center;color:var(--muted);font-size:10px;line-height:1}
 .profile-days button:is([aria-pressed=true],:focus-visible){outline:2px solid var(--text);outline-offset:-2px}
-.profile-days .future{visibility:hidden}
+.profile-days .future{opacity:.35}
 .profile-calendar [data-level="0"],.profile-legend [data-level="0"]{background:var(--raised)}
 .profile-calendar [data-level="1"],.profile-legend [data-level="1"]{background:color-mix(in srgb,var(--mint) 35%,var(--panel))}
 .profile-calendar [data-level="2"],.profile-legend [data-level="2"]{background:color-mix(in srgb,var(--mint) 47%,var(--panel))}
