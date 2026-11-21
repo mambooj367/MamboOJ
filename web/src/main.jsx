@@ -8,6 +8,7 @@ import {Contest,Members,Standings} from './Community'
 import {Account} from './Account'
 import {Admin} from './Admin'
 import {VisitCaptcha} from './VisitCaptcha'
+import {ContentMotion} from './ContentMotion'
 import {localizeProblem} from './problemMetadata'
 import './style.css'
 import './interface.css'
@@ -83,6 +84,7 @@ function App(){
  const title=page==='tools'&&id==='whiteboard'?'Whiteboard':page==='tools'&&id==='graph'?'Graph Editor':tr(labels[page]??({account:"Tài khoản",profile:"Hồ sơ",admin:"Quản trị",submit:"Nộp bài"}[page]||'MamboOJ'))
  useEffect(()=>{document.title=title+' · MamboOJ'},[title])
  const routeKey=route.parts.join('/')+route.params.toString()
+ const motionRevision=JSON.stringify([route.parts,page==='profile'?'':route.params.toString()])
  function content(){
    switch(page){
      case '':return <Home profile={profile} problems={problems} stats={stats.data} health={health.data}/>
@@ -135,7 +137,9 @@ function App(){
    <div className="content">
     <main id="main-content" className="main" tabIndex={-1}>
      <Alert>{authError||member.error||(list.error?tr("Không tải được kho bài. Hãy thử lại sau."):'')}</Alert>
-     <Suspense fallback={<Empty>{tr("Đang tải…")}</Empty>}>{content()}</Suspense>
+     <Suspense fallback={<Empty>{tr("Đang tải…")}</Empty>}>
+      <ContentMotion revision={motionRevision} className="route-content">{content()}</ContentMotion>
+     </Suspense>
     </main>
    </div>
  </div>

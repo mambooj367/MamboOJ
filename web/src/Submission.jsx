@@ -13,6 +13,7 @@ import {csesGroup} from './problemMetadata'
 import ProblemWorkspace from './ProblemWorkspace'
 import {accountRequest} from './Account'
 import {captchaProtection,SignupCaptcha,signupSiteKey} from './SignupCaptcha'
+import {ContentMotion} from './ContentMotion'
 
 const renderMath=(source,displayMode)=>katex.renderToString(source,{displayMode,throwOnError:false,trust:false,maxExpand:200,maxSize:12})
 const md=markdownIt({html:false,linkify:false})
@@ -203,7 +204,7 @@ export function Submissions({session,profile,id,problems}){
 
   const [all,setAll]=useState(false),[error,setError]=useState(''),[busy,setBusy]=useState(false),[showSource,setShowSource]=useState(false),[source,setSource]=useState(null)
   const query=useLoad(async()=>{
-    if(!profile?.enabled)return []
+    if(!profile?.enabled)return {all,entries:[]}
     function submissions(extra){
       const fields=id?'*':'id,slug,user_id,contest_id,language,state,verdict,time_ms,score,created_at'
       const join=all&&!id?'!inner':''
@@ -215,10 +216,12 @@ export function Submissions({session,profile,id,problems}){
     let result=await submissions(',banner_rank,rating')
     if(result.error?.code==='42703')result=await submissions(',banner_rank')
     const entries=await value(result.error?.code==='42703'?submissions(''):result)
-    return id?entries.filter(row=>!row.submitter?.is_admin||row.user_id===session.user.id):entries
+    return {all,entries:id?entries.filter(row=>!row.submitter?.is_admin||row.user_id===session.user.id):entries}
   },[session?.user.id,profile?.enabled,id,all],id?1800:6000)
   if(!profile?.enabled)return <><PageTitle title={tr("Bài nộp")}/><Gate session={session} profile={profile}/></>
-  const row=query.data?.[0]
+  const entries=query.data?.all===all?query.data.entries:null
+  const loading=query.loading||(!entries&&!query.error)
+  const row=entries?.[0]
   function titleFor(slug){return problems.find(p=>p.slug===slug)?.title||slug}
   async function action(fn){
     if(busy)return
@@ -241,15 +244,17 @@ export function Submissions({session,profile,id,problems}){
   </>
   return <><PageTitle title={tr("Bài nộp")}/>
     <Alert>{query.error}</Alert><section className="panel">
-    <div className="tabs"><button className={!all?'active':''} onClick={()=>setAll(false)}>{tr("Của tôi")}</button><button className={all?'active':''} onClick={()=>setAll(true)}>{tr("Tất cả")}</button></div>
+    <div className="tabs"><button type="button" aria-pressed={!all} className={!all?'active':''} onClick={()=>setAll(false)}>{tr("Của tôi")}</button><button type="button" aria-pressed={all} className={all?'active':''} onClick={()=>setAll(true)}>{tr("Tất cả")}</button></div>
+    <ContentMotion revision={all} ready={Boolean(entries)} className="tab-content">
     <div className="scroll"><table>
       <thead><tr><th scope="col">{tr("Mã bài nộp")}</th><th>{tr("Bài tập")}</th><th>{tr("Người nộp")}</th><th>{tr("Ngôn ngữ")}</th><th>{tr("Kết quả")}</th><th>{tr("Thời gian")}</th><th>{tr("Điểm")}</th><th>{tr("Đã nộp")}</th></tr></thead>
-      <tbody>{(query.data||[]).map(s=><tr key={s.id}>
+      <tbody>{entries?.map(s=><tr key={s.id}>
         <td><Link className="textlink mono" to={'submissions/'+s.id} title={s.id}>{s.id.slice(0,8)}</Link></td>
         <td><Link className="problem-link" to={'problems/'+s.slug+(s.contest_id?'?contest='+encodeURIComponent(s.contest_id):'')}>{titleFor(s.slug)}</Link></td>
         <td><Submitter row={s}/></td><td>{langs[s.language]}</td><td><Verdict row={s}/></td><td>{usage(s.time_ms,'ms')}</td><td>{s.score??'—'}</td><td>{dateText(s.created_at,language)}</td>
       </tr>)}</tbody>
     </table></div>
-    {!query.data?.length&&<Empty>{query.loading?tr("Đang tải…"):tr("Chưa có bài nộp nào.")}</Empty>}
+    {!entries?.length&&<Empty>{loading?tr("Đang tải…"):tr("Chưa có bài nộp nào.")}</Empty>}
+    </ContentMotion>
     </section></>
 }

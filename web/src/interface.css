@@ -158,8 +158,27 @@ tbody tr:nth-child(even) {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .page-title, .hero, .profile-header {
-    animation: interface-enter 240ms var(--motion-ease) both;
+  .nav-link.selected::before {
+    animation: interface-fade var(--motion-fast) var(--motion-ease);
+  }
+
+  .tabs :is(button, a).active {
+    position: relative;
+    border-bottom-color: transparent;
+  }
+
+  .tabs :is(button, a).active::after {
+    content: '';
+    position: absolute;
+    inset: auto 0 -2px;
+    height: 2px;
+    background: var(--primary);
+    animation: interface-tab-indicator var(--motion-fast) var(--motion-ease);
+  }
+
+  details[open] > :not(summary),
+  :is(.problem-tool, #graph-tool-data, #whiteboard-shapes, .problem-tool #whiteboard-pen-settings):not([hidden]) {
+    animation: interface-reveal var(--motion-fast) var(--motion-ease);
   }
 
   .mobile-overlay {
@@ -172,15 +191,28 @@ tbody tr:nth-child(even) {
   }
 }
 
+@media (max-width: 825px) and (prefers-reduced-motion: no-preference) {
+  .sidebar:not([hidden]) {
+    animation: interface-drawer var(--motion-normal) var(--motion-ease);
+  }
+}
+
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
   :is(.button, .icon-btn, .tile, .hero-logo):not(:active, :disabled):hover {
     translate: 0 -2px;
   }
 }
 
-@keyframes interface-enter {
-  from { opacity: .65; translate: 0 5px; }
-  to { opacity: 1; translate: 0 0; }
+@keyframes interface-reveal {
+  from { opacity: .78; }
+}
+
+@keyframes interface-tab-indicator {
+  from { opacity: .5; transform: scaleX(.55); }
+}
+
+@keyframes interface-drawer {
+  from { opacity: .72; translate: -12px 0; }
 }
 
 @keyframes interface-fade {

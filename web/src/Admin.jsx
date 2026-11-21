@@ -4,6 +4,7 @@ import {db,rows,rpc,value,useLoad,dateText,profilePath,resubmitPath} from './api
 import {Alert,Empty,Gate,Link,MemberName,PageTitle,Section,Verdict} from './ui'
 import {csesCategories,csesGroup,problemTextFields,validRating} from './problemMetadata'
 import {CsesImport} from './CsesImport'
+import {ContentMotion} from './ContentMotion'
 
 const emptyProblem={slug:'',title:'',tags:[],statement:'',input_format:'',output_format:'',constraints:'',samples:[],time_ms:2000,memory_mb:256,output_kb:1024,points:100,editorial:'',complexity:'',source:'',author:''}
 function ProblemForm({item,save,cancel}){
@@ -134,7 +135,8 @@ export function Admin({profile,session,health,reloadCatalog}){
  }
  return <><PageTitle title={tr("Quản trị")}/>
  <div className="panel judge-box"><strong>Judge Worker</strong><span className={'badge '+(health?.online?'easy':'subtle')}>{health?.online?tr("Đang hoạt động"):tr("Ngoại tuyến")}</span>{health?.seen_at&&<small>{tr("Tín hiệu gần nhất ")}{dateText(health.seen_at,language)}</small>}</div>
- <div className="panel"><div className="tabs">{[['problems',tr("Bài tập")],['contests',tr("Kỳ thi")],['profiles',tr("Thành viên")],['submissions',tr("Bài nộp")]].map(([k,t])=><button className={tab===k?'active':''} key={k} onClick={()=>choose(k)}>{t}</button>)}</div>
+ <div className="panel"><div className="tabs">{[['problems',tr("Bài tập")],['contests',tr("Kỳ thi")],['profiles',tr("Thành viên")],['submissions',tr("Bài nộp")]].map(([k,t])=><button type="button" aria-pressed={tab===k} className={tab===k?'active':''} key={k} onClick={()=>choose(k)}>{t}</button>)}</div>
+ <ContentMotion revision={tab} ready={Boolean(data)} className="tab-content">
  <Alert>{note||query.error}</Alert>
  {busy&&<p className="empty">{tr("Đang lưu…")}</p>}
  {loading&&(tab==='problems'||tab==='profiles')&&<Empty>{tr('Đang tải…')}</Empty>}
@@ -172,5 +174,5 @@ export function Admin({profile,session,health,reloadCatalog}){
   </div>}</td>
  </tr>)}</tbody></table></div>}
  {tab==='submissions'&&<><div className="scroll"><table><thead><tr><th>{tr("Mã bài")}</th><th>{tr("Kết quả")}</th><th>{tr("Đã nộp")}</th><th/></tr></thead><tbody>{items.map(s=><tr key={s.id}><td><Link to={'submissions/'+s.id}>{s.slug} · {s.id.slice(0,8)}</Link></td><td><Verdict row={s}/></td><td>{dateText(s.created_at,language)}</td><td>{s.user_id===session?.user.id&&s.state==='Finished'&&<Link className="textlink" to={resubmitPath(s)}>{tr('Nộp lại')}</Link>}</td></tr>)}</tbody></table></div>{!items.length&&<Empty>{loading?tr("Đang tải…"):tr("Chưa có bài nộp.")}</Empty>}</>}
- </div></>
+ </ContentMotion></div></>
 }

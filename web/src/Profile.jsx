@@ -5,6 +5,7 @@ import {Alert,Empty,Gate,Icon,Link,MemberName,MemberRating,PageTitle,Rating,Sect
 import {validRating} from './problemMetadata'
 import {RatingHistory} from './RatingHistory'
 import {canPreviewRating,ratingDemoDays,ratingDemoHistory} from './ratingDemo'
+import {ContentMotion} from './ContentMotion'
 import './profile.css'
 
 const DAY=86400000
@@ -333,6 +334,7 @@ export function Profile({identifier,params,session,profile,problems,refresh}){
         to={base+(id==='overview'?'':'?tab='+id)}>{tr(label)}</Link>)}
     </nav>
     <Alert>{query.error||tr(notice)}</Alert>
+    <ContentMotion revision={demo?'rating-demo':tab} className="profile-tab-content">
     {tab==='overview'&&<>
       {canDemo&&<div className="inline">
         <Link className="button secondary" to={base+(demo?'':'?demo=1')}>{tr(demo?'Về dữ liệu thật':'Thử dữ liệu rating')}</Link>
@@ -350,5 +352,6 @@ export function Profile({identifier,params,session,profile,problems,refresh}){
     {tab==='problems'&&<ProfileProblems key={member.id} problems={problems} activity={activity}/>}
     {tab==='submissions'&&<ProfileSubmissions key={member.id} member={member} problems={problems}/>}
     {tab==='edit'&&own&&<ProfileSettings key={member.id} member={member} avatar={avatar} afterSave={()=>{setNotice('Đã cập nhật hồ sơ.');query.refresh();refresh()}}/>}
+    </ContentMotion>
   </div>
 }
