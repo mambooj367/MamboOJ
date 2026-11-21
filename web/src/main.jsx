@@ -158,7 +158,7 @@ function App(){
  const csesId=page==='problems'&&!problem&&!contestId?/^CSES([1-9][0-9]{0,6})$/.exec(id)?.[1]:null
  const shared={session,profile}
  const title=page==='tools'&&id==='whiteboard'?'Whiteboard':page==='tools'&&id==='graph'?'Graph Editor':tr(labels[page]??({account:"Tài khoản",profile:"Hồ sơ",admin:"Quản trị",submit:"Nộp bài","judge-launcher":"Ghép nối trình chấm"}[page]||'MamboOJ'))
- useEffect(()=>{document.title=title+' · MamboOJ'},[title])
+ useEffect(()=>{document.title=page?title+' · MamboOJ':'Mambo Online Judge'},[page,title])
  const routeKey=route.parts.join('/')+route.params.toString()
  const motionRevision=JSON.stringify([route.parts,page==='profile'?'':route.params.toString()])
  function content(){
