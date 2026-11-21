@@ -58,11 +58,18 @@ function selectionAxis(start,end,size){
   return span*size<10?{start:0,end:1}:{start:Math.min(start,end),end:Math.max(start,end)}
 }
 
-function ratingScale(values){
-  const [low,high]=values.reduce(([min,max],value)=>[Math.min(min,value),Math.max(max,value)],[Infinity,-Infinity])
-  const step=Math.max(50,Math.ceil((high-low)/250)*50)
-  const min=Math.max(0,Math.floor((low-step*.15)/step)*step)
-  const max=Math.max(min+2*step,Math.ceil((high+step*.15)/step)*step)
+function ratingScale(history,showFull){
+  const values=history.map(entry=>entry.rating_after)
+  const high=Math.max(0,...values)
+  if(showFull||!values.length){
+    const max=Math.max(3000,high)
+    return {min:showFull?0:1,max,step:Math.ceil(max/500)*100}
+  }
+  const low=Math.min(...values)
+  const padding=Math.max(50,(high-low)*.1)
+  const step=Math.max(50,Math.ceil((high-low+padding*2)/250)*50)
+  const min=Math.max(0,Math.floor((low-padding)/step)*step)
+  const max=Math.ceil((high+padding)/step)*step
   return {min,max,step}
 }
 
@@ -75,6 +82,7 @@ export function RatingHistory({userId,currentRating=0,demoHistory=null}){
   const [selected,setSelected]=useState(null)
   const [inspected,setInspected]=useState(null)
   const [view,setView]=useState(fullView)
+  const [showFull,setShowFull]=useState(false)
   const {horizontal,vertical}=view
   const [drag,setDrag]=useState(null)
   const history=demoHistory||query.data||[]
@@ -87,7 +95,7 @@ export function RatingHistory({userId,currentRating=0,demoHistory=null}){
     entry,
     time:timeSpan?(Date.parse(entry.recorded_at)-startTime)/timeSpan:history.length>1?index/(history.length-1):.5,
   }))
-  const fullScale=ratingScale([first?.rating_before??currentRating,...history.map(entry=>entry.rating_after)])
+  const fullScale=ratingScale(history,showFull)
   const fullRatingSpan=fullScale.max-fullScale.min
   const verticalFraction=rating=>(fullScale.max-rating)/fullRatingSpan
   const visible=timeline.filter(({entry,time})=>{
@@ -105,7 +113,8 @@ export function RatingHistory({userId,currentRating=0,demoHistory=null}){
   const firstTick=Math.ceil(min/step)*step
   const x=time=>plot.left+plotWidth*(time-horizontal.start)/zoomSpan
   const y=rating=>plot.top+plotHeight*(verticalFraction(rating)-vertical.start)/verticalSpan
-  const yTicks=Array.from({length:Math.floor((max-firstTick)/step)+1},(_,index)=>firstTick+index*step)
+  const gridTicks=Array.from({length:Math.floor((max-firstTick)/step)+1},(_,index)=>firstTick+index*step)
+  const yTicks=verticalSpan===1?[min,...gridTicks.filter(tick=>tick-min>=step/2&&max-tick>=step/2),max]:gridTicks
   const dateAxis=new Intl.DateTimeFormat(language,timeSpan*zoomSpan<86400000
     ?{hour:'2-digit',minute:'2-digit'}:{day:'numeric',month:'short',year:'2-digit'})
   const xTicks=timeSpan?Array.from({length:5},(_,index)=>horizontal.start+zoomSpan*index/4):history.length?[.5]:[]
@@ -190,7 +199,7 @@ export function RatingHistory({userId,currentRating=0,demoHistory=null}){
       <Alert>{query.error}</Alert>
       <div className="rating-chart-controls" role="group" aria-label={tr('Thu phóng biểu đồ')}>
         <small>{tr('Lăn chuột hoặc dùng phím + và − để thu phóng.')}</small>
-        <button type="button" className="textlink" onClick={()=>{setView(fullView);setInspected(null)}} disabled={!zoomed}>{tr('Về toàn bộ lịch sử')}</button>
+        <button type="button" className="textlink" onClick={()=>{setShowFull(true);setView(fullView);setInspected(null)}} disabled={showFull&&!zoomed}>{tr('Về toàn bộ lịch sử')}</button>
       </div>
       <div className="scroll rating-chart-scroll">
         <svg ref={chart} className="rating-chart" viewBox={`0 0 ${plot.width} ${plot.height}`} role="group" aria-label={title}
@@ -214,7 +223,7 @@ export function RatingHistory({userId,currentRating=0,demoHistory=null}){
           </g>)}
           {timeline.length>1&&visible.length>0&&<polyline clipPath={`url(#${clipId})`} className="rating-line"
             points={timeline.map(({entry,time})=>x(time)+','+y(entry.rating_after)).join(' ')}/>}
-          {!history.length&&<line clipPath={`url(#${clipId})`} className="rating-line rating-baseline"
+          {!history.length&&currentRating>=min&&currentRating<=max&&<line clipPath={`url(#${clipId})`} className="rating-line rating-baseline"
             x1={plot.left} x2={plot.right} y1={y(currentRating)} y2={y(currentRating)}/>}
           {visible.map(({entry,time})=>{
             const select=()=>{setSelected(entry.contest_id);setInspected(entry.contest_id)}
@@ -241,7 +250,7 @@ export function RatingHistory({userId,currentRating=0,demoHistory=null}){
           </g>}
         </svg>
       </div>
-      <div className="rating-chart-footer" aria-live="polite">
+      {(detail||query.loading||history.length>0)&&<div className="rating-chart-footer" aria-live="polite">
         {detail?<div className="rating-chart-detail">
           <Link to={contestPath(detail)} className="problem-link">{detail.contest?.title||tr('Kỳ thi')}</Link>
           <small>{dateText(detail.recorded_at,language)}</small>
@@ -249,8 +258,8 @@ export function RatingHistory({userId,currentRating=0,demoHistory=null}){
           <MemberRating value={detail.rating_after}/>
           <span className={'badge '+(delta>0?'easy':delta<0?'hard':'subtle')}>{change}</span>
           <small className={'rating-'+rank.color}>{rank.title}</small>
-        </div>:<p className="rating-chart-status">{tr(query.loading?'Đang tải…':history.length?'Không có điểm rating trong khoảng này.':'Chưa có lịch sử rating.')}</p>}
-      </div>
+        </div>:<p className="rating-chart-status">{tr(query.loading?'Đang tải…':'Không có điểm rating trong khoảng này.')}</p>}
+      </div>}
     </div>
   </Section>
 }
