@@ -62,6 +62,7 @@
 .whiteboard-eraser-settings select{padding:4px 24px 4px 8px;font-size:12px}
 .whiteboard-eraser-cursor{fill:color-mix(in srgb,var(--primary) 15%,transparent);stroke:var(--primary);pointer-events:none}
 .whiteboard>.notice{margin:10px 12px}
+.whiteboard-clipboard-notice{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-block:4px}
 .whiteboard-stage{position:relative}
 .whiteboard-canvas{
   display:block;width:100%;height:clamp(390px,62vh,760px);

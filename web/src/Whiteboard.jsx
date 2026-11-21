@@ -566,7 +566,10 @@ function WhiteboardEditor({embedded=false,active=true,storage}){
         </label>
         <small>{tr('Giữ Shift để xóa cả nét')}</small>
       </div>}
-      <Alert>{tr(error||draftError)}</Alert>
+      {error==='Clipboard chưa có ảnh.'?<div className="notice whiteboard-clipboard-notice">
+        <span role="status">{tr(error)}</span>
+        <ToolButton icon="close" label={tr('Đóng thông báo')} onClick={()=>setError('')}/>
+      </div>:<Alert>{tr(error||draftError)}</Alert>}
       <div className="whiteboard-stage">
         <svg ref={canvas} className={'whiteboard-canvas whiteboard-'+mode} role="group" tabIndex={0} aria-label={tr('Bảng vẽ')}
           data-eraser-cursor={mode==='eraser'&&eraserCursor?'':undefined}
