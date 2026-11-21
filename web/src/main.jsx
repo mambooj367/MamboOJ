@@ -89,7 +89,7 @@ function App(){
        if(!id)return <Problemset key={routeKey} problems={problems} stats={stats.data} params={route.params} loading={list.loading}/>
        if(selected.loading&&shouldLoadDetail)return <Empty>{tr('Đang tải đề bài…')}</Empty>
        const csesId=/^CSES([1-9][0-9]{0,6})$/.exec(id)?.[1]
-       return <><Alert>{selected.error}</Alert>{csesId&&!problem&&!contestId?<CsesProblem id={csesId}/>:<Detail problem={problem} contest={contestId}/>}</>
+       return <><Alert>{selected.error}</Alert>{csesId&&!problem&&!contestId?<CsesProblem id={csesId}/>:<Detail {...shared} problem={problem} contest={contestId} health={health.data}/>}</>
      }
      case 'submit': {
        if(shouldLoadDetail&&selected.loading)return <Empty>{tr('Đang tải đề bài…')}</Empty>

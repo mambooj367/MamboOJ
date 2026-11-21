@@ -45,22 +45,17 @@ function ProblemTags({tags}){
   </>
 }
 
-export function Detail({problem,contest,readingOnly=false}){
+export function Detail({problem,contest,session,profile,health,readingOnly=false}){
  const {tr,language}=useLanguage()
 
   if(!problem)return <><PageTitle title={tr("Đề bài")}/><Empty>{tr("Không tìm thấy bài hoặc bài chưa mở.")}</Empty></>
-  const to='submit/'+problem.slug+(contest?'?contest='+encodeURIComponent(contest):'')
   const category=csesGroup(problem)
   const back=contest?'contests/'+contest:category?'problems?folder=cses&group='+category:'problems'
   return <><Link to={back} className="textlink">‹ {contest?tr("Về kỳ thi"):category?tr('Thư mục CSES'):tr("Kho bài tập")}</Link>
     <PageTitle title={problem.title} subtitle={problem.slug}/>
     {readingOnly&&<Alert>{tr('Bài này đang chờ nhập bộ test hoặc kiểu chấm phù hợp để mở nộp bài.')}</Alert>}
     <div className="detail-grid"><section className="panel facts">
-      <div className="problem-facts-heading"><h2>{tr("Thông tin bài")}</h2>
-      {readingOnly
-        ?<button className="button" disabled><Icon name="send" size={17}/>{tr('Nộp bài')}</button>
-        :<Link to={to} className="button"><Icon name="send" size={17}/>{tr('Nộp bài')}</Link>}
-      </div>
+      <h2>{tr("Thông tin bài")}</h2>
       <dl>
         <div><dt>Rating</dt><dd><Rating value={problem.rating}/></dd></div>
         <div><dt>{tr("Thời gian")}</dt><dd>{(problem.time_ms/1000).toLocaleString(language==='en'?'en-US':'vi-VN')}{tr(" giây")}</dd></div>
@@ -76,6 +71,8 @@ export function Detail({problem,contest,readingOnly=false}){
       {[[problem.input_format,tr("Dữ liệu vào")],[problem.output_format,tr("Dữ liệu ra")],[problem.constraints,tr("Ràng buộc")]].map(([body,title])=>body&&<section key={title}><h2>{title}</h2><Text text={body}/></section>)}
       {problem.samples?.length>0&&<section><h2>{tr("Ví dụ")}</h2>{problem.samples.map((sample,i)=><div className="sample" key={i}>{[['Input',sample.input],['Output',sample.output]].map(([label,content])=><div className="sample-box" key={label}><div><strong>{label}</strong><button className="textlink" type="button" onClick={e=>copy(content,e,tr)}>{tr("Sao chép")}</button></div><pre>{content}</pre></div>)}</div>)}</section>}
     </article></div>
+    {!readingOnly&&<SubmitForm key={JSON.stringify([problem.slug,contest,session?.user.id])} embedded
+      problem={problem} contest={contest} session={session} profile={profile} health={health}/>}
   </>
 }
 function CodeEditor({language,code,change}){
@@ -114,7 +111,7 @@ export function Submit({from,problem,contest,session,profile,health}){
   return <SubmitForm problem={problem} contest={contest} session={session} profile={profile} health={health} from={from} draft={query.data}/>
 }
 
-function SubmitForm({problem,contest,session,profile,health,from,draft}){
+function SubmitForm({problem,contest,session,profile,health,from,draft,embedded=false}){
  const {tr}=useLanguage()
 
   const [language,setLanguage]=useState(draft?.language||'cpp17'),[code,setCode]=useState(draft?.source??CPP_TEMPLATE),[error,setError]=useState(''),[busy,setBusy]=useState(false)
@@ -150,9 +147,10 @@ function SubmitForm({problem,contest,session,profile,health,from,draft}){
     }
   }
   const detail='problems/'+problem.slug+(contest?'?contest='+encodeURIComponent(contest):'')
-  return <><Link to={from?'submissions/'+encodeURIComponent(from):detail} className="textlink">‹ {tr(from?'Chi tiết bài nộp':'Đề bài')}</Link>
-    <PageTitle title={tr(from?'Nộp lại':'Nộp bài')} subtitle={problem.slug+' · '+problem.title}/>
+  return <>{!embedded&&<><Link to={from?'submissions/'+encodeURIComponent(from):detail} className="textlink">‹ {tr(from?'Chi tiết bài nộp':'Đề bài')}</Link>
+    <PageTitle title={tr(from?'Nộp lại':'Nộp bài')} subtitle={problem.slug+' · '+problem.title}/></>}
     <form className="panel submit-panel" onSubmit={submit}>
+      {embedded&&<h2>{tr('Nộp bài')}</h2>}
       <div className="form-row">
         <label>{tr("Ngôn ngữ")}<select value={language} onChange={e=>updateLanguage(e.target.value)}>{Object.entries(langs).map(([k,v])=><option key={k} value={k} disabled={k==='cpp23'&&!health?.languages?.cpp23}>{v}{k==='cpp23'&&!health?.languages?.cpp23?tr(" · Chưa hỗ trợ"):''}</option>)}</select></label>
       </div>
