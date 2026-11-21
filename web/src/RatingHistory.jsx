@@ -1,4 +1,4 @@
-import React,{useEffect,useId,useRef,useState} from 'react'
+import React,{useEffect,useId,useMemo,useRef,useState} from 'react'
 import {dateText,go,rows,useLoad,value} from './api'
 import {useLanguage} from './language'
 import {ratingAppearance,ratingBands} from './memberRating'
@@ -19,7 +19,9 @@ async function loadHistory(userId){
 const plot={left:60,right:846,top:14,bottom:237,width:880,height:272}
 const fullRange={start:0,end:1}
 const fullView={horizontal:fullRange,vertical:fullRange}
-const minTimeZoom=1/1024
+const minZoomSpan=1/16
+const minRatingSpan=40
+const emptyHistory=[]
 const plotWidth=plot.right-plot.left
 const plotHeight=plot.bottom-plot.top
 const chartBands=ratingBands.filter(([,color],index)=>color!==ratingBands[index-1]?.[1])
@@ -36,6 +38,38 @@ function zoomRange(range,anchor,factor,minZoom){
   return boundedRange(range.start+(currentSpan-span)*anchor,span)
 }
 
+function traceIntersects(view,timeline){
+  const {horizontal,vertical}=view
+  return timeline.some(({time,rating},index)=>{
+    if(time>=horizontal.start&&time<=horizontal.end&&rating>=vertical.start&&rating<=vertical.end)return true
+    const next=timeline[index+1]
+    if(!next||time>horizontal.end||next.time<horizontal.start)return false
+    const span=next.time-time
+    const startRating=span?rating+(next.rating-rating)*((Math.max(time,horizontal.start)-time)/span):rating
+    const endRating=span?rating+(next.rating-rating)*((Math.min(next.time,horizontal.end)-time)/span):next.rating
+    return Math.max(startRating,endRating)>=vertical.start&&Math.min(startRating,endRating)<=vertical.end
+  })
+}
+
+function anchoredZoom(view,anchor,factor,timeline,minTimeZoom,minRatingZoom){
+  const zoom=scale=>({
+    horizontal:zoomRange(view.horizontal,anchor.horizontal,scale,minTimeZoom),
+    vertical:zoomRange(view.vertical,anchor.vertical,scale,minRatingZoom),
+  })
+  const target=zoom(factor)
+  if(factor>=1||traceIntersects(target,timeline))return target
+  if(!traceIntersects(view,timeline))return view
+  // When zooming away from the trace, stop at the strongest zoom that still intersects it.
+  let low=factor,high=1,best=view
+  for(let attempt=0;attempt<10;attempt++){
+    const scale=(low+high)/2
+    const candidate=zoom(scale)
+    if(traceIntersects(candidate,timeline)){high=scale;best=candidate}
+    else low=scale
+  }
+  return best
+}
+
 function pointerPosition(event){
   const point=new DOMPoint(event.clientX,event.clientY).matrixTransform(event.currentTarget.getScreenCTM().inverse())
   return {horizontal:(point.x-plot.left)/plotWidth,vertical:(point.y-plot.top)/plotHeight}
@@ -50,7 +84,7 @@ function selectionAxis(range,start,end,minZoom){
   return boundedRange((start+end-span)/2,span)
 }
 
-function selectedRegion(start,end,view,minRatingZoom){
+function selectedRegion(start,end,view,minTimeZoom,minRatingZoom){
   if(Math.hypot((start.horizontal-end.horizontal)*plotWidth,(start.vertical-end.vertical)*plotHeight)<10)return null
   return {
     horizontal:selectionAxis(view.horizontal,start.horizontal,end.horizontal,minTimeZoom),
@@ -86,27 +120,26 @@ export function RatingHistory({userId,currentRating=0,demoHistory=null}){
   const [view,setView]=useState(fullView)
   const {horizontal,vertical}=view
   const [drag,setDrag]=useState(null)
-  const history=demoHistory||query.data||[]
+  const history=demoHistory||query.data||emptyHistory
   const title=tr('Lịch sử rating')
 
   const first=history[0],last=history.at(-1)
   const startTime=first?Date.parse(first.recorded_at):0
   const timeSpan=last?Date.parse(last.recorded_at)-startTime:0
-  const timeline=history.map((entry,index)=>({
-    entry,
-    time:timeSpan?(Date.parse(entry.recorded_at)-startTime)/timeSpan:history.length>1?index/(history.length-1):.5,
-  }))
-  const fullScale=ratingScale(history)
+  const fullScale=useMemo(()=>ratingScale(history),[history])
   const fullRatingSpan=fullScale.max-fullScale.min
   const verticalFraction=rating=>(fullScale.max-rating)/fullRatingSpan
-  const visible=timeline.filter(({entry,time})=>{
-    const rating=verticalFraction(entry.rating_after)
-    return time>=horizontal.start&&time<=horizontal.end&&rating>=vertical.start&&rating<=vertical.end
-  })
+  const timeline=useMemo(()=>history.map((entry,index)=>({
+    entry,
+    time:timeSpan?(Date.parse(entry.recorded_at)-startTime)/timeSpan:history.length>1?index/(history.length-1):.5,
+    rating:(fullScale.max-entry.rating_after)/fullRatingSpan,
+  })),[history,startTime,timeSpan,fullScale.max,fullRatingSpan])
+  const visible=timeline.filter(({time,rating})=>time>=horizontal.start&&time<=horizontal.end&&rating>=vertical.start&&rating<=vertical.end)
   const displayed=visible.find(({entry})=>entry.contest_id===selected)||visible.at(-1)
   const zoomSpan=horizontal.end-horizontal.start
   const verticalSpan=vertical.end-vertical.start
-  const minRatingZoom=Math.max(minTimeZoom,10/fullRatingSpan)
+  const minTimeZoom=history.length>1?minZoomSpan:1
+  const minRatingZoom=Math.max(minZoomSpan,minRatingSpan/fullRatingSpan)
   const zoomed=zoomSpan<1||verticalSpan<1
   const min=fullScale.max-vertical.end*fullRatingSpan
   const max=fullScale.max-vertical.start*fullRatingSpan
@@ -122,21 +155,19 @@ export function RatingHistory({userId,currentRating=0,demoHistory=null}){
 
   useEffect(()=>{
     const svg=chart.current
+    if(!timeline.length)return
     function zoom(anchor,factor){
       setInspected(null)
-      setView(current=>({
-        horizontal:zoomRange(current.horizontal,anchor.horizontal,factor,minTimeZoom),
-        vertical:zoomRange(current.vertical,anchor.vertical,factor,minRatingZoom),
-      }))
+      setView(current=>anchoredZoom(current,anchor,factor,timeline,minTimeZoom,minRatingZoom))
     }
     function wheel(event){
-      if(event.ctrlKey||!event.deltaY||Math.abs(event.deltaX)>Math.abs(event.deltaY))return
-      const anchor=pointerPosition(event)
-      if(!inside(anchor.horizontal)||!inside(anchor.vertical))return
+      if(event.ctrlKey||event.metaKey||!event.deltaY||Math.abs(event.deltaX)>Math.abs(event.deltaY))return
       event.preventDefault()
+      if(event.buttons)return
+      const anchor=pointerPosition(event)
       const unit=event.deltaMode===1?16:event.deltaMode===2?plot.height:1
-      const factor=Math.exp(Math.max(-1,Math.min(1,event.deltaY*unit*.0025)))
-      zoom(anchor,factor)
+      const factor=Math.exp(Math.max(-.22,Math.min(.22,event.deltaY*unit*.0015)))
+      zoom({horizontal:clamp(anchor.horizontal),vertical:clamp(anchor.vertical)},factor)
     }
     function keydown(event){
       if(event.defaultPrevented||event.ctrlKey||event.metaKey||event.altKey)return
@@ -145,7 +176,7 @@ export function RatingHistory({userId,currentRating=0,demoHistory=null}){
       const minus=['-','−'].includes(event.key)||event.code==='NumpadSubtract'
       if((!plus&&!minus)||(pointerAnchor.current===null&&!svg.contains(document.activeElement)))return
       event.preventDefault()
-      zoom(pointerAnchor.current??{horizontal:.5,vertical:.5},minus?2:.5)
+      zoom(pointerAnchor.current??{horizontal:.5,vertical:.5},minus?1.25:.8)
     }
     svg.addEventListener('wheel',wheel,{passive:false})
     window.addEventListener('keydown',keydown)
@@ -153,12 +184,14 @@ export function RatingHistory({userId,currentRating=0,demoHistory=null}){
       svg.removeEventListener('wheel',wheel)
       window.removeEventListener('keydown',keydown)
     }
-  },[minRatingZoom])
+  },[timeline,minTimeZoom,minRatingZoom])
 
   function beginDrag(event){
-    if(event.pointerType==='touch'||event.button!==0||event.target.closest('.rating-point'))return
+    if(!timeline.length||event.pointerType==='touch'||event.button!==0||event.target.closest('.rating-point'))return
     const start=pointerPosition(event)
     if(!inside(start.horizontal)||!inside(start.vertical))return
+    event.preventDefault()
+    event.currentTarget.focus({preventScroll:true})
     event.currentTarget.setPointerCapture(event.pointerId)
     setInspected(null)
     setDrag({pointerId:event.pointerId,start,end:start})
@@ -176,7 +209,7 @@ export function RatingHistory({userId,currentRating=0,demoHistory=null}){
     const point=pointerPosition(event)
     const end={horizontal:clamp(point.horizontal),vertical:clamp(point.vertical)}
     setView(current=>{
-      const region=selectedRegion(drag.start,end,current,minRatingZoom)
+      const region=selectedRegion(drag.start,end,current,minTimeZoom,minRatingZoom)
       if(!region)return current
       return {horizontal:zoomToRegion(current.horizontal,region.horizontal),vertical:zoomToRegion(current.vertical,region.vertical)}
     })
@@ -191,15 +224,15 @@ export function RatingHistory({userId,currentRating=0,demoHistory=null}){
   const hasTooltip=inspected&&detail?.contest_id===inspected
   const tooltipX=hasTooltip?Math.min(plot.right-188,Math.max(plot.left,x(displayed.time)+12)):0
   const tooltipY=hasTooltip?Math.max(plot.top,Math.min(plot.bottom-49,y(detail.rating_after)-52)):0
-  const selection=drag?selectedRegion(drag.start,drag.end,view,minRatingZoom):null
+  const selection=drag?selectedRegion(drag.start,drag.end,view,minTimeZoom,minRatingZoom):null
 
   return <Section title={title}>
     <div className="rating-chart-body">
       <Alert>{query.error}</Alert>
-      <div className="rating-chart-controls" role="group" aria-label={tr('Thu phóng biểu đồ')}>
+      {timeline.length>0&&<div className="rating-chart-controls" role="group" aria-label={tr('Thu phóng biểu đồ')}>
         <small>{tr('Lăn chuột hoặc dùng phím + và − để thu phóng.')}</small>
         <button type="button" className="textlink" onClick={()=>{setView(fullView);setInspected(null)}} disabled={!zoomed}>{tr('Về toàn bộ lịch sử')}</button>
-      </div>
+      </div>}
       <div className="scroll rating-chart-scroll">
         <svg ref={chart} className="rating-chart" viewBox={`0 0 ${plot.width} ${plot.height}`} role="group" aria-label={title}
           tabIndex={0} onPointerEnter={moveDrag} onPointerLeave={()=>{pointerAnchor.current=null}}
@@ -220,7 +253,7 @@ export function RatingHistory({userId,currentRating=0,demoHistory=null}){
             <text textAnchor={xTicks.length===1?'middle':index===0?'start':index===xTicks.length-1?'end':'middle'}
               x={x(time)} y={plot.bottom+21}>{dateAxis.format(startTime+timeSpan*time)}</text>
           </g>)}
-          {timeline.length>1&&visible.length>0&&<polyline clipPath={`url(#${clipId})`} className="rating-line"
+          {timeline.length>1&&<polyline clipPath={`url(#${clipId})`} className="rating-line"
             points={timeline.map(({entry,time})=>x(time)+','+y(entry.rating_after)).join(' ')}/>}
           {!history.length&&currentRating>=min&&currentRating<=max&&<line clipPath={`url(#${clipId})`} className="rating-line rating-baseline"
             x1={plot.left} x2={plot.right} y1={y(currentRating)} y2={y(currentRating)}/>}
