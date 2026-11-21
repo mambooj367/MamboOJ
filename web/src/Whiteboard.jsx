@@ -418,7 +418,7 @@ function WhiteboardEditor({embedded=false,active=true,storage}){
           .map(element=>element.closest('[data-object]')?.dataset.object)
           .find(candidate=>candidate&&candidate!==id&&!insideErasedArea(items.find(item=>item.id===candidate),point))
       }
-      const chosen=handle||selected.has(id)?selection:items.filter(item=>item.id===id)
+      const chosen=handle||event.target.hasAttribute('data-selection-move')||selected.has(id)?selection:items.filter(item=>item.id===id)
       if(chosen.length){
         setSelected(new Set(chosen.map(item=>item.id)))
         gesture.current={kind:'selection',pointerId,items:chosen,point,handle,box:boardBounds(chosen)}
@@ -591,7 +591,7 @@ function WhiteboardEditor({embedded=false,active=true,storage}){
                 }}/>
             </g>}
             {selectionBounds&&<g className="whiteboard-object-selection">
-              <rect {...selectionBounds}/>
+              <rect {...selectionBounds} data-selection-move=""/>
               <line x1={selectionBounds.x+selectionBounds.width/2} x2={selectionBounds.x+selectionBounds.width/2}
                 y1={selectionBounds.y} y2={selectionBounds.y-22/view.scale}/>
               <circle data-rotate="" cx={selectionBounds.x+selectionBounds.width/2} cy={selectionBounds.y-22/view.scale} r={7/view.scale}/>

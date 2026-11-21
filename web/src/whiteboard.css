@@ -73,15 +73,15 @@
 .whiteboard-canvas:focus-visible{box-shadow:inset 0 0 0 2px var(--primary)}
 .whiteboard-pen,.whiteboard-line,.whiteboard-eraser{cursor:crosshair}
 .whiteboard-eraser[data-eraser-cursor]{cursor:none}
-.whiteboard-pan,.whiteboard-select [data-object]{cursor:grab}
-.whiteboard-pan:active,.whiteboard-select [data-object]:active{cursor:grabbing}
+.whiteboard-pan,.whiteboard-select :is([data-object],[data-selection-move]){cursor:grab}
+.whiteboard-pan:active,.whiteboard-select :is([data-object],[data-selection-move]):active{cursor:grabbing}
 .whiteboard-ink,.whiteboard-erase-hit{fill:none;stroke-linecap:round;stroke-linejoin:round}
 .whiteboard-ink{stroke:currentColor;pointer-events:none}
 .whiteboard-erase-hit{stroke:transparent;pointer-events:stroke}
 .whiteboard-table{fill:none;stroke:currentColor}
 .whiteboard-table rect{pointer-events:all}
 .whiteboard-object-selection rect{
-  fill:none;stroke:var(--primary);stroke-width:1.5;vector-effect:non-scaling-stroke;pointer-events:none;
+  fill:none;stroke:var(--primary);stroke-width:1.5;vector-effect:non-scaling-stroke;pointer-events:all;
 }
 .whiteboard-object-selection circle{
   fill:var(--panel);stroke:var(--primary);stroke-width:2;vector-effect:non-scaling-stroke;cursor:nwse-resize;
