@@ -1,12 +1,12 @@
 import React,{useState} from 'react'
 import {useLanguage} from './language'
 import {Alert,Icon,Link,PageTitle} from './ui'
-import {exampleGraph,graphLimits,graphText,parseGraph} from './graphModel'
+import {exampleGraph,graphLimits,graphText,parseGraph,treeRoot} from './graphModel'
 import {GraphCanvas} from './GraphCanvas'
 import './graphEditor.css'
 
 const modes=[
-  ['move','Di chuyển','move','Kéo đỉnh để di chuyển, kéo nền để dịch khung nhìn.'],
+  ['move','Di chuyển','move','Kéo đỉnh để di chuyển, kéo nền để dịch khung nhìn. Nhấp đúp vào đỉnh để khóa hoặc mở khóa.'],
   ['vertex','Thêm đỉnh','plus','Bấm vùng trống để thêm đỉnh.'],
   ['edge','Nối cạnh','connect','Chọn hai đỉnh để nối cạnh. Chọn cùng một đỉnh để tạo khuyên.'],
   ['delete','Xóa','trash','Bấm vào đỉnh hoặc cạnh để xóa.'],
@@ -33,20 +33,25 @@ export default function GraphEditor(){
   const [mode,setMode]=useState('move'),[selection,setSelection]=useState(null),[edgeFrom,setEdgeFrom]=useState(null)
   const [physics,setPhysics]=useState(()=>!window.matchMedia('(prefers-reduced-motion: reduce)').matches)
   const [directed,setDirected]=useState(false)
-  const [arrangement,setArrangement]=useState(0),[placement,setPlacement]=useState(null),[viewCommand,setViewCommand]=useState(null)
+  const [arrangement,setArrangement]=useState({kind:'free'}),[placement,setPlacement]=useState(null),[viewCommand,setViewCommand]=useState(null)
+  const [root,setRoot]=useState(''),[rootError,setRootError]=useState(false)
+  const isTree=arrangement.kind==='tree'
+  const currentRoot=isTree?treeRoot(graph.vertices,arrangement.root):null
 
-  function apply(event){
+  function apply(event,kind=arrangement.kind){
     event.preventDefault()
-    const result=parseGraph(draft??graphText(graph))
+    const result=draft==null?{graph}:parseGraph(draft)
     if(result.error){setError(result);return}
+    const label=root.trim()
+    if(kind==='tree'&&label&&!result.graph.vertices.includes(label)){setRootError(true);return}
     setGraph(result.graph)
     setDraft(null)
     setError(null)
+    setRootError(false)
     setSelection(null)
     setEdgeFrom(null)
     setPlacement(null)
-    setArrangement(value=>value+1)
-    setViewCommand({action:'reset'})
+    setArrangement({kind,root:kind==='tree'?label:null})
   }
 
   function addVertex(position){
@@ -65,6 +70,7 @@ export default function GraphEditor(){
     const vertices=kind==='vertex'?graph.vertices.filter(label=>label!==id):graph.vertices
     const edges=graph.edges.filter(edge=>kind==='edge'?edge.id!==id:edge.from!==id&&edge.to!==id)
     setGraph({vertices,edges})
+    if(kind==='vertex'&&id===root.trim())setRoot('')
     setSelection(null)
     setEdgeFrom(null)
   }
@@ -111,12 +117,12 @@ export default function GraphEditor(){
             </button>)}
           </div>
           <label className="graph-switch">
-            <input type="checkbox" checked={physics} onChange={event=>setPhysics(event.target.checked)}/>
+            <input type="checkbox" checked={!isTree&&physics} disabled={isTree} onChange={event=>setPhysics(event.target.checked)}/>
             {tr('Mô phỏng lực')}
           </label>
         </div>
         <div className="graph-stage">
-          <GraphCanvas graph={graph} directed={directed} physics={physics} mode={mode} selection={selection}
+          <GraphCanvas graph={graph} directed={directed} physics={!isTree&&physics} mode={mode} selection={selection}
             edgeFrom={edgeFrom} arrangement={arrangement} placement={placement} viewCommand={viewCommand}
             onVertex={vertexAction} onEdge={edgeAction} onAdd={addVertex} onClearSelection={()=>setSelection(null)}/>
           {!graph.vertices.length&&mode!=='vertex'&&<div className="graph-stage-empty">{tr('Chọn Thêm đỉnh hoặc nhập danh sách cạnh.')}</div>}
@@ -129,7 +135,7 @@ export default function GraphEditor(){
           </div>
         </div>
         <div className="graph-footer">
-          <small>{atLimit?tr('Giới hạn 100 đỉnh và 400 cạnh.'):modeTip}</small>
+          <small className="graph-tip">{atLimit?tr('Giới hạn 100 đỉnh và 400 cạnh.'):modeTip}</small>
           <small className="graph-count">{graph.vertices.length} {tr('đỉnh')} · {graph.edges.length} {tr('cạnh')}</small>
         </div>
       </section>
@@ -143,13 +149,28 @@ export default function GraphEditor(){
           <label>
             <span>{tr('Dữ liệu đồ thị')}</span>
             <textarea className="graph-input mono" spellCheck={false} autoCapitalize="off" maxLength={20000} rows={11}
-              value={draft??graphText(graph)} onChange={event=>{setDraft(event.target.value);setError(null)}}/>
+              value={draft??graphText(graph)} onChange={event=>{setDraft(event.target.value);setError(null);setRootError(false)}}/>
           </label>
           <small>{tr('Mỗi dòng là u v hoặc u v w (có trọng số). Nhập riêng u cho đỉnh cô lập.')}</small>
           <Alert>{error?tr('Dòng')+' '+error.line+' · '+tr(error.error):''}</Alert>
           <div className="graph-data-actions">
             <button type="submit" className="button">{tr('Áp dụng')}</button>
-            <button type="button" className="button secondary" onClick={()=>{setPlacement(null);setArrangement(value=>value+1);setViewCommand({action:'reset'})}}>{tr('Sắp xếp lại')}</button>
+            <button type="button" className="button secondary" onClick={()=>{setPlacement(null);setArrangement({kind:'free'});setRootError(false)}}>{tr(isTree?'Về bố cục tự do':'Sắp xếp lại')}</button>
+          </div>
+          <div className="graph-tree-controls">
+            <label>
+              <span>{tr('Gốc R')}</span>
+              <input type="text" value={root} maxLength={12} autoComplete="off" className="mono"
+                aria-invalid={rootError} aria-describedby="graph-tree-hint"
+                onChange={event=>{setRoot(event.target.value);setRootError(false)}}
+                onKeyDown={event=>{if(event.key==='Enter'&&!event.nativeEvent.isComposing)apply(event,'tree')}}/>
+            </label>
+            <small id="graph-tree-hint">{tr('Để trống để chọn đỉnh có chỉ số nhỏ nhất.')}</small>
+            <Alert>{rootError?tr('Đỉnh gốc R không có trong đồ thị.'):''}</Alert>
+            <div className="graph-data-actions">
+              <button type="button" className="button secondary" onClick={event=>apply(event,'tree')}>{tr('Xếp dạng cây')}</button>
+              {currentRoot!=null&&<small>{tr('Gốc hiện tại')}{' · '}{currentRoot}</small>}
+            </div>
           </div>
         </form>
         {selectionLabel&&<div className="graph-selection" aria-live="polite">

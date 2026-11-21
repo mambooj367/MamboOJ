@@ -37,6 +37,7 @@
 }
 .graph-switch{display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:650;cursor:pointer}
 .graph-switch input{width:15px;height:15px;margin:0;accent-color:var(--accent)}
+.graph-switch:has(:disabled){color:var(--muted);cursor:default}
 .graph-stage{
   isolation:isolate;position:relative;
   background:radial-gradient(circle,var(--graph-grid) 1px,transparent 1.25px) 0 0/19px 19px,
@@ -55,11 +56,14 @@
 .graph-viewport-actions{position:absolute;right:12px;bottom:12px;display:flex;gap:5px}
 .graph-viewport-actions .icon-btn{width:34px;height:34px;font-size:17px}
 .graph-footer{border-top:1px solid var(--line)}
+.graph-tip{flex:1 1 220px}
 .graph-count{white-space:nowrap;font-variant-numeric:tabular-nums}
 .graph-data-form{padding:0 16px 16px}
 .graph-input{width:100%;min-height:135px;font-family:"Cascadia Code",Consolas,monospace;font-size:13px;line-height:1.55}
 .graph-data-actions{display:flex;gap:8px;flex-wrap:wrap}
 .graph-data-actions .button{padding-inline:10px}
+.graph-tree-controls{display:grid;gap:8px;padding-top:12px;border-top:1px solid var(--line)}
+.graph-tree-controls .graph-data-actions{align-items:center}
 .graph-data-form .notice{margin:0}
 .graph-selection{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:12px 16px;border-top:1px solid var(--line);background:var(--raised)}
 
@@ -69,16 +73,17 @@
 .graph-edge-hit{fill:none;stroke:transparent;stroke-width:15;pointer-events:stroke}
 .graph-edge-line{fill:none;stroke:var(--graph-edge);stroke-width:2}
 .graph-edge:is(.active,:hover,:focus-visible) .graph-edge-line{stroke:var(--primary);stroke-width:3}
-.graph-edge:focus-visible,.graph-vertex:focus-visible{outline:none}
+.graph-edge:focus,.graph-vertex:focus{outline:none}
 .graph-weight,.graph-vertex-label{pointer-events:none;text-anchor:middle;fill:var(--text);font-weight:700}
 .graph-weight{font:700 13px Inter,system-ui,sans-serif;stroke:var(--input);stroke-width:5px;paint-order:stroke}
 .graph-vertex-target{fill:transparent}
 .graph-vertex-ring{fill:none;stroke:transparent;stroke-width:2}
 .graph-vertex-body{fill:var(--graph-node);stroke:var(--graph-edge);stroke-width:2px}
-.graph-vertex:is(.active,.pending,:focus-visible) .graph-vertex-ring{stroke:var(--primary)}
-.graph-vertex:is(.active,.pending,:hover) .graph-vertex-body{fill:color-mix(in srgb,var(--accent) 22%,var(--panel));stroke:var(--primary)}
-.graph-vertex.pending .graph-vertex-ring{stroke-dasharray:4 3}
-.graph-stage .graph-vertex{outline-offset:3px}
+.graph-vertex:is(.locked,.pending) .graph-vertex-ring{stroke:var(--primary)}
+.graph-vertex:is(.active,.locked,.pending,:hover,:focus-visible) .graph-vertex-body{fill:color-mix(in srgb,var(--accent) 22%,var(--panel));stroke:var(--primary)}
+.graph-vertex:focus-visible .graph-vertex-body{stroke-width:3px}
+.graph-vertex.pending:not(.locked) .graph-vertex-ring{stroke-dasharray:4 3}
+.graph-mode-move .graph-vertex.locked{cursor:default}
 @media(max-width:1030px){.graph-editor{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:450px){
   .graph-toolbar,.graph-footer{padding-inline:10px}

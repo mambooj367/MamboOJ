@@ -45,10 +45,10 @@ export function graphText({vertices,edges}){
 
 const bound=(value,min,max)=>Math.max(min,Math.min(max,value))
 
-export function moveNode(node,x,y){
+export function moveNode(node,x,y,bounds=graphSize){
   const margin=nodeRadius+5
-  node.x=bound(x,margin,graphSize.width-margin)
-  node.y=bound(y,margin,graphSize.height-margin)
+  node.x=bound(x,margin,bounds.width-margin)
+  node.y=bound(y,margin,bounds.height-margin)
   node.vx=0
   node.vy=0
 }
@@ -64,8 +64,65 @@ export function placeNodes(vertices,previous=new Map()){
   }))
 }
 
+const naturalOrder=new Intl.Collator('en',{numeric:true}).compare
+
+function compareVertices(a,b){
+  const aNumber=/^-?\d+$/.test(a),bNumber=/^-?\d+$/.test(b)
+  if(aNumber&&bNumber)return Number(a)-Number(b)||naturalOrder(a,b)
+  if(aNumber!==bNumber)return aNumber?-1:1
+  return naturalOrder(a,b)
+}
+
+export function treeRoot(vertices,root){
+  return vertices.includes(root)?root:vertices.reduce((smallest,label)=>
+    smallest==null||compareVertices(label,smallest)<0?label:smallest,null)
+}
+
+export function placeTree({vertices,edges},root){
+  const adjacent=new Map(vertices.map(label=>[label,new Set()]))
+  for(const {from,to} of edges){
+    adjacent.get(from).add(to)
+    adjacent.get(to).add(from)
+  }
+  const sorted=vertices.slice().sort(compareVertices)
+  const roots=[treeRoot(vertices,root),...sorted].filter(label=>label!=null)
+  const visited=new Set(),nodes=new Map()
+  const xGap=72,yGap=82,padding=66
+  let nextLeaf=0,maxDepth=0
+  for(const label of roots){
+    if(visited.has(label))continue
+    const branch=[{label,depth:0,children:[]}]
+    visited.add(label)
+    // Build a spanning tree for each component and keep the other edges for rendering.
+    for(const node of branch){
+      for(const neighbor of [...adjacent.get(node.label)].sort(compareVertices)){
+        if(visited.has(neighbor))continue
+        visited.add(neighbor)
+        const child={label:neighbor,depth:node.depth+1,children:[]}
+        branch.push(child)
+        node.children.push(child)
+      }
+    }
+    function position(node){
+      node.children.forEach(position)
+      const {children,depth}=node
+      const x=children.length?(nodes.get(children[0].label).x+nodes.get(children.at(-1).label).x)/2:nextLeaf++*xGap
+      maxDepth=Math.max(maxDepth,depth)
+      nodes.set(node.label,{x,y:depth*yGap,vx:0,vy:0})
+    }
+    position(branch[0])
+  }
+  const width=Math.max(0,nextLeaf-1)*xGap,height=maxDepth*yGap
+  const bounds={width:Math.max(graphSize.width,width+2*padding),height:Math.max(graphSize.height,height+2*padding)}
+  for(const node of nodes.values()){
+    node.x+=(bounds.width-width)/2
+    node.y+=(bounds.height-height)/2
+  }
+  return {nodes,bounds}
+}
+
 // Springs pull adjacent vertices together while all pairs repel.
-export function tickGraph(nodes,edges,pinned){
+export function tickGraph(nodes,edges,pinned,bounds=graphSize){
   const entries=[...nodes.values()]
   for(let i=0;i<entries.length;i++){
     for(let j=i+1;j<entries.length;j++){
@@ -95,14 +152,14 @@ export function tickGraph(nodes,edges,pinned){
   let motion=0
   const margin=nodeRadius+5
   for(const [label,node] of nodes){
-    if(label===pinned){
+    if(label===pinned||node.locked){
       node.vx=node.vy=0
       continue
     }
-    node.vx=bound((node.vx+(graphSize.width/2-node.x)*.003)*.79,-14,14)
-    node.vy=bound((node.vy+(graphSize.height/2-node.y)*.003)*.79,-14,14)
-    const x=bound(node.x+node.vx,margin,graphSize.width-margin)
-    const y=bound(node.y+node.vy,margin,graphSize.height-margin)
+    node.vx=bound((node.vx+(bounds.width/2-node.x)*.003)*.79,-14,14)
+    node.vy=bound((node.vy+(bounds.height/2-node.y)*.003)*.79,-14,14)
+    const x=bound(node.x+node.vx,margin,bounds.width-margin)
+    const y=bound(node.y+node.vy,margin,bounds.height-margin)
     motion=Math.max(motion,Math.hypot(x-node.x,y-node.y))
     node.x=x
     node.y=y

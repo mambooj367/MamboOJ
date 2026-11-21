@@ -1,6 +1,6 @@
 import React,{useCallback,useEffect,useId,useLayoutEffect,useMemo,useRef,useState} from 'react'
 import {useLanguage} from './language'
-import {edgeShape,graphSize,groupEdges,moveNode,nodeRadius,placeNodes,tickGraph} from './graphModel'
+import {edgeShape,graphSize,groupEdges,moveNode,nodeRadius,placeNodes,placeTree,tickGraph} from './graphModel'
 
 const defaultView={x:0,y:0,scale:1}
 const noWake=()=>{}
@@ -9,8 +9,13 @@ function eventPoint(svg,event){
   return new DOMPoint(event.clientX,event.clientY).matrixTransform(svg.getScreenCTM().inverse())
 }
 
-function zoomAt(view,point,factor){
-  const scale=Math.max(.45,Math.min(3,view.scale*factor))
+function fitView(bounds){
+  const scale=Math.min(graphSize.width/bounds.width,graphSize.height/bounds.height)
+  return {scale,x:(graphSize.width-bounds.width*scale)/2,y:(graphSize.height-bounds.height*scale)/2}
+}
+
+function zoomAt(view,point,factor,bounds){
+  const scale=Math.max(Math.min(.45,fitView(bounds).scale),Math.min(3,view.scale*factor))
   const ratio=scale/view.scale
   return {scale,x:point.x-(point.x-view.x)*ratio,y:point.y-(point.y-view.y)*ratio}
 }
@@ -28,24 +33,40 @@ export function GraphCanvas({
   const {tr}=useLanguage()
   const arrow=useId()
   const svg=useRef(null),nodes=useRef(null),gesture=useRef(null),wake=useRef(noWake)
+  const bounds=useRef(graphSize)
   const lastArrangement=useRef(arrangement),lastPlacement=useRef(null)
   const [view,setView]=useState(defaultView)
   const [positions,setPositions]=useState(()=>placeNodes(graph.vertices))
   const edges=useMemo(()=>groupEdges(graph.edges),[graph.edges])
   const redraw=useCallback(()=>{
-    setPositions(new Map([...nodes.current].map(([label,{x,y}])=>[label,{x,y}])))
+    setPositions(new Map([...nodes.current].map(([label,{x,y,locked}])=>[label,{x,y,locked}])))
   },[])
 
   useLayoutEffect(()=>{
     const reuse=arrangement===lastArrangement.current
-    nodes.current=placeNodes(graph.vertices,reuse?nodes.current??undefined:undefined)
+    const previous=nodes.current
+    const layout=arrangement.kind==='tree'?placeTree(graph,arrangement.root):{
+      nodes:placeNodes(graph.vertices,reuse?previous??undefined:undefined),bounds:graphSize,
+    }
+    let {width,height}=layout.bounds
+    for(const label of graph.vertices){
+      const node=previous?.get(label)
+      if(!node?.locked)continue
+      layout.nodes.set(label,node)
+      width=Math.max(width,node.x+nodeRadius+5)
+      height=Math.max(height,node.y+nodeRadius+5)
+    }
+    const resize=width!==bounds.current.width||height!==bounds.current.height
+    bounds.current={width,height}
+    nodes.current=layout.nodes
     lastArrangement.current=arrangement
     if(placement&&placement!==lastPlacement.current&&nodes.current.has(placement.label)){
-      moveNode(nodes.current.get(placement.label),placement.x,placement.y)
+      moveNode(nodes.current.get(placement.label),placement.x,placement.y,bounds.current)
     }
     lastPlacement.current=placement
+    if(!reuse||resize)setView(fitView(bounds.current))
     redraw()
-  },[graph.vertices,arrangement,placement,redraw])
+  },[graph,arrangement,placement,redraw])
 
   useLayoutEffect(()=>{
     if(!physics){wake.current=noWake;return}
@@ -55,7 +76,7 @@ export function GraphCanvas({
       if(time-lastTime>=1000/65){
         lastTime=time
         const pinned=gesture.current?.vertex
-        const movement=tickGraph(nodes.current,graph.edges,pinned)
+        const movement=tickGraph(nodes.current,graph.edges,pinned,bounds.current)
         quiet=!pinned&&movement<.15?quiet+1:0
         steps=pinned?0:steps+1
         redraw()
@@ -78,8 +99,8 @@ export function GraphCanvas({
 
   useLayoutEffect(()=>{
     if(!viewCommand)return
-    if(viewCommand.action==='reset')setView(defaultView)
-    else setView(current=>zoomAt(current,{x:graphSize.width/2,y:graphSize.height/2},viewCommand.action==='in'?1.25:.8))
+    if(viewCommand.action==='reset')setView(fitView(bounds.current))
+    else setView(current=>zoomAt(current,{x:graphSize.width/2,y:graphSize.height/2},viewCommand.action==='in'?1.25:.8,bounds.current))
   },[viewCommand])
 
   useEffect(()=>{
@@ -91,19 +112,22 @@ export function GraphCanvas({
       event.preventDefault()
       const delta=event.deltaY*(event.deltaMode===1?16:event.deltaMode===2?graphSize.height:1)
       const factor=Math.exp(-Math.max(-.6,Math.min(.6,delta*.002)))
-      setView(current=>zoomAt(current,point,factor))
+      setView(current=>zoomAt(current,point,factor,bounds.current))
     }
     canvas.addEventListener('wheel',wheel,{passive:false})
     return ()=>canvas.removeEventListener('wheel',wheel)
   },[])
 
   function start(event){
-    if(mode!=='move'||event.button!==0||event.target.closest('[data-edge]'))return
-    const vertex=event.target.closest('[data-vertex]')?.dataset.vertex
+    if(mode!=='move'||event.button!==0||gesture.current||event.target.closest('[data-edge]'))return
+    const vertexElement=event.target.closest('[data-vertex]')
+    const vertex=vertexElement?.dataset.vertex
     const start=eventPoint(svg.current,event)
     const node=vertex==null?null:nodes.current.get(vertex)
+    if(node?.locked)return
     gesture.current={pointerId:event.pointerId,vertex,start,x:node?.x??view.x,y:node?.y??view.y}
-    svg.current.setPointerCapture(event.pointerId)
+    const pointerTarget=vertexElement??svg.current
+    pointerTarget.setPointerCapture(event.pointerId)
     if(node){onVertex(vertex);wake.current()}
     else onClearSelection()
   }
@@ -114,7 +138,9 @@ export function GraphCanvas({
     const point=eventPoint(svg.current,event)
     const dx=point.x-drag.start.x,dy=point.y-drag.start.y
     if(drag.vertex!=null&&nodes.current.has(drag.vertex)){
-      moveNode(nodes.current.get(drag.vertex),drag.x+dx/view.scale,drag.y+dy/view.scale)
+      const node=nodes.current.get(drag.vertex)
+      if(node.locked)return
+      moveNode(node,drag.x+dx/view.scale,drag.y+dy/view.scale,bounds.current)
       redraw()
       wake.current()
     }else if(drag.vertex==null){
@@ -134,6 +160,14 @@ export function GraphCanvas({
     if(point.x<0||point.y<0||point.x>graphSize.width||point.y>graphSize.height)return
     const x=(point.x-view.x)/view.scale,y=(point.y-view.y)/view.scale
     onAdd({x,y})
+  }
+
+  function toggleLock(label){
+    const node=nodes.current.get(label)
+    node.locked=!node.locked
+    node.vx=node.vy=0
+    redraw()
+    wake.current()
   }
 
   return <svg ref={svg} className={'graph-canvas graph-mode-'+mode} viewBox={`0 0 ${graphSize.width} ${graphSize.height}`}
@@ -168,10 +202,16 @@ export function GraphCanvas({
         const point=positions.get(label)
         if(!point)return null
         const active=selection?.kind==='vertex'&&selection.id===label
-        return <g key={label} data-vertex={label} className={'graph-vertex'+(active?' active':'')+(edgeFrom===label?' pending':'')}
+        return <g key={label} data-vertex={label} className={'graph-vertex'+(active?' active':'')+(edgeFrom===label?' pending':'')+(point.locked?' locked':'')}
           transform={`translate(${point.x} ${point.y})`} role="button" tabIndex={0} aria-pressed={active}
-          aria-label={tr('Đỉnh')+' '+label} onClick={event=>{event.stopPropagation();onVertex(label)}}
-          onKeyDown={event=>keyboardActivate(event,()=>onVertex(label))}>
+          aria-label={tr('Đỉnh')+' '+label+(point.locked?' · '+tr('Đã khóa'):'')}
+          aria-keyshortcuts={mode==='move'?'L':undefined}
+          onClick={event=>{event.stopPropagation();onVertex(label)}}
+          onDoubleClick={()=>{if(mode==='move')toggleLock(label)}}
+          onKeyDown={event=>{
+            if(mode==='move'&&event.key.toLowerCase()==='l'&&!event.repeat)toggleLock(label)
+            else keyboardActivate(event,()=>onVertex(label))
+          }}>
           <circle className="graph-vertex-target" r={nodeRadius+7}/>
           <circle className="graph-vertex-ring" r={nodeRadius+4}/>
           <circle className="graph-vertex-body" r={nodeRadius}/>
