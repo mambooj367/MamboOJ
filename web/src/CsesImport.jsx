@@ -27,7 +27,7 @@ async function readPackage(file,folder){
   const bundle=JSON.parse(await new Blob(chunks).text())
   const invalid=new Error(isTddl?'Gói đề và test không hợp lệ.':'Gói CSES không hợp lệ.')
   const format=isDong?'mambo-tddl26-dong-1':isTddl?'mambo-tddl26-1':'mambo-cses-1'
-  if(bundle?.format!==format||!Array.isArray(bundle.problems)||!bundle.problems.length||bundle.problems.length>(isDong?28:isTddl?26:400)){
+  if(bundle?.format!==format||!Array.isArray(bundle.problems)||!bundle.problems.length||bundle.problems.length>(isDong?29:isTddl?26:400)){
     throw invalid
   }
   const slugs=new Set()

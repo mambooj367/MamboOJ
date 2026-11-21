@@ -1,4 +1,24 @@
 {
+  "TDDL26_DONG_D13LINE2": {
+    "slug": "TDDL26_DONG_D13LINE2",
+    "title": "Xếp hàng 2",
+    "statement": "Cho bàn cờ kích thước $m\\times n$. Các ô cấm không thể đi vào. Mỗi quân mã di chuyển theo luật cờ vua. Trong một bước, chênh lệch hàng và cột là 1 và 2 hoặc 2 và 1, và ô đích phải là ô tự do. Nhiều quân mã có thể đứng cùng một ô trong quá trình di chuyển.\n\nDi chuyển các quân mã sao cho chúng chiếm các ô riêng biệt liên tiếp trên cùng một hàng. Hãy tối thiểu hóa số bước của quân phải đi nhiều bước nhất.",
+    "input_format": "- Dòng đầu chứa hai số $m,n$.\n- Mỗi dòng trong $m$ dòng tiếp theo chứa một xâu $n$ ký tự. Dấu `.` biểu diễn ô trống, `#` biểu diễn ô cấm và `M` biểu diễn vị trí ban đầu của quân mã.",
+    "output_format": "In số nguyên nhỏ nhất có thể của số bước đi nhiều nhất của một quân mã.",
+    "constraints": "- Subtask 1: $m,n\\le 20$ và có 2 quân mã.\n- Subtask 2: $m,n\\le 50$ và có 5 quân mã.\n- Subtask 3: $m,n\\le 50$ và có không quá 15 quân mã.\n- Subtask 4: $m,n\\le 100$ và có không quá 50 quân mã.",
+    "samples": [
+      {
+        "input": "2 5\nM..M.\n.....\n",
+        "output": "1\n"
+      }
+    ],
+    "time_ms": 2000,
+    "memory_mb": 500,
+    "output_kb": 1024,
+    "points": 100,
+    "source": "HNOJ",
+    "tags": []
+  },
   "TDDL26_DONG_D10KVTREE": {
     "slug": "TDDL26_DONG_D10KVTREE",
     "title": "kvtree",

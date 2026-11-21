@@ -87,8 +87,9 @@ function App(){
  const dongStatements=useLoad(()=>loadDong?loadDongStatements():null,[loadDong])
  const problemset=useMemo(()=>{
    if(!showDongCatalog||!dongStatements.data)return problems
-   const listed=new Set(problems.map(problem=>problem.slug))
-   return [...problems,...Object.values(dongStatements.data).filter(problem=>!listed.has(problem.slug))]
+   const listed=new Map(problems.map(problem=>[problem.slug,problem]))
+   const ordered=Object.values(dongStatements.data).map(problem=>listed.get(problem.slug)??problem)
+   return [...ordered,...problems.filter(problem=>!Object.hasOwn(dongStatements.data,problem.slug))]
  },[problems,dongStatements.data,showDongCatalog])
  const health=useLoad(()=>db?rpc('health'):null,[],30000,{keepData:true})
  const stats=useLoad(()=>profile?.enabled?rpc('stats',{p_user:userId}):null,[userId,profile?.enabled],20000)

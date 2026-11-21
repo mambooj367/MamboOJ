@@ -27,7 +27,6 @@ export function Problemset({problems:catalog,stats,params,loading}){
  const inTddl=folder===tddlFolder||inDong
  const problems=inTddl?catalog.filter(problem=>tddlProblemFolder(problem.slug)===folder):catalog
  if(folder===tddlFolder)problems.sort((a,b)=>(tddlLabels.get(a.slug)??'ZZ').localeCompare(tddlLabels.get(b.slug)??'ZZ'))
- if(inDong)problems.sort((a,b)=>a.slug.localeCompare(b.slug,'en'))
  const labels=inDong?new Map(problems.map((problem,index)=>[problem.slug,index+1])):folder===tddlFolder?tddlLabels:undefined
  if(folder==='cses')return <CsesFolder problems={problems} groupId={params.get('group')} solved={solved}/>
  if(loading)return <><PageTitle title={inTddl||folder===tddlRoot?folder:tr('Kho bài tập')}/><Empty>{tr('Đang tải…')}</Empty></>
