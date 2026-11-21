@@ -76,6 +76,8 @@ Tệp môi trường điều chỉnh `JUDGE_MAX_MEMORY_MB`, `JUDGE_BOX_ID` và `
 
 Các bài trong `TDDL26_Dong` có giới hạn bộ nhớ 500 MiB. Trên máy worker có đủ RAM, đặt `JUDGE_MAX_MEMORY_MB=512` trong tệp môi trường và khởi động lại dịch vụ. Cài lại các tệp worker ở bước 2 trước khi công bố `vlan` và `asktreez`.
 
+Cài lại worker theo bước 2 và khởi động lại trước khi công bố `PILLAR`, `RELIEF` và `SCALE` trong `TDDL_Thuan`. Ba bài dùng bộ chấm điểm từng phần trong `judge/thuan.py`.
+
 ## 4. Chuyển sang VPS
 
 Dùng VM Linux riêng có systemd/cgroup v2 hiện đại và tối thiểu khoảng 2 GiB RAM cho cấu hình mặc định. Thực hiện phần Linux ở trên và chạy `doctor` trước. Dừng worker WSL rồi đăng ký bộ key mới ở VPS, sau đó bật worker VPS. Giữ cùng project Supabase và frontend.

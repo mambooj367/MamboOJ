@@ -7,9 +7,12 @@ const categoryIds=new Set(categories.map(group=>group.id))
 export const problemTextFields=['title','statement','input_format','output_format','constraints']
 export const tddlFolder='TDDL26_Thai'
 export const tddlDongFolder='TDDL26_Dong'
+export const tddlThuanFolder='TDDL_Thuan'
+export const tddlFolders=[tddlFolder,tddlDongFolder,tddlThuanFolder]
 export const tddlRoot='TDDL26'
 
 export function tddlProblemFolder(slug){
+  if(/^TDDL26_THUAN_[A-Z0-9]+$/.test(slug))return tddlThuanFolder
   if(/^TDDL26_DONG_[A-Z0-9]+$/.test(slug))return tddlDongFolder
   if(/^TDDL26_[A-Z0-9]+$/.test(slug))return tddlFolder
   return null

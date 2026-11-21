@@ -11,6 +11,7 @@ import time
 from pathlib import Path
 
 from dong import ASKTREE, VLAN, AskTree, play, vlan_accepts
+from thuan import PARTIAL_CHECKERS
 
 SAFE_ENV = {"PATH": "/usr/bin:/bin", "LANG": "C", "LC_ALL": "C"}
 CPP = {f"cpp{n}": f"-std=gnu++{n}" for n in (11, 14, 17, 20, 23)}
@@ -141,8 +142,15 @@ class Sandbox:
                 return v, math.ceil(float(meta["time"])*1000), int(meta["cg-mem"]), out, err.read(2000)
 
     def judge(self, job, cancelled=lambda:False, report=lambda case:None):
-        deadline=time.monotonic()+int(os.environ.get("JUDGE_BUDGET_SECONDS","240"))
         lang,src,limits=job["language"],job["source"].encode(),job["limits"]
+        partial = PARTIAL_CHECKERS.get(job.get("slug"))
+        default_budget = 240
+        if partial:
+            # Partial scoring runs every test, including after a timeout.
+            case_wall_budget = 2 * limits["time_ms"]/1000 + 7
+            default_budget = max(default_budget, math.ceil(45 + len(job["cases"]) * case_wall_budget))
+        budget = int(os.environ.get("JUDGE_BUDGET_SECONDS", str(default_budget)))
+        deadline = time.monotonic() + budget
         if lang not in self.languages or not 32<=limits["memory_mb"]<=self.max_memory:
             raise InfrastructureError("Worker incompatible with this job")
         is_cpp = lang in CPP
@@ -180,7 +188,8 @@ class Sandbox:
             if not group_cases:
                 raise InfrastructureError("Test group is empty")
             passed=0
-            verdict="AC"
+            fractions=[]
+            group_verdict="AC"
             for number,case in group_cases:
                 if cancelled():
                     raise InfrastructureError("Lease lost")
@@ -201,7 +210,12 @@ class Sandbox:
                             limits["memory_mb"],limits["output_kb"]+1,cap,1,deadline)
                 peak_ms=max(peak_ms,ms)
                 peak_kb=max(peak_kb,kb)
-                if verdict=="AC" and not interactive:
+                if partial:
+                    fraction=partial(case,out) if verdict=="AC" else 0
+                    fractions.append(fraction)
+                    if verdict=="AC" and fraction<1:
+                        verdict="WA"
+                elif verdict=="AC" and not interactive:
                     valid = (vlan_accepts(case,out) if job.get("slug")==VLAN
                              else out.split()==case["expected"].encode().split())
                     if not valid:
@@ -210,9 +224,17 @@ class Sandbox:
                 if verdict!="AC":
                     if first_fail=="AC":
                         first_fail=verdict
-                    break
-                passed+=1
-            earned=int(weight) if verdict=="AC" else 0
+                    if group_verdict=="AC":
+                        group_verdict=verdict
+                    if not partial:
+                        break
+                else:
+                    passed+=1
+            if partial:
+                earned=round(int(weight)*math.fsum(fractions)/len(group_cases),8)
+            else:
+                earned=int(weight) if group_verdict=="AC" else 0
             score+=earned
-            groups.append(dict(group=int(group),passed=passed,total=len(group_cases),verdict=verdict,score=earned))
+            groups.append(dict(group=int(group),passed=passed,total=len(group_cases),verdict=group_verdict,score=earned))
+        score=100 if first_fail=="AC" else min(round(score,8),99.99999999)
         return dict(verdict=first_fail,score=score,time_ms=peak_ms,memory_kb=peak_kb,groups=groups)

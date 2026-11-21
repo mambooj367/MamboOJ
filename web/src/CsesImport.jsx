@@ -2,13 +2,14 @@ import React,{useState} from 'react'
 import {db,rows,value} from './api'
 import {useLanguage} from './language'
 import {Alert} from './ui'
-import {tddlDongFolder,tddlFolder,tddlProblemFolder} from './problemMetadata'
+import {tddlDongFolder,tddlFolder,tddlProblemFolder,tddlThuanFolder} from './problemMetadata'
 
 const mib=1024*1024
 
 async function readPackage(file,folder){
   const isTddl=Boolean(folder)
   const isDong=folder===tddlDongFolder
+  const isThuan=folder===tddlThuanFolder
   if(file.size>(isTddl?24:8)*mib)throw new Error(isTddl?'Gói đề và test vượt quá 24 MiB.':'Gói CSES vượt quá 8 MiB.')
   const reader=file.stream().pipeThrough(new DecompressionStream('gzip')).getReader()
   const chunks=[]
@@ -26,8 +27,8 @@ async function readPackage(file,folder){
   }
   const bundle=JSON.parse(await new Blob(chunks).text())
   const invalid=new Error(isTddl?'Gói đề và test không hợp lệ.':'Gói CSES không hợp lệ.')
-  const format=isDong?'mambo-tddl26-dong-1':isTddl?'mambo-tddl26-1':'mambo-cses-1'
-  if(bundle?.format!==format||!Array.isArray(bundle.problems)||!bundle.problems.length||bundle.problems.length>(isDong?29:isTddl?26:400)){
+  const format=isThuan?'mambo-tddl26-thuan-1':isDong?'mambo-tddl26-dong-1':isTddl?'mambo-tddl26-1':'mambo-cses-1'
+  if(bundle?.format!==format||!Array.isArray(bundle.problems)||!bundle.problems.length||bundle.problems.length>(isThuan?18:isDong?29:isTddl?26:400)){
     throw invalid
   }
   const slugs=new Set()
@@ -35,8 +36,8 @@ async function readPackage(file,folder){
     const {info,cases,weights,published}=item||{}
     if(!info||slugs.has(info.slug)||!Array.isArray(cases)||!cases.length||cases.length>64)throw invalid
     if(isTddl){
-      if(tddlProblemFolder(info.slug)!==folder||(!isDong&&info.author!=='thai9cdb1')||cases.length!==50||
-        typeof published!=='boolean'||!validTddlGroups(weights,cases,isDong?50:4))throw invalid
+      if(tddlProblemFolder(info.slug)!==folder||(folder===tddlFolder&&info.author!=='thai9cdb1')||cases.length!==50||
+        typeof published!=='boolean'||!validTddlGroups(weights,cases,isDong?50:isThuan?6:4))throw invalid
     }else if(!/^[1-9][0-9]{0,6}$/.test(info.cses_id)||info.slug!=='CSES'+info.cses_id)throw invalid
     slugs.add(info.slug)
   }
@@ -63,7 +64,7 @@ export function TddlImport({reload,folder=tddlFolder}){return <ProblemImport rel
 function ProblemImport({reload,folder}){
   const {tr}=useLanguage()
   const isTddl=Boolean(folder)
-  const isDong=folder===tddlDongFolder
+  const multiple=folder===tddlDongFolder||folder===tddlThuanFolder
   const [files,setFiles]=useState([]),[busy,setBusy]=useState(false),[progress,setProgress]=useState(null),[note,setNote]=useState('')
 
   const [errors,setErrors]=useState([])
@@ -116,10 +117,10 @@ function ProblemImport({reload,folder}){
   return <details className="problem-translation">
     <summary>{isTddl?tr('Nhập bộ đề')+' '+folder:tr('Nhập bộ đề CSES')}</summary>
     <form className="form-stack" onSubmit={importPackages}>
-      <label>{isTddl?tr('Gói đề và test')+' '+folder:tr('Gói đề và test CSES')}<input type="file" accept=".gz,application/gzip" disabled={busy} multiple={isDong} required
+      <label>{isTddl?tr('Gói đề và test')+' '+folder:tr('Gói đề và test CSES')}<input type="file" accept=".gz,application/gzip" disabled={busy} multiple={multiple} required
         onChange={event=>{setFiles(Array.from(event.target.files));setNote('');setErrors([]);setProgress(null)}}/></label>
       <button className="button" type="submit" disabled={!files.length||busy}>{tr(busy?'Đang nhập…':'Nhập và công bố')}</button>
-      {busy&&isDong&&progress&&<small>{progress.file}</small>}
+      {busy&&multiple&&progress&&<small>{progress.file}</small>}
       {!!progress?.total&&<progress aria-label={tr('Tiến độ nhập bài')} value={progress.done} max={progress.total}/>}
       <Alert>{note}</Alert>
       {errors.map((error,index)=><Alert key={index}>{error}</Alert>)}

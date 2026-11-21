@@ -3,7 +3,7 @@ import React,{useState} from 'react'
 import {href,rpc,useLoad} from './api'
 import {Icon,Link,Empty,Section,PageTitle,Rating} from './ui'
 import {CsesFolder} from './CsesFolder'
-import {tddlDongFolder,tddlFolder,tddlProblemFolder,tddlRoot,validRating} from './problemMetadata'
+import {tddlFolder,tddlFolders,tddlProblemFolder,tddlRoot,validRating} from './problemMetadata'
 
 // The TDDL26 handout assigns these labels independently of search and filters.
 const tddlOrder=[
@@ -23,17 +23,17 @@ export function Problemset({problems:catalog,stats,params,loading}){
  const [q,setQ]=useState(''),[rating,setRating]=useState(''),[tag,setTag]=useState(params.get('topic')||''),[status,setStatus]=useState('')
  const solved=stats?.solved||[]
  const folder=params.get('folder')
- const inDong=folder===tddlDongFolder
- const inTddl=folder===tddlFolder||inDong
+ const inTddl=tddlFolders.includes(folder)
+ const numbered=inTddl&&folder!==tddlFolder
  const problems=inTddl?catalog.filter(problem=>tddlProblemFolder(problem.slug)===folder):catalog
  if(folder===tddlFolder)problems.sort((a,b)=>(tddlLabels.get(a.slug)??'ZZ').localeCompare(tddlLabels.get(b.slug)??'ZZ'))
- const labels=inDong?new Map(problems.map((problem,index)=>[problem.slug,index+1])):folder===tddlFolder?tddlLabels:undefined
+ const labels=numbered?new Map(problems.map((problem,index)=>[problem.slug,index+1])):folder===tddlFolder?tddlLabels:undefined
  if(folder==='cses')return <CsesFolder problems={problems} groupId={params.get('group')} solved={solved}/>
  if(loading)return <><PageTitle title={inTddl||folder===tddlRoot?folder:tr('Kho bài tập')}/><Empty>{tr('Đang tải…')}</Empty></>
  const tddlLink=<Link className="button secondary" to={'problems?folder='+tddlRoot}><Icon name="folder"/>{tddlRoot}</Link>
  if(folder===tddlRoot)return <>
    <PageTitle title={tddlRoot} action={<Link className="button secondary" to="problems">{tr('Kho bài tập')}</Link>}/>
-   <div className="tiles">{[tddlFolder,tddlDongFolder].map(child=><Link className="panel tile cses-folder" key={child} to={'problems?folder='+child}>
+   <div className="tiles">{tddlFolders.map(child=><Link className="panel tile cses-folder" key={child} to={'problems?folder='+child}>
      <span className="square violet"><Icon name="folder"/></span>
      <div><h2>{child}</h2><small>{catalog.filter(problem=>tddlProblemFolder(problem.slug)===child).length} {tr('Bài tập')}</small></div>
    </Link>)}</div>
@@ -59,7 +59,7 @@ export function Problemset({problems:catalog,stats,params,loading}){
        <select aria-label={tr("Chủ đề")} value={tag} onChange={e=>setTag(e.target.value)}><option value="">{tr("Mọi chủ đề")}</option>{topics.map(t=><option key={t}>{t}</option>)}</select>
        <select aria-label={tr("Trạng thái")} value={status} onChange={e=>setStatus(e.target.value)}><option value="">{tr("Mọi trạng thái")}</option><option value="ac">{tr("Đã giải")}</option><option value="other">{tr("Chưa giải")}</option></select>
      </div>
-     <ProblemRows items={items} solved={solved} labels={labels} labelTitle={inDong?tr("STT"):undefined}/>
+     <ProblemRows items={items} solved={solved} labels={labels} labelTitle={numbered?tr("STT"):undefined}/>
    </div>
  </>
 }

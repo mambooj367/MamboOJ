@@ -10,7 +10,7 @@ import {Admin} from './Admin'
 import {VisitCaptcha} from './VisitCaptcha'
 import {ContentMotion} from './ContentMotion'
 import {MotionProvider} from './motion'
-import {localizeProblem,tddlDongFolder,tddlProblemFolder,tddlRoot} from './problemMetadata'
+import {localizeProblem,tddlDongFolder,tddlProblemFolder,tddlRoot,tddlThuanFolder} from './problemMetadata'
 import './style.css'
 import './interface.css'
 
@@ -22,7 +22,10 @@ const loadSubmission=()=>import('./Submission')
 const loadGraph=()=>import('./GraphEditor')
 const loadWhiteboard=()=>import('./Whiteboard')
 const loadWorkspace=()=>import('./ProblemWorkspace')
-const loadDongStatements=()=>import('./dong-statements.json').then(module=>module.default)
+const catalogLoaders={
+ [tddlDongFolder]:()=>import('./dong-statements.json').then(module=>module.default),
+ [tddlThuanFolder]:()=>import('./thuan-statements.json').then(module=>module.default),
+}
 const Profile=lazy(()=>loadProfile().then(module=>({default:module.Profile})))
 const Detail=lazy(()=>loadSubmission().then(module=>({default:module.Detail})))
 const Submit=lazy(()=>loadSubmission().then(module=>({default:module.Submit})))
@@ -42,9 +45,10 @@ function App(){
  const [authError,setAuthError]=useState('')
  const [page='',id]=route.parts, contestId=route.params.get('contest')
  const folder=route.params.get('folder')
- const showDongCatalog=page==='problems'&&!id&&(folder===tddlRoot||folder===tddlDongFolder)
- const showDongDetail=(page==='problems'||page==='submit')&&!contestId&&tddlProblemFolder(id)===tddlDongFolder
- const loadDong=showDongCatalog||showDongDetail
+ const showFolderCatalog=page==='problems'&&!id&&(folder===tddlRoot||Object.hasOwn(catalogLoaders,folder))
+ const detailFolder=tddlProblemFolder(id)
+ const showFolderDetail=(page==='problems'||page==='submit')&&!contestId&&Object.hasOwn(catalogLoaders,detailFolder)
+ const statementFolder=showFolderCatalog?folder:showFolderDetail?detailFolder:null
  const userId=session?.user.id
  useEffect(()=>{
    const media=window.matchMedia('(max-width:825px)')
@@ -84,13 +88,19 @@ function App(){
    return results.map(row=>row.info)
  },[userId])
  const problems=useMemo(()=>(list.data??[]).map(problem=>localizeProblem(problem,language)),[list.data,language])
- const dongStatements=useLoad(()=>loadDong?loadDongStatements():null,[loadDong])
+ const catalog=useLoad(async()=>{
+   if(!statementFolder)return null
+   const loaders=statementFolder===tddlRoot?Object.values(catalogLoaders):[catalogLoaders[statementFolder]]
+   const entries=await Promise.all(loaders.map(load=>load()))
+   return {folder:statementFolder,entries:Object.assign({},...entries)}
+ },[statementFolder])
+ const statements=catalog.data?.folder===statementFolder?catalog.data?.entries:null
  const problemset=useMemo(()=>{
-   if(!showDongCatalog||!dongStatements.data)return problems
+   if(!showFolderCatalog||!statements)return problems
    const listed=new Map(problems.map(problem=>[problem.slug,problem]))
-   const ordered=Object.values(dongStatements.data).map(problem=>listed.get(problem.slug)??problem)
-   return [...ordered,...problems.filter(problem=>!Object.hasOwn(dongStatements.data,problem.slug))]
- },[problems,dongStatements.data,showDongCatalog])
+   const ordered=Object.values(statements).map(problem=>listed.get(problem.slug)??problem)
+   return [...ordered,...problems.filter(problem=>!Object.hasOwn(statements,problem.slug))]
+ },[problems,statements,showFolderCatalog])
  const health=useLoad(()=>db?rpc('health'):null,[],30000,{keepData:true})
  const stats=useLoad(()=>profile?.enabled?rpc('stats',{p_user:userId}):null,[userId,profile?.enabled],20000)
  const judgeStatus=!db?tr('Chưa kết nối'):health.data?.online?'Judge Online':health.data?'Judge Offline':tr('Chưa có tín hiệu')
@@ -106,9 +116,9 @@ function App(){
  const loadingProblem=shouldLoadDetail&&!detail&&!problemError
  const localProblem=id?problems.find(p=>p.slug===id):null
  const problem=shouldLoadDetail?(detail?.info?.slug===id?localizeProblem(detail.info,language):problemError?localProblem:null):localProblem
- const dongStatement=showDongDetail?dongStatements.data?.[id]:null
- const readOnlyDong=showDongDetail&&(!problem&&!!dongStatement||detail?.published===false||detail?.archived)
- const loadingDong=showDongDetail&&!problem&&!dongStatements.data&&!dongStatements.error
+ const staticStatement=showFolderDetail?statements?.[id]:null
+ const readOnlyFolder=showFolderDetail&&(!problem&&!!staticStatement||detail?.published===false||detail?.archived)
+ const loadingFolder=showFolderDetail&&!problem&&!statements&&!catalog.error
  const loadingProblemset=page==='problems'&&!id&&route.params.get('folder')!=='cses'&&list.loading
  const csesId=page==='problems'&&!problem&&!contestId?/^CSES([1-9][0-9]{0,6})$/.exec(id)?.[1]:null
  const shared={session,profile}
@@ -121,13 +131,13 @@ function App(){
      case '':return <Home profile={profile} problems={problems} stats={stats.data} health={health.data}/>
      case 'problems': {
        if(!id)return <Problemset key={routeKey} problems={problemset} stats={stats.data} params={route.params}
-         loading={list.loading||(showDongCatalog&&!dongStatements.data&&!dongStatements.error)}/>
-       if(loadingProblem||loadingDong)return <Empty>{tr('Đang tải đề bài…')}</Empty>
-       return <><Alert>{problemError}</Alert>{csesId?<CsesProblem id={csesId}/>:<Detail {...shared} problem={problem||dongStatement} contest={contestId} health={health.data} readingOnly={Boolean(readOnlyDong)}/>}</>
+         loading={list.loading||(showFolderCatalog&&!statements&&!catalog.error)}/>
+       if(loadingProblem||loadingFolder)return <Empty>{tr('Đang tải đề bài…')}</Empty>
+       return <><Alert>{problemError}</Alert>{csesId?<CsesProblem id={csesId}/>:<Detail {...shared} problem={problem||staticStatement} contest={contestId} health={health.data} readingOnly={Boolean(readOnlyFolder)}/>}</>
      }
      case 'submit': {
-       if(loadingProblem||loadingDong)return <Empty>{tr('Đang tải đề bài…')}</Empty>
-       if(readOnlyDong)return <Detail {...shared} problem={problem||dongStatement} readingOnly/>
+       if(loadingProblem||loadingFolder)return <Empty>{tr('Đang tải đề bài…')}</Empty>
+       if(readOnlyFolder)return <Detail {...shared} problem={problem||staticStatement} readingOnly/>
        if(!problem)return <><Alert>{problemError}</Alert><Empty>{tr(id?'Không tìm thấy bài hoặc bài chưa mở.':'Mở đề bài để nộp code.')}</Empty><Link className="button secondary" to="problems">{tr('Kho bài tập')}</Link></>
        return <Submit key={routeKey+':'+userId} {...shared} problem={problem} contest={contestId} from={route.params.get('from')} health={health.data}/>
      }

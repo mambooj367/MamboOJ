@@ -1,0 +1,362 @@
+{
+  "TDDL26_THUAN_PILLAR": {
+    "slug": "TDDL26_THUAN_PILLAR",
+    "title": "PILLAR — Hàng cột đá",
+    "statement": "Trước cổng một ngôi đền cổ có một hàng N cột đá, đánh số từ 1 đến N theo thứ tự từ trái sang phải; cột thứ i cao ai (chiều cao có thể âm vì được đo so với một mốc chuẩn). Người thợ đá được làm một loại thao tác gọi là chỉnh cột: chọn một cột i không nằm ở hai đầu hàng (2 ≤ i ≤ N − 1) rồi đẽo hoặc đắp cho nó có chiều cao mới bằng ai−1 + ai+1 − ai . Ban trùng tu muốn hàng cột có chiều cao lần lượt là b1 , b2 , . . . , bN .\n\n1. Hãy cho biết cần ít nhất bao nhiêu lần chỉnh cột để biến dãy a thành dãy b, hoặc cho biết điều đó là không thể.\n\n2. Một đoạn [l, r] (1 ≤ l < r ≤ N ) được gọi là hoà hợp nếu có thể biến dãy al , al+1 , . . . , ar thành dãy bl , bl+1 , . . . , br chỉ bằng các lần chỉnh những cột i với l < i < r (các cột ngoài đoạn và hai cột l, r không được chỉnh). Hãy đếm số đoạn hoà hợp.\n\nHai câu hỏi độc lập với nhau và đều tính trên dãy a ban đầu.",
+    "input_format": "- Dòng đầu chứa số nguyên N (1 ≤ N ≤ 2 · $10^5$ ).\n\n- Dòng thứ hai chứa N số nguyên a1 , a2 , . . . , aN (|ai | ≤ $10^9$ ).\n\n- Dòng thứ ba chứa N số nguyên b1 , b2 , . . . , bN (|bi | ≤ $10^9$ ).",
+    "output_format": "- Dòng đầu ghi một số nguyên là số lần chỉnh cột ít nhất để biến dãy a thành dãy b, hoặc ghi −1 nếu không thể.\n\n- Dòng thứ hai ghi một số nguyên là số đoạn hoà hợp.",
+    "constraints": "Mỗi test: ghi đúng dòng đầu được 60% số điểm của test, ghi đúng dòng thứ hai được 40% số điểm của test.\n\n- Subtask 1 (10% số điểm): N ≤ 8.\n\n- Subtask 2 (15% số điểm): N ≤ 3000.\n\n- Subtask 3 (15% số điểm): các giá trị a2 − a1 , a3 − a2 , . . . , aN − aN −1 đôi một khác nhau.\n\n- Subtask 4 (15% số điểm): |ai+1 − ai | ≤ 1 và |bi+1 − bi | ≤ 1 với mọi i.\n\n- Subtask 5 (15% số điểm): b1 = a1 và dãy b2 −b1 , b3 −b2 , . . . , bN −bN −1 là dãy a2 −a1 , a3 −a2 , . . . , aN − aN −1 sau khi sắp xếp tăng dần.\n\n- Subtask 6 (30% số điểm): không có ràng buộc gì thêm.",
+    "samples": [
+      {
+        "input": "6\n3 5 4 8 6 7\n3 7 9 8 9 7\n",
+        "output": "3\n3\n"
+      }
+    ],
+    "time_ms": 1000,
+    "memory_mb": 256,
+    "output_kb": 1024,
+    "points": 100,
+    "source": "Trại đông Đà Lạt 2026",
+    "tags": []
+  },
+  "TDDL26_THUAN_PATROL": {
+    "slug": "TDDL26_THUAN_PATROL",
+    "title": "PATROL — Trạm kiểm lâm",
+    "statement": "Một khu rừng có N điểm, đánh số từ 1 đến N , nối với nhau bằng N − 1 con đường mòn hai chiều sao cho giữa hai điểm bất kỳ có đúng một cách đi không lặp lại điểm nào (mạng đường mòn là một cây). Khoảng cách giữa hai điểm là số con đường mòn trên đường đi giữa chúng. Ban quản lý rừng muốn đặt một số trạm kiểm lâm, mỗi trạm đặt tại một điểm. Với một số nguyên dương D, cách đặt trạm được gọi là đạt yêu cầu nếu mọi điểm đều có khoảng cách không quá D tới ít nhất một trạm. Gọi f (D) là số trạm ít nhất của một cách đặt đạt yêu cầu. Vì kinh phí chưa được chốt nên ban quản lý cần chuẩn bị cho mọi phương án D = 1, 2, . . . , N . Hãy tính f (1) + f (2) + · · · + f (N ).",
+    "input_format": "- Dòng đầu chứa số nguyên N (1 ≤ N ≤ $10^5$ ).\n\n- Mỗi dòng trong N − 1 dòng tiếp theo chứa hai số nguyên u và v (1 ≤ u, v ≤ N ; u ≠ v), cho biết có một đường mòn nối điểm u và điểm v. Dữ liệu bảo đảm mạng đường mòn là một cây.",
+    "output_format": "Ghi ra một số nguyên là f (1) + f (2) + · · · + f (N ).",
+    "constraints": "- Subtask 1 (10% số điểm): N ≤ 15.\n\n- Subtask 2 (15% số điểm): N ≤ 3000.\n\n- Subtask 3 (15% số điểm): đường mòn thứ i nối điểm i và điểm i + 1 với mọi i = 1, 2, . . . , N − 1.\n\n- Subtask 4 (15% số điểm): mọi điểm có khoảng cách tới điểm 1 không quá 30.\n\n- Subtask 5 (15% số điểm): N ≤ $10^4$ .\n\n- Subtask 6 (30% số điểm): không có ràng buộc gì thêm.",
+    "samples": [
+      {
+        "input": "12\n1 2\n2 3\n3 4\n4 5\n5 6\n6 7\n3 8\n8 9\n5 10\n10 11\n11 12\n",
+        "output": "19\n"
+      }
+    ],
+    "time_ms": 3000,
+    "memory_mb": 256,
+    "output_kb": 1024,
+    "points": 100,
+    "source": "Trại đông Đà Lạt 2026",
+    "tags": []
+  },
+  "TDDL26_THUAN_PARTY": {
+    "slug": "TDDL26_THUAN_PARTY",
+    "title": "PARTY — Tiệc cuối tuần",
+    "statement": "Thành phố có N khu phố, đánh số từ 1 đến N , và M con đường một chiều; con đường thứ j đi từ khu uj tới khu vj (uj < vj ) và dài wj . Nhóm bạn có đúng một người ở mỗi khu phố. Mọi người di chuyển với cùng tốc độ: đi một đoạn đường dài w mất đúng w phút. Nhóm có Q kịch bản tổ chức tiệc cuối tuần, các kịch bản độc lập với nhau. Một kịch bản gồm khu tổ chức tiệc t, một số nguyên k và danh sách Y các khu mà người bạn ở đó bận không đến dự. Mọi người bạn không bận và có thể đi tới khu t (theo các con đường một chiều) đều xuất phát cùng lúc ở thời điểm 0 và đi theo đường ngắn nhất; người bạn ở chính khu t (nếu không bận) có mặt ở thời điểm 0. Bữa tiệc khai mạc ngay khi có đủ k người có mặt. Với mỗi kịch bản, hãy cho biết thời điểm bữa tiệc khai mạc, hoặc cho biết không bao giờ có đủ k người.",
+    "input_format": "- Dòng đầu chứa ba số nguyên N , M và Q (1 ≤ N ≤ $10^5$ ; 0 ≤ M ≤ 2 · $10^5$ ; 1 ≤ Q ≤ $10^5$ ).\n\n- Mỗi dòng trong M dòng tiếp theo chứa ba số nguyên uj , vj , wj (1 ≤ uj < vj ≤ N ; 1 ≤ wj ≤ $10^9$ ) mô tả một con đường. Giữa hai khu có thể có nhiều con đường.\n\n- Mỗi dòng trong Q dòng cuối mô tả một kịch bản gồm các số nguyên t, k, c, y1 , y2 , . . . , yc (1 ≤ t ≤ N ; 1 ≤ k ≤ 5; 0 ≤ c ≤ N ), trong đó y1 , y2 , . . . , yc là các khu đôi một khác nhau của danh sách Y . Tổng các giá trị c của mọi kịch bản không vượt quá $10^5$ .",
+    "output_format": "Với mỗi kịch bản, theo đúng thứ tự trong dữ liệu vào, ghi ra trên một dòng một số nguyên là thời điểm (tính bằng phút) bữa tiệc khai mạc, hoặc −1 nếu không bao giờ có đủ k người.",
+    "constraints": "- Subtask 1 (10% số điểm): N, M, Q ≤ 1000.\n\n- Subtask 2 (15% số điểm): Q ≤ 20.\n\n- Subtask 3 (15% số điểm): c = 0 trong mọi kịch bản.\n\n- Subtask 4 (15% số điểm): c ≤ 20 trong mọi kịch bản.\n\n- Subtask 5 (15% số điểm): k = 1 trong mọi kịch bản và wj = 1 với mọi j.\n\n- Subtask 6 (30% số điểm): không có ràng buộc gì thêm.",
+    "samples": [
+      {
+        "input": "7 8 6\n1 3 2\n2 3 1\n3 5 4\n2 4 3\n4 5 1\n4 7 6\n5 7 2\n6 7 1\n7 1 0\n7 2 2 7 6\n7 3 1 6\n5 2 2 5 2\n5 4 0\n7 4 3 5 6 7\n",
+        "output": "0\n3\n3\n4\n4\n8\n"
+      }
+    ],
+    "time_ms": 3000,
+    "memory_mb": 256,
+    "output_kb": 1024,
+    "points": 100,
+    "source": "Trại đông Đà Lạt 2026",
+    "tags": []
+  },
+  "TDDL26_THUAN_PHAHE": {
+    "slug": "TDDL26_THUAN_PHAHE",
+    "title": "PHAHE — Gia phả dòng họ",
+    "statement": "Dòng họ Thạch ở Trà Vinh giữ một cuốn gia phả gồm N người, đánh số từ 1 đến N ; người 1 là cụ tổ. Với mỗi người v ≠ 1, gia phả ghi tên cha của người đó là pv . Đời của một người là số thế hệ tính từ cụ tổ: cụ tổ ở đời 0, con của cụ ở đời 1, và cứ thế. Mỗi người mang một tên, được mã hóa bằng số nguyên cv ; hai người cùng mã số thì trùng tên. Ông trưởng họ muốn đặt tên cho các cháu sắp ra đời sao cho không trùng nhầm, nên có Q câu hỏi. Câu hỏi thứ i cho hai số v, k: xét các con cháu của người v thuộc đúng k thế hệ sau v (tức con của v khi k = 1, cháu của v khi k = 2, ...). Trong những người đó, có bao nhiêu tên chỉ do đúng một người mang? Yêu cầu: Hãy trả lời các câu hỏi của ông trưởng họ.",
+    "input_format": "- Dòng đầu chứa hai số nguyên N , Q (1 ≤ N, Q ≤ 2 · $10^5$ ).\n\n- Dòng thứ hai chứa N − 1 số nguyên p2 , p3 , . . . , pN (1 ≤ pv ≤ N ); dữ liệu bảo đảm mọi người đều là con cháu của người 1. Nếu N = 1 thì dòng này để trống.\n\n- Dòng thứ ba chứa N số nguyên c1 , c2 , . . . , cN (1 ≤ cv ≤ $10^9$ ).\n\n- Q dòng cuối, mỗi dòng chứa hai số nguyên v, k (1 ≤ v, k ≤ N ) mô tả một câu hỏi.",
+    "output_format": "Ghi ra Q dòng, dòng thứ i chứa một số nguyên là đáp số của câu hỏi thứ i.",
+    "constraints": "- Subtask 1 (15% số điểm): N, Q ≤ 2000.\n\n- Subtask 2 (15% số điểm): v = 1 ở mọi câu hỏi.\n\n- Subtask 3 (15% số điểm): k = 1 ở mọi câu hỏi.\n\n- Subtask 4 (20% số điểm): mọi cv ≤ 20.\n\n- Subtask 5 (35% số điểm): không có ràng buộc gì thêm.",
+    "samples": [
+      {
+        "input": "9 5\n1 1 2 2 3 3 4 6\n5 1 1 2 3 2 4 3 3\n1 1\n1 2\n2 1\n1 3\n3 2\n",
+        "output": "0\n2\n2\n0\n1\n"
+      }
+    ],
+    "time_ms": 2000,
+    "memory_mb": 256,
+    "output_kb": 1024,
+    "points": 100,
+    "source": "Trại đông Đà Lạt 2026",
+    "tags": []
+  },
+  "TDDL26_THUAN_DRESS": {
+    "slug": "TDDL26_THUAN_DRESS",
+    "title": "DRESS — Trang phục biểu diễn",
+    "statement": "Đội văn nghệ của xã chuẩn bị cho đêm diễn mừng lúa mới. Kho của đội có M bộ trang phục, bộ thứ i có cỡ bi . Có N diễn viên đứng thành một hàng theo đúng thứ tự ra sân khấu, đánh số từ 1 đến N ; diễn viên thứ j có số đo aj . Bộ trang phục thứ i vừa với diễn viên thứ j nếu aj ≤ bi ≤ aj + D, trong đó D là độ rộng cho phép, như nhau với mọi diễn viên. Mỗi tiết mục do một nhóm diễn viên đứng liên tiếp trong hàng biểu diễn, tức là các diễn viên l, l +1, . . . , r với l ≤ r. Một nhóm như vậy được gọi là đủ đồ nếu có thể phát cho mỗi diễn viên trong nhóm một bộ trang phục vừa với người đó, sao cho không có hai diễn viên nào nhận cùng một bộ. Trưởng đoàn có Q câu hỏi. Câu hỏi thứ t cho hai số L và R: có bao nhiêu cặp (l, r) với L ≤ l ≤ r ≤ R mà nhóm gồm các diễn viên l, l + 1, . . . , r là đủ đồ? Hãy trả lời các câu hỏi của trưởng đoàn.",
+    "input_format": "- Dòng đầu chứa bốn số nguyên N , M , Q và D (1 ≤ N, M, Q ≤ 2 · $10^5$ , 0 ≤ D ≤ $10^9$ ).\n\n- Dòng thứ hai chứa N số nguyên a1 , a2 , . . . , aN (1 ≤ aj ≤ $10^9$ ).\n\n- Dòng thứ ba chứa M số nguyên b1 , b2 , . . . , bM (1 ≤ bi ≤ $10^9$ ).\n\n- Mỗi dòng trong Q dòng tiếp theo chứa hai số nguyên L và R (1 ≤ L ≤ R ≤ N ) mô tả một câu hỏi.",
+    "output_format": "Với mỗi câu hỏi, theo đúng thứ tự xuất hiện, ghi ra trên một dòng số cặp (l, r) tìm được.",
+    "constraints": "- Subtask 1 (10% số điểm): N, M, Q ≤ 100.\n\n- Subtask 2 (15% số điểm): N, M ≤ 3000.\n\n- Subtask 3 (15% số điểm): D = 0.\n\n- Subtask 4 (15% số điểm): D = $10^9$ .\n\n- Subtask 5 (15% số điểm): mọi aj ≤ 100.\n\n- Subtask 6 (30% số điểm): không có ràng buộc gì thêm.",
+    "samples": [
+      {
+        "input": "7 5 3 2\n3 2 9 6 5 5 9\n4 5 6 9 10\n1 7\n2 6\n4 7\n",
+        "output": "19\n12\n8\n"
+      }
+    ],
+    "time_ms": 1000,
+    "memory_mb": 256,
+    "output_kb": 1024,
+    "points": 100,
+    "source": "Trại đông Đà Lạt 2026",
+    "tags": []
+  },
+  "TDDL26_THUAN_RELIEF": {
+    "slug": "TDDL26_THUAN_RELIEF",
+    "title": "RELIEF — Thả hàng cứu trợ",
+    "statement": "Mùa lũ, đội cứu hộ dùng một chiếc flycam để chở hàng cứu trợ tới các điểm dân cư bị ngập. Trên mặt\nphẳng toạ độ Oxy (đơn vị mét), trạm cứu hộ đặt ở điểm (x0 , y0 ), có K điểm dân cư được đánh số từ 1\nđến K, điểm thứ i ở vị trí (xi , yi ). Người dân chèo xuồng ra đón hàng nên flycam không cần bay tới tận\nnơi: điểm dân cư thứ i nhận được hàng nếu đường bay đi qua ít nhất một điểm cách (xi , yi ) không quá\nri mét.\nFlycam cất cánh từ trạm, bay thẳng lần lượt qua các điểm P1 , P2 , . . . , PM (gọi là các điểm đổi hướng,\nM ≥ 0) rồi bay thẳng về trạm. Đường bay vì vậy là đường gấp khúc khép kín trạm → P1 → P2 → · · · →\nPM → trạm. Độ dài đường bay là tổng độ dài các đoạn thẳng, tính theo khoảng cách Euclid. Ban chỉ huy có một mốc độ dài $A$ mét. Hãy tìm đường bay đi qua vùng nhận hàng của mọi điểm dân cư với độ dài càng nhỏ càng tốt.",
+    "input_format": "- Dòng đầu chứa một số nguyên K (3 ≤ K ≤ 12).\n\n- Dòng thứ hai chứa hai số nguyên x0 , y0 là toạ độ trạm cứu hộ.\n\n- Mỗi dòng trong K dòng tiếp theo chứa ba số nguyên xi , yi , ri (1 ≤ ri ≤ 500) mô tả điểm dân cư thứ i.\n\n- Dòng cuối cùng chứa số thực A (0 < A < $10^5$ ).\n\nMọi toạ độ đều có giá trị tuyệt đối không vượt quá 1000. Các số trên cùng một dòng cách nhau bởi dấu cách.",
+    "output_format": "- Dòng đầu ghi số nguyên M (0 ≤ M ≤ 100) là số điểm đổi hướng.\n\n- Mỗi dòng trong M dòng tiếp theo ghi hai số thực là toạ độ của một điểm đổi hướng, theo đúng thứ tự bay qua. Mỗi toạ độ có giá trị tuyệt đối không vượt quá $10^6$ và được ghi với không quá bốn chữ số sau dấu chấm thập phân.\n\nĐường bay được coi là hợp lệ nếu với mọi i, khoảng cách từ điểm (xi , yi ) tới đường gấp khúc không vượt quá ri + $10^{-3}$ .",
+    "constraints": "Một phương án không hợp lệ nhận 0 điểm. Gọi $B$ là độ dài đường bay hợp lệ. Điểm tương đối của từng test là 1 khi $B\\le A$, là 0 khi $B\\ge 1.05A$, và là $(1.05-B/A)/0.05$ trong các trường hợp còn lại.\n\n| Subtask | Điểm | Dữ liệu |\n| --- | --- | --- |\n| 1 | 10% | $K=3$ |\n| 2 | 15% | $K=6$ |\n| 3 | 15% | $K=8$ |\n| 4 | 10% | $K=10$ |\n| 5 | 10% | $K=12$ |\n| 6 | 40% | Không có giới hạn bổ sung |\n\nBộ luyện tập MamboOJ dùng 50 test tự sinh và giữ công thức tính điểm của đề.",
+    "samples": [
+      {
+        "input": "3\n0 0\n400 0 100\n800 100 150\n300 400 200\n1379.9492\n",
+        "output": "2\n327.1190 201.8471\n650.2491 108.6410\n"
+      }
+    ],
+    "time_ms": 5000,
+    "memory_mb": 256,
+    "output_kb": 1024,
+    "points": 100,
+    "source": "Trại đông Đà Lạt 2026",
+    "tags": []
+  },
+  "TDDL26_THUAN_SATLO": {
+    "slug": "TDDL26_THUAN_SATLO",
+    "title": "SATLO — Tránh sạt lở",
+    "statement": "Mùa mưa lũ, bờ sông ở một số xã tại Vĩnh Long bị sạt lở. Huyện có N xã, đánh số từ 1 đến N , nối với nhau bởi M con đường hai chiều; con đường thứ j nối xã uj với xã vj và dài wj mét. Từ một xã có thể đi tới mọi xã khác. Hiện có K xã đang có điểm sạt lở. Độ an toàn của một xã là độ dài đường đi ngắn nhất từ xã đó tới xã có điểm sạt lở gần nhất (xã có điểm sạt lở có độ an toàn 0). Một lộ trình đi qua một dãy xã liên tiếp nhau bằng các con đường; độ an toàn của lộ trình là độ an toàn nhỏ nhất của các xã trên lộ trình, kể cả xã đầu và xã cuối. Ban chỉ huy phòng chống thiên tai có Q câu hỏi, mỗi câu thuộc một trong hai loại:\n\n- 1 u v: trong các lộ trình từ xã u tới xã v, độ an toàn lớn nhất là bao nhiêu? (Khi u = v, lộ trình chỉ gồm xã u.)\n\n- 2 t: có bao nhiêu cặp xã (u, v) với u < v mà có một lộ trình từ u tới v có độ an toàn không nhỏ hơn t?\n\nYêu cầu: Hãy trả lời các câu hỏi của ban chỉ huy.",
+    "input_format": "- Dòng đầu chứa bốn số nguyên N , M , K, Q (1 ≤ N ≤ $10^5$ , N − 1 ≤ M ≤ 2 · $10^5$ , 1 ≤ K ≤ N, 1 ≤ Q ≤ 2 · $10^5$ ).\n\n- M dòng tiếp theo, dòng thứ j chứa ba số nguyên uj , vj , wj (1 ≤ uj , vj ≤ N, uj ≠ vj , 1 ≤ wj ≤ $10^9$ ).\n\n- Dòng tiếp theo chứa K số nguyên đôi một khác nhau là các xã có điểm sạt lở.\n\n- Q dòng cuối, mỗi dòng là một câu hỏi dạng 1 u v (1 ≤ u, v ≤ N ) hoặc 2 t (0 ≤ t ≤ $10^15$ ).",
+    "output_format": "Với mỗi câu hỏi, ghi ra một số nguyên là đáp số, mỗi đáp số trên một dòng.",
+    "constraints": "- Subtask 1 (15% số điểm): N, M, Q ≤ 2000.\n\n- Subtask 2 (20% số điểm): chỉ có câu hỏi loại 2.\n\n- Subtask 3 (15% số điểm): chỉ có câu hỏi loại 1 và M = N − 1.\n\n- Subtask 4 (20% số điểm): chỉ có câu hỏi loại 1.\n\n- Subtask 5 (30% số điểm): không có ràng buộc gì thêm.",
+    "samples": [
+      {
+        "input": "7 7 1 5\n1 2 2\n2 3 2\n3 4 1\n4 5 3\n2 6 1\n6 7 2\n5 7 1\n4\n1 1 7\n1 1 5\n1 3 6\n2 3\n2 5\n",
+        "output": "3\n3\n1\n10\n0\n"
+      }
+    ],
+    "time_ms": 2000,
+    "memory_mb": 256,
+    "output_kb": 1024,
+    "points": 100,
+    "source": "Trại đông Đà Lạt 2026",
+    "tags": []
+  },
+  "TDDL26_THUAN_BAOTANG": {
+    "slug": "TDDL26_THUAN_BAOTANG",
+    "title": "BAOTANG — Tham quan bảo tàng",
+    "statement": "Đất nước có N thành phố đánh số từ 1 đến N và M con đường một chiều; con đường thứ j đi từ thành phố uj tới thành phố vj . Mỗi tuần có D ngày, đánh số từ 1 đến D. Mỗi thành phố có một bảo tàng; lịch mở cửa của bảo tàng ở thành phố i cho bởi xâu si gồm D kí tự, kí tự thứ j là 1 nếu bảo tàng mở cửa vào ngày thứ j của tuần và là 0 nếu đóng cửa. Một du khách bắt đầu chuyến đi tại thành phố 1 vào ngày thứ 1 của tuần. Mỗi ngày, du khách ở trong một thành phố và có thể vào thăm bảo tàng ở đó nếu hôm ấy bảo tàng mở cửa. Cuối ngày, du khách hoặc kết thúc chuyến đi, hoặc đi theo một con đường xuất phát từ thành phố hiện tại và sáng hôm sau có mặt ở thành phố cuối con đường đó. Sau ngày thứ D là ngày thứ 1 của tuần kế tiếp. Chuyến đi có thể kéo dài bao nhiêu ngày cũng được và có thể đi qua một thành phố nhiều lần. Yêu cầu: Hãy tìm số bảo tàng khác nhau nhiều nhất mà du khách có thể thăm.",
+    "input_format": "- Dòng đầu chứa ba số nguyên N , M , D (1 ≤ N ≤ $10^5$ , 0 ≤ M ≤ $10^5$ , 1 ≤ D ≤ 20).\n\n- M dòng tiếp theo, dòng thứ j chứa hai số nguyên uj , vj (1 ≤ uj , vj ≤ N, uj ≠ vj ). Có thể có nhiều con đường đi từ một thành phố tới cùng một thành phố.\n\n- N dòng cuối, dòng thứ i chứa xâu si gồm đúng D kí tự 0 hoặc 1.",
+    "output_format": "Ghi ra một số nguyên là số bảo tàng khác nhau nhiều nhất mà du khách có thể thăm.",
+    "constraints": "- Subtask 1 (15% số điểm): N, M ≤ 2000, D ≤ 10.\n\n- Subtask 2 (20% số điểm): D = 1.\n\n- Subtask 3 (25% số điểm): không có cách nào xuất phát từ một thành phố, đi theo các con đường rồi quay lại chính thành phố đó.\n\n- Subtask 4 (40% số điểm): không có ràng buộc gì thêm.",
+    "samples": [
+      {
+        "input": "4 5 2\n1 2\n2 1\n2 3\n3 4\n1 3\n01\n10\n01\n10\n",
+        "output": "2\n"
+      }
+    ],
+    "time_ms": 2000,
+    "memory_mb": 256,
+    "output_kb": 1024,
+    "points": 100,
+    "source": "Trại đông Đà Lạt 2026",
+    "tags": []
+  },
+  "TDDL26_THUAN_VOLUMES": {
+    "slug": "TDDL26_THUAN_VOLUMES",
+    "title": "VOLUMES — Kệ truyện",
+    "statement": "Thư viện của trường xếp N cuốn truyện thành một hàng trên kệ, đánh số từ 1 đến N theo thứ tự từ trái sang phải; cuốn thứ i là tập ai của một bộ truyện dài. Một tập có thể có nhiều bản, nên các số ai có thể trùng nhau. Một đoạn kệ gồm các cuốn liên tiếp x, x + 1, . . . , y được gọi là liền mạch nếu các số tập có mặt trong đoạn, sau khi bỏ các số trùng nhau, là các số nguyên liên tiếp. Chẳng hạn đoạn gồm các tập 4, 4, 2, 5, 3 là liền mạch vì có đủ các tập 2, 3, 4, 5; đoạn gồm các tập 2, 5, 3 không liền mạch vì thiếu tập 4. Một đoạn chỉ gồm một cuốn luôn liền mạch.\n\nBạn thủ thư có Q câu hỏi, mỗi câu hỏi cho hai số L và R: có bao nhiêu cặp (x, y) với L ≤ x ≤ y ≤ R mà đoạn kệ gồm các cuốn x, x + 1, . . . , y là liền mạch? Hãy trả lời các câu hỏi.",
+    "input_format": "- Dòng đầu chứa hai số nguyên N và Q (1 ≤ N, Q ≤ 2 · $10^5$ ).\n\n- Dòng thứ hai chứa N số nguyên a1 , a2 , . . . , aN (1 ≤ ai ≤ $10^9$ ).\n\n- Mỗi dòng trong Q dòng tiếp theo chứa hai số nguyên L và R (1 ≤ L ≤ R ≤ N ) mô tả một câu hỏi.",
+    "output_format": "Với mỗi câu hỏi, theo đúng thứ tự xuất hiện, ghi ra trên một dòng một số nguyên là câu trả lời.",
+    "constraints": "- Subtask 1 (10% số điểm): N, Q ≤ 2000.\n\n- Subtask 2 (15% số điểm): Q = 1 và câu hỏi duy nhất có L = 1, R = N .\n\n- Subtask 3 (15% số điểm): mọi câu hỏi đều có L = 1.\n\n- Subtask 4 (15% số điểm): a1 , a2 , . . . , aN là một hoán vị của 1, 2, . . . , N .\n\n- Subtask 5 (15% số điểm): ai ≤ 20 với mọi i.\n\n- Subtask 6 (30% số điểm): không có ràng buộc gì thêm.",
+    "samples": [
+      {
+        "input": "8 4\n3 4 4 2 5 3 1 7\n1 8\n2 6\n3 7\n1 3\n",
+        "output": "19\n8\n7\n6\n"
+      }
+    ],
+    "time_ms": 2000,
+    "memory_mb": 256,
+    "output_kb": 1024,
+    "points": 100,
+    "source": "Trại đông Đà Lạt 2026",
+    "tags": []
+  },
+  "TDDL26_THUAN_BEADS": {
+    "slug": "TDDL26_THUAN_BEADS",
+    "title": "BEADS — Chuỗi cườm",
+    "statement": "Bà Tư xâu một chuỗi cườm gồm N hạt xếp thành một hàng, đánh số từ 1 đến N theo thứ tự từ trái sang phải; hạt thứ i có màu ci . Các hạt cườm này được tẩm nam châm: hễ hai hạt nằm kề nhau có cùng màu thì chúng hút nhau và cùng rơi khỏi chuỗi, hai phần còn lại của chuỗi khép lại với nhau. Việc rơi cứ tiếp diễn cho tới khi không còn hai hạt kề nhau nào cùng màu. Chuỗi còn lại khi đó được gọi là dạng gọn. Có thể chứng minh rằng dạng gọn không phụ thuộc vào thứ tự các cặp hạt rơi. Cháu của bà Tư muốn cắt riêng một đoạn hạt liên tiếp từ l đến r ra làm một chuỗi mới (giữ nguyên thứ tự) để làm vòng tay, nên đặt ra Q câu hỏi. Mỗi câu hỏi chỉ xét chuỗi gồm các hạt l, l + 1, . . . , r của chuỗi ban đầu và thuộc một trong ba loại:\n\n- 1 l r: dạng gọn của chuỗi gồm bao nhiêu hạt?\n\n- 2 l r k: hạt thứ k tính từ trái sang của dạng gọn có màu gì? Nếu dạng gọn có ít hơn k hạt thì trả lời 0.\n\n- 3 l r: có bao nhiêu vị trí p với l ≤ p ≤ r mà chuỗi gồm các hạt l, l + 1, . . . , p rơi hết, tức là dạng gọn của nó không còn hạt nào?\n\nCác câu hỏi độc lập với nhau và không làm thay đổi chuỗi ban đầu. Hãy trả lời các câu hỏi.",
+    "input_format": "- Dòng đầu chứa hai số nguyên N và Q (1 ≤ N, Q ≤ 2 · $10^5$ ).\n\n- Dòng thứ hai chứa N số nguyên c1 , c2 , . . . , cN (1 ≤ ci ≤ $10^9$ ).\n\n- Mỗi dòng trong Q dòng tiếp theo mô tả một câu hỏi, có dạng 1 l r, 2 l r k hoặc 3 l r (1 ≤ l ≤ r ≤ N , 1 ≤ k ≤ N ).",
+    "output_format": "Với mỗi câu hỏi, theo đúng thứ tự xuất hiện, ghi ra trên một dòng một số nguyên là câu trả lời.",
+    "constraints": "- Subtask 1 (10% số điểm): N, Q ≤ 2000.\n\n- Subtask 2 (15% số điểm): mọi câu hỏi đều có l = 1.\n\n- Subtask 3 (15% số điểm): mọi hạt chỉ có màu 1 hoặc màu 2.\n\n- Subtask 4 (15% số điểm): chỉ có câu hỏi loại 3.\n\n- Subtask 5 (15% số điểm): không có câu hỏi loại 2.\n\n- Subtask 6 (30% số điểm): không có ràng buộc gì thêm.",
+    "samples": [
+      {
+        "input": "12 7\n5 1 2 2 3 3 1 4 1 1 4 6\n1 2 12\n1 4 9\n2 4 9 1\n2 4 9 3\n2 4 9 5\n3 2 12\n3 8 11\n",
+        "output": "1\n4\n2\n4\n0\n2\n1\n"
+      }
+    ],
+    "time_ms": 1000,
+    "memory_mb": 256,
+    "output_kb": 1024,
+    "points": 100,
+    "source": "Trại đông Đà Lạt 2026",
+    "tags": []
+  },
+  "TDDL26_THUAN_CAUTAI": {
+    "slug": "TDDL26_THUAN_CAUTAI",
+    "title": "CAUTAI — Cầu tải trọng",
+    "statement": "Vùng cù lao giữa sông Tiền có N làng, đánh số từ 1 đến N , và M cây cầu, đánh số từ 1 đến M ; cầu thứ j nối làng uj với làng vj (hai chiều) và chịu được tải trọng cj tấn. Hai làng có thể được nối bởi nhiều cầu, và có thể có những làng không đi tới nhau được. Làng thứ i bán trái cây với giá ai nghìn đồng một ký. Một thương lái lái xe tải nặng h tấn chỉ đi qua được những cây cầu chịu tải ít nhất h tấn. Có Q câu hỏi, câu hỏi thứ k cho ba số v, h, x: xe tải nặng h tấn xuất phát từ làng v; trong các làng xe có thể tới được (kể cả làng v), có bao nhiêu làng bán với giá không quá x? Yêu cầu: Hãy trả lời các câu hỏi của thương lái.",
+    "input_format": "- Dòng đầu chứa ba số nguyên N , M , Q (1 ≤ N ≤ $10^5$ , 0 ≤ M ≤ 2 · $10^5$ , 1 ≤ Q ≤ 2 · $10^5$ ).\n\n- M dòng tiếp theo, dòng thứ j chứa ba số nguyên uj , vj , cj (1 ≤ uj , vj ≤ N, uj ≠ vj , 1 ≤ cj ≤ $10^9$ ).\n\n- Dòng tiếp theo chứa N số nguyên a1 , a2 , . . . , aN (1 ≤ ai ≤ $10^9$ ).\n\n- Q dòng cuối, mỗi dòng chứa ba số nguyên v, h, x (1 ≤ v ≤ N, 1 ≤ h, x ≤ $10^9$ ).",
+    "output_format": "Ghi ra Q dòng, dòng thứ k chứa một số nguyên là đáp số của câu hỏi thứ k.",
+    "constraints": "- Subtask 1 (15% số điểm): N, M, Q ≤ 2000.\n\n- Subtask 2 (15% số điểm): h bằng nhau ở mọi câu hỏi.\n\n- Subtask 3 (20% số điểm): ở mọi câu hỏi, x không nhỏ hơn giá của mọi làng.\n\n- Subtask 4 (15% số điểm): M = N − 1 và cầu thứ j nối làng j với làng j + 1.\n\n- Subtask 5 (35% số điểm): không có ràng buộc gì thêm.",
+    "samples": [
+      {
+        "input": "6 6 5\n1 2 5\n2 3 3\n3 4 6\n4 5 2\n5 6 4\n1 3 1\n7 2 9 4 6 1\n1 3 10\n1 3 5\n4 4 10\n6 2 5\n6 5 10\n",
+        "output": "4\n2\n2\n3\n1\n"
+      }
+    ],
+    "time_ms": 2000,
+    "memory_mb": 256,
+    "output_kb": 1024,
+    "points": 100,
+    "source": "Trại đông Đà Lạt 2026",
+    "tags": []
+  },
+  "TDDL26_THUAN_SCALE": {
+    "slug": "TDDL26_THUAN_SCALE",
+    "title": "SCALE — Cân thuốc bắc",
+    "statement": "Có $N$ gói thuốc. Hãy chia các gói lên hai đĩa cân sao cho trị tuyệt đối của chênh lệch tổng khối lượng $D$ càng nhỏ càng tốt.",
+    "input_format": "- Dòng đầu chứa hai số nguyên N và A (2 ≤ N ≤ 1000; A ≥ 0). Số A là mốc của ban tổ chức: độ lệch mà chương trình của ban tổ chức đạt được trên chính test này.\n\n- Dòng thứ hai chứa N số nguyên a1 , a2 , . . . , aN (1 ≤ ai ≤ $10^15$ ).",
+    "output_format": "Ghi ra một xâu gồm đúng N kí tự, kí tự thứ i là T nếu gói thứ i được đặt lên đĩa trái, là P nếu được đặt lên đĩa phải. Bài làm bị coi là không hợp lệ (và không được điểm nào trên test đó) nếu xâu không có đúng N kí tự, có kí tự khác T và P, hoặc có dữ liệu thừa.",
+    "constraints": "Gọi $D$ là trị tuyệt đối của độ lệch và $A$ là mốc trong dữ liệu vào. Đặt $g=\\log_{10}(D+1)-\\log_{10}(A+1)$. Tỉ lệ điểm là 1 nếu $D\\le A$, là 0 nếu $g\\ge12$, và là $1-g/12$ trong các trường hợp còn lại. Phương án sai định dạng nhận 0 điểm.\n\n- Subtask 1 (10%): Ví dụ và các test $N=20$, $A=22207300732$.\n- Subtask 2 (15%): $N=40$, $A=5406$.\n- Subtask 3 (15%): $N=60$, $A=49$.\n- Subtask 4 (10%): $N=100$, $A=3$.\n- Subtask 5 (10%): $N=300$, $A=0$.\n- Subtask 6 (40%): $30\\le N\\le1000$, khác các kích thước đã liệt kê.\n\nBộ luyện tập MamboOJ dùng 50 test tự sinh và giữ công thức tính điểm của đề.",
+    "samples": [
+      {
+        "input": "5 0\n8 7 6 5 4\n",
+        "output": "TTPPP\n"
+      }
+    ],
+    "time_ms": 10000,
+    "memory_mb": 256,
+    "output_kb": 1024,
+    "points": 100,
+    "source": "Trại đông Đà Lạt 2026",
+    "tags": []
+  },
+  "TDDL26_THUAN_DUAGHE": {
+    "slug": "TDDL26_THUAN_DUAGHE",
+    "title": "DUAGHE — Đua ghe ngo",
+    "statement": "Lễ hội Ok Om Bok ở Trà Vinh có đua ghe ngo trên mạng kênh rạch quanh ao Bà Om. Mạng kênh có N bến, đánh số từ 1 đến N , nối với nhau bởi N − 1 đoạn kênh sao cho giữa hai bến bất kỳ có đúng một đường đi không qua bến nào hai lần. Có M đội ghe đăng ký đường đua. Đường đua thứ i đi từ bến ui tới bến vi theo đường đi duy nhất giữa hai bến, đi qua mọi bến trên đường đó (kể cả ui và vi ; có thể ui = vi ), và mang lại cho ban tổ chức khoản tài trợ wi . Để an toàn, hai đường đua được chọn không được có bến chung. Yêu cầu: Hãy chọn một số đường đua để tổng tài trợ là lớn nhất.",
+    "input_format": "- Dòng đầu chứa hai số nguyên N , M (1 ≤ N, M ≤ 2 · $10^5$ ).\n\n- N − 1 dòng tiếp theo, mỗi dòng chứa hai số nguyên x, y (1 ≤ x, y ≤ N, x ≠ y) cho biết có đoạn kênh nối bến x với bến y.\n\n- M dòng cuối, dòng thứ i chứa ba số nguyên ui , vi , wi (1 ≤ ui , vi ≤ N, 1 ≤ wi ≤ $10^9$ ).",
+    "output_format": "Ghi ra một số nguyên là tổng tài trợ lớn nhất.",
+    "constraints": "- Subtask 1 (10% số điểm): N, M ≤ 20.\n\n- Subtask 2 (15% số điểm): N, M ≤ 2000.\n\n- Subtask 3 (20% số điểm): đoạn kênh thứ j nối bến j với bến j + 1.\n\n- Subtask 4 (20% số điểm): ở mọi đường đua, một trong hai bến ui , vi nằm trên đường đi từ bến kia tới bến 1.\n\n- Subtask 5 (35% số điểm): không có ràng buộc gì thêm.",
+    "samples": [
+      {
+        "input": "7 5\n1 2\n1 3\n2 4\n2 5\n3 6\n3 7\n4 5 5\n4 6 8\n5 7 4\n6 7 3\n1 1 2\n",
+        "output": "10\n"
+      }
+    ],
+    "time_ms": 2000,
+    "memory_mb": 256,
+    "output_kb": 1024,
+    "points": 100,
+    "source": "Trại đông Đà Lạt 2026",
+    "tags": []
+  },
+  "TDDL26_THUAN_BOX": {
+    "slug": "TDDL26_THUAN_BOX",
+    "title": "BOX — Hộp quà lồng nhau",
+    "statement": "Cửa hàng quà tặng Mây Hồng có N hộp quà hình khối chữ nhật, hộp thứ i có ba kích thước ai , bi và ci tương ứng là chiều dài, chiều rộng và chiều cao. Hộp i lồng được vào hộp j nếu đồng thời ai < aj , bi < bj và ci < cj . Các hộp không được xoay, nên ba kích thước phải so sánh đúng theo từng chiều. Một bộ quà là một dãy gồm một hoặc nhiều hộp, trong đó mỗi hộp lồng được vào hộp đứng ngay sau nó trong dãy. Hai bộ quà được coi là khác nhau nếu chúng khác nhau về tập hợp các hộp được dùng. Yêu cầu: Hãy tìm hai giá trị:\n\n- L — số hộp nhiều nhất mà một bộ quà có thể có;\n\n- C — số bộ quà gồm đúng L hộp, lấy phần dư khi chia cho $10^9$ + 7.",
+    "input_format": "- Dòng đầu chứa một số nguyên N (1 ≤ N ≤ 2 · $10^5$ ).\n\n- Mỗi dòng trong N dòng tiếp theo chứa ba số nguyên ai , bi , ci (1 ≤ ai , bi , ci ≤ $10^9$ ) mô tả hộp thứ i.",
+    "output_format": "Ghi ra trên một dòng hai số nguyên L và C, cách nhau bởi một dấu cách.",
+    "constraints": "- Subtask 1 (15% số điểm): N ≤ 300.\n\n- Subtask 2 (15% số điểm): N ≤ 3000.\n\n- Subtask 3 (15% số điểm): ci = ai với mọi i.\n\n- Subtask 4 (15% số điểm): các giá trị ai đôi một phân biệt, các giá trị bi đôi một phân biệt và các giá trị ci đôi một phân biệt.\n\n- Subtask 5 (20% số điểm): N ≤ 5 · $10^4$ .\n\n- Subtask 6 (20% số điểm): không có ràng buộc gì thêm.",
+    "samples": [
+      {
+        "input": "6\n1 1 1\n2 2 2\n2 3 3\n3 4 4\n4 5 5\n5 1 1\n",
+        "output": "4 2\n"
+      }
+    ],
+    "time_ms": 2000,
+    "memory_mb": 256,
+    "output_kb": 1024,
+    "points": 100,
+    "source": "Trại đông Đà Lạt 2026",
+    "tags": []
+  },
+  "TDDL26_THUAN_KINGMST": {
+    "slug": "TDDL26_THUAN_KINGMST",
+    "title": "KINGMST — Cẩu trục kho cảng",
+    "statement": "Bãi container của một cảng biển có N điểm đặt hàng, đánh số từ 1 đến N ; điểm thứ i có toạ độ nguyên (xi , yi ). Có thể có nhiều điểm trùng toạ độ. Cẩu trục của cảng có hai mô-tơ chạy đồng thời: một mô-tơ đưa móc cẩu chạy dọc trục hoành, mô-tơ kia đưa móc cẩu chạy dọc trục tung, mỗi mô-tơ chạy một đơn vị độ dài mất một giây. Vì vậy thời gian cẩu đưa một container từ điểm (x, y) tới điểm (x0 , y 0 ) là max(|x − x0 |, |y − y 0 |) giây. Mỗi lần nhấc một container lên, cẩu chỉ được chạy liên tục không quá d giây rồi phải đặt container xuống một điểm đặt hàng, sau đó mới được nhấc lên đi tiếp. Số d gọi là tầm của cẩu. Ban quản lý cảng có Q câu hỏi, mỗi câu thuộc một trong hai loại:\n\n- 1 u v: tầm nhỏ nhất của cẩu để chuyển được một container từ điểm u tới điểm v, được phép dừng ở các điểm đặt hàng khác trên đường đi. Nếu u = v hoặc hai điểm trùng toạ độ thì đáp số là 0.\n\n- 2 k: cần chia N điểm thành đúng k khu, mỗi khu có ít nhất một điểm, sao cho thời gian di chuyển nhỏ nhất giữa hai điểm thuộc hai khu khác nhau là lớn nhất có thể. Hãy cho biết giá trị lớn nhất đó.\n\nHãy trả lời các câu hỏi của ban quản lý.",
+    "input_format": "- Dòng đầu chứa số nguyên N (2 ≤ N ≤ 2 · $10^5$ ).\n\n- Dòng thứ i trong N dòng tiếp theo chứa hai số nguyên xi , yi (|xi |, |yi | ≤ $10^9$ ).\n\n- Dòng tiếp theo chứa số nguyên Q (1 ≤ Q ≤ 2 · $10^5$ ).\n\n- Mỗi dòng trong Q dòng cuối mô tả một câu hỏi, có dạng 1 u v (1 ≤ u, v ≤ N ) hoặc 2 k (2 ≤ k ≤ N ).",
+    "output_format": "Với mỗi câu hỏi, theo đúng thứ tự xuất hiện, ghi ra trên một dòng một số nguyên là câu trả lời.",
+    "constraints": "- Subtask 1 (10% số điểm): N ≤ 2000.\n\n- Subtask 2 (15% số điểm): mọi yi = 0.\n\n- Subtask 3 (15% số điểm): N ≤ 20000.\n\n- Subtask 4 (15% số điểm): chỉ có câu hỏi loại 2.\n\n- Subtask 5 (15% số điểm): có không quá 100 câu hỏi loại 1.\n\n- Subtask 6 (30% số điểm): không có ràng buộc gì thêm.",
+    "samples": [
+      {
+        "input": "6\n0 0\n3 1\n1 4\n6 5\n8 0\n7 8\n5\n1 1 6\n1 2 5\n2 2\n2 3\n2 6\n",
+        "output": "4\n5\n5\n4\n3\n"
+      }
+    ],
+    "time_ms": 2000,
+    "memory_mb": 256,
+    "output_kb": 1024,
+    "points": 100,
+    "source": "Trại đông Đà Lạt 2026",
+    "tags": []
+  },
+  "TDDL26_THUAN_CHUYENGHE": {
+    "slug": "TDDL26_THUAN_CHUYENGHE",
+    "title": "CHUYENGHE — Chuyến ghe trái cây",
+    "statement": "Mùa chôm chôm, hợp tác xã ở Bình Hòa Phước chở trái cây ra chợ nổi bằng ghe. Trên bến có N thùng trái cây xếp thành một hàng, đánh số từ 1 đến N ; thùng thứ i nặng wi ki-lô-gam và có độ chín bi . Các thùng được chở lần lượt theo đúng thứ tự trong hàng: mỗi chuyến ghe chở một đoạn thùng liên tiếp, mỗi thùng thuộc đúng một chuyến. Ghe chỉ chở được tổng khối lượng không quá S ki-lô-gam mỗi chuyến. Mỗi chuyến tốn một khoản phí cố định C đồng; ngoài ra, nếu trong chuyến có những thùng chín lệch nhau thì người mua ép giá, làm hợp tác xã mất thêm một khoản bằng độ chín lớn nhất trừ độ chín nhỏ nhất trong chuyến đó. Yêu cầu: Hãy chia các thùng thành các chuyến sao cho tổng chi phí của mọi chuyến là nhỏ nhất.",
+    "input_format": "- Dòng đầu chứa ba số nguyên N , S, C (1 ≤ N ≤ 2 · $10^5$ , 1 ≤ S ≤ $10^14$ , 0 ≤ C ≤ $10^9$ ).\n\n- Dòng thứ hai chứa N số nguyên w1 , w2 , . . . , wN (1 ≤ wi ≤ min(S, $10^9$ )).\n\n- Dòng thứ ba chứa N số nguyên b1 , b2 , . . . , bN (0 ≤ bi ≤ $10^9$ ).",
+    "output_format": "Ghi ra một số nguyên là tổng chi phí nhỏ nhất.",
+    "constraints": "- Subtask 1 (15% số điểm): N ≤ 3000.\n\n- Subtask 2 (15% số điểm): b1 ≤ b2 ≤ . . . ≤ bN .\n\n- Subtask 3 (15% số điểm): mọi wi = 1 và S ≤ 50.\n\n- Subtask 4 (20% số điểm): S ≥ w1 + w2 + . . . + wN .\n\n- Subtask 5 (35% số điểm): không có ràng buộc gì thêm.",
+    "samples": [
+      {
+        "input": "7 10 4\n4 2 5 3 3 6 2\n3 9 4 8 2 6 7\n",
+        "output": "22\n"
+      }
+    ],
+    "time_ms": 2000,
+    "memory_mb": 256,
+    "output_kb": 1024,
+    "points": 100,
+    "source": "Trại đông Đà Lạt 2026",
+    "tags": []
+  },
+  "TDDL26_THUAN_TOUR": {
+    "slug": "TDDL26_THUAN_TOUR",
+    "title": "TOUR — Chia đoàn tham quan",
+    "statement": "Trường tổ chức cho N học sinh đi tham quan. Các học sinh đang đứng thành một hàng dọc, bạn thứ i (tính từ đầu hàng) có chiều cao ai . Nhà trường chia hàng thành đúng K nhóm, mỗi nhóm gồm một số bạn đứng liên tiếp trong hàng (khác rỗng), mỗi bạn thuộc đúng một nhóm; mỗi nhóm đi một xe. Các bạn lên xe theo đúng thứ tự trong hàng, nhưng khi xuống xe thì phải đứng theo chiều cao tăng dần, nên cô phụ trách mỗi xe phải sắp xếp lại. Độ lộn xộn của một xe là số cặp bạn i < j cùng xe mà ai > aj . Hãy chia nhóm sao cho tổng độ lộn xộn của K xe là nhỏ nhất.",
+    "input_format": "- Dòng đầu chứa hai số nguyên N và K (1 ≤ N ≤ 5 · $10^4$ ; 1 ≤ K ≤ min(N, 20)).\n\n- Dòng thứ hai chứa N số nguyên a1 , a2 , . . . , aN (1 ≤ ai ≤ $10^9$ ).",
+    "output_format": "Ghi ra một số nguyên là tổng độ lộn xộn nhỏ nhất.",
+    "constraints": "- Subtask 1 (10% số điểm): N ≤ 50.\n\n- Subtask 2 (20% số điểm): N ≤ 2000.\n\n- Subtask 3 (15% số điểm): K ≤ 2.\n\n- Subtask 4 (20% số điểm): ai ∈ {1, 2} với mọi i.\n\n- Subtask 5 (35% số điểm): không có ràng buộc gì thêm.",
+    "samples": [
+      {
+        "input": "7 2\n4 2 3 1 6 5 7\n",
+        "output": "3\n"
+      }
+    ],
+    "time_ms": 3000,
+    "memory_mb": 256,
+    "output_kb": 1024,
+    "points": 100,
+    "source": "Trại đông Đà Lạt 2026",
+    "tags": []
+  },
+  "TDDL26_THUAN_PETALS": {
+    "slug": "TDDL26_THUAN_PETALS",
+    "title": "PETALS — Con đường hoa",
+    "statement": "Huyện hoa có N xóm, đánh số từ 1 đến N ; xóm 1 là trung tâm huyện. Có N − 1 con đường: với mỗi i từ 2 đến N , có một con đường nối xóm i với xóm pi (pi < i), hai bên đường trồng hoa màu ci . Các màu hoa được đánh số từ 1 đến K. Từ một xóm có thể đi tới mọi xóm khác. Giữa hai xóm khác nhau u và w có đúng một đường đi không lặp lại con đường nào; ta gọi dãy các con đường trên đường đi đó là lộ trình giữa u và w. Một lộ trình được gọi là đẹp nếu có thể xếp các màu hoa của những con đường trên lộ trình (mỗi con đường góp một màu) thành một dãy đối xứng, tức là trong các màu đó, mọi màu đều xuất hiện một số chẵn lần, trừ nhiều nhất một màu. Khu vực của xóm v gồm xóm v và mọi xóm mà đường đi từ xóm đó về trung tâm huyện đi qua xóm v. Với mỗi xóm v, hãy tính:\n\n- Lv : số con đường của lộ trình đẹp dài nhất có cả hai đầu nằm trong khu vực của v (Lv = 0 nếu không có lộ trình như vậy);\n\n- Cv : số lộ trình đẹp có cả hai đầu nằm trong khu vực của v (lộ trình giữa u và w và lộ trình giữa w và u tính là một).",
+    "input_format": "- Dòng đầu chứa hai số nguyên N và K (1 ≤ N ≤ 2 · $10^5$ , 1 ≤ K ≤ 20).\n\n- Với mỗi i từ 2 đến N , dòng thứ i − 1 trong N − 1 dòng tiếp theo chứa hai số nguyên pi và ci (1 ≤ pi < i, 1 ≤ ci ≤ K).",
+    "output_format": "Ghi ra N dòng, dòng thứ v chứa hai số nguyên Lv và Cv .",
+    "constraints": "- Subtask 1 (10% số điểm): N ≤ 2000.\n\n- Subtask 2 (15% số điểm): pi = i − 1 với mọi i.\n\n- Subtask 3 (15% số điểm): K ≤ 6.\n\n- Subtask 4 (20% số điểm): mọi xóm đều đi tới trung tâm huyện qua không quá 20 con đường.\n\n- Subtask 5 (40% số điểm): không có ràng buộc gì thêm.",
+    "samples": [
+      {
+        "input": "8 3\n1 1\n1 2\n2 3\n2 3\n3 2\n6 1\n6 3\n",
+        "output": "5 17\n2 3\n1 3\n0 0\n0 0\n1 2\n0 0\n0 0\n"
+      }
+    ],
+    "time_ms": 1500,
+    "memory_mb": 256,
+    "output_kb": 1024,
+    "points": 100,
+    "source": "Trại đông Đà Lạt 2026",
+    "tags": []
+  }
+}
