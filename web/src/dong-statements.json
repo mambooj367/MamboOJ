@@ -1,0 +1,556 @@
+{
+  "TDDL26_DONG_D10KVTREE": {
+    "slug": "TDDL26_DONG_D10KVTREE",
+    "title": "kvtree",
+    "statement": "Thành phố thuật toán có N trạm máy chủ. Để đảm bảo tính tối ưu chi phí, hệ thống mạng của thành phố được thiết kế với N − 1 tuyến cáp quang nối giữa các trạm sao cho từ một trạm bất kỳ có thể truyền dữ liệu đến mọi trạm khác (cấu trúc mạng dạng cây).\n\nKỹ sư hệ thống Alice nhận được một nhiệm vụ quan trọng: Cô cần thiết lập một mạng nội bộ khép kín để đồng bộ dữ liệu giữa K trạm máy chủ đặc biệt. Để làm được điều này, Alice có thể chọn và \"kích hoạt\" một số tuyến cáp quang hiện có. Một trạm máy chủ không nằm trong danh sách K trạm đặc biệt vẫn có thể được dùng làm điểm trung chuyển dữ liệu nếu nó nằm trên tuyến đường cáp được kích hoạt.\n\nVì chi phí vận hành cáp quang rất đắt đỏ, Alice muốn biết: Cần kích hoạt ít nhất bao nhiêu tuyến cáp quang để đảm bảo K trạm máy chủ đặc biệt nói trên hoàn toàn liên thông với nhau?\n\n### Dữ liệu vào\n\n- Dòng đầu tiên chứa hai số nguyên dương N và K (2 ≤ K ≤ N ≤ 2 ⋅ $10^5$ ).\n\n- Dòng thứ hai chứa K số nguyên phân biệt A1 , A2 , . . . , AK (1 ≤ Ai ≤ N) là chỉ số của các trạm máy chủ đặc biệt cần được kết nối.\n\n- Trong N − 1 dòng tiếp theo, mỗi dòng chứa hai số nguyên U, V (1 ≤ U, V ≤ N), thể hiện có một tuyến cáp quang nối trực tiếp giữa trạm U và trạm V.\n\n### Dữ liệu ra\n\n- In ra một số nguyên duy nhất là số lượng tuyến cáp quang ít nhất cần kích hoạt.\n\n[Đề PDF gốc](https://hnoj.edu.vn/pdf/5ce7ffd0-9506-45a4-b4fb-fa1d3b76f760.pdf)",
+    "input_format": "",
+    "output_format": "",
+    "constraints": "",
+    "samples": [
+      {
+        "input": "7 3\n4 5 6\n1 2\n1 3\n2 4\n2 5\n3 6\n3 7\n",
+        "output": "5\n"
+      }
+    ],
+    "time_ms": 1000,
+    "memory_mb": 500,
+    "output_kb": 1024,
+    "points": 300,
+    "source": "HNOJ",
+    "tags": []
+  },
+  "TDDL26_DONG_D9SUBTREE": {
+    "slug": "TDDL26_DONG_D9SUBTREE",
+    "title": "subtree",
+    "statement": "Alice quản lý một mạng lưới viễn thông gồm N trạm phát sóng được kết nối bởi N − 1 đường cáp ngầm, đảm bảo giữa hai trạm bất kỳ luôn có thể truyền tin cho nhau qua các đường cáp. Các trạm được đánh số từ 1 đến N. Trong số N trạm, có K trạm quan trọng chứa dữ liệu mật. Alice muốn chọn ra một tập con bất kỳ từ K trạm quan trọng này để thiết lập một mạng nội bộ.\n\nVới một tập con được chọn, chi phí kết nối được định nghĩa là số lượng đường cáp ngầm ít nhất cần được kích hoạt sao cho tất cả các trạm trong tập con đó đều có thể truyền tin được cho nhau.\n\nYêu cầu: Hãy tính tổng chi phí kết nối của tất cả $2^K$ tập con có thể tạo ra từ K trạm quan trọng. Vì kết quả có thể rất lớn, hãy in ra phần dư của tổng này khi chia cho $10^9+7$.\n\n### Dữ liệu vào\n\n- Dòng đầu tiên chứa hai số nguyên dương N, K (1 ≤ K ≤ N).\n\n- Dòng thứ hai chứa K số nguyên phân biệt A1 , A2 , ... , AK (1 ≤ Ai ≤ N).\n\n- Trong N − 1 dòng tiếp theo, mỗi dòng chứa hai số nguyên u, v (1 ≤ u, v ≤ N), mô tả một đường cáp ngầm nối giữa trạm u và trạm v.\n\n### Dữ liệu ra\n\n- In ra một số nguyên duy nhất là tổng chi phí kết nối của tất cả $2^K$ tập con chia dư cho $10^9+7$.\n\n### Subtasks\n\n- Subtask 1 (30% số điểm): K ≤ 20; N ≤ $10^5$ .\n\n- Subtask 2 (70% số điểm): K ≤ $10^5$ ; N ≤ $10^5$.\n\n[Đề PDF gốc](https://hnoj.edu.vn/pdf/388af311-46eb-4946-9d75-a07ab53deb7b.pdf)",
+    "input_format": "",
+    "output_format": "",
+    "constraints": "",
+    "samples": [
+      {
+        "input": "4 3\n2 3 4\n1 2\n1 3\n3 4\n",
+        "output": "9\n"
+      }
+    ],
+    "time_ms": 1000,
+    "memory_mb": 500,
+    "output_kb": 1024,
+    "points": 300,
+    "source": "HNOJ",
+    "tags": []
+  },
+  "TDDL26_DONG_D8PAINTING": {
+    "slug": "TDDL26_DONG_D8PAINTING",
+    "title": "painting",
+    "statement": "Alice có N quả bóng được xếp thành một hàng ngang, đánh số thứ tự từ 1 đến N từ trái qua phải. Ban đầu, tất cả các quả bóng đều chưa được tô màu.\n\nAlice muốn sơn chính xác R quả bóng thành màu Đỏ và N − R quả bóng còn lại thành màu Xanh. Sau khi sơn xong, Alice sẽ đi dọc theo hàng bóng để tính điểm. Tại mỗi vị trí i (1 ≤ i ≤ N − 1), nếu quả bóng thứ i và quả bóng thứ i + 1 có màu khác nhau, cô ấy sẽ nhận được Ai điểm thưởng. Ngược lại, nếu chúng có cùng màu, cô ấy không được cộng điểm.\n\nYêu cầu: Hãy giúp Alice tìm ra cách sơn màu để tổng số điểm thưởng nhận được là lớn nhất có thể.\n\n### Dữ liệu vào\n\n- Dòng đầu tiên chứa hai số nguyên dương N và R (2 ≤ N ≤ 2 ⋅ $10^5$ ; 0 ≤ R ≤ N).\n\n- Dòng thứ hai chứa N − 1 số nguyên A1 , A2 , ... , AN−1 (1 ≤ Ai ≤ $10^9$ ).\n\n### Kết quả\n\n- In ra một số nguyên duy nhất là tổng điểm lớn nhất mà Alice có thể nhận được.\n\n### Chấm điểm\n\n- Subtask 1 (50% số điểm): N ≤ 1000.\n\n- Subtask 2 (50% số điểm): Không có ràng buộc gì thêm.\n\n[Đề PDF gốc](https://hnoj.edu.vn/pdf/724c03e1-ab07-40e5-8186-7415bef13e48.pdf)",
+    "input_format": "",
+    "output_format": "",
+    "constraints": "",
+    "samples": [
+      {
+        "input": "4 2\n10 20 30\n",
+        "output": "60\n"
+      }
+    ],
+    "time_ms": 1000,
+    "memory_mb": 500,
+    "output_kb": 1024,
+    "points": 300,
+    "source": "HNOJ",
+    "tags": []
+  },
+  "TDDL26_DONG_D8VLAN": {
+    "slug": "TDDL26_DONG_D8VLAN",
+    "title": "vlan",
+    "statement": "Hệ thống Điện toán đám mây công ty của Alice đang lưu trữ N máy chủ ảo (Virtual Machines\n- VM). Gần đây, hệ thống giám sát an ninh phát hiện ra có một số cặp VM liên tục gửi các gói tin rác cho nhau. Hai VM như vậy được gọi là một \"Cặp xung đột\". Hệ thống ghi nhận có tổng cộng M cặp xung đột.\n\nĐể đảm bảo an toàn mạng, Alice quyết định phân chia N máy chủ này vào các mạng LAN ảo (VLAN) khác nhau. Quy tắc bảo mật cực kỳ nghiêm ngặt: Hai máy chủ thuộc một \"Cặp xung đột\" tuyệt đối không được phép nằm trong cùng một VLAN.\n\nChi phí duy trì một VLAN là rất đắt đỏ, do đó Alice cần tìm cách chia N máy chủ vào số lượng VLAN ít nhất có thể.\n\nSau khi trích xuất dữ liệu topology (cấu trúc mạng), Alice phát hiện ra một đặc tính vô cùng thú vị của mạng lưới xung đột này:\n\n\"Các mối xung đột không bao giờ tạo thành một vòng luẩn quẩn rỗng. Cụ thể: Nếu bạn chọn ra một nhóm từ 4 máy chủ trở lên tạo thành một vòng tròn xung đột khép kín (VM 1 xung đột VM 2, VM 2 xung đột VM 3, ..., và VM cuối lại xung đột VM 1), thì chắc chắn trong nhóm đó luôn tồn tại ít nhất một 'kết nối chéo' là một cặp xung đột giữa hai máy chủ không nằm cạnh nhau trong vòng tròn.\"\n\nHãy giúp Alice tính số lượng VLAN tối thiểu cần thuê và in ra một phương án phân bổ hợp lệ.\n\n### Dữ liệu vào\n\n- Dòng đầu tiên chứa hai số nguyên dương N và M (1 ≤ N ≤ $10^5$ , 0 ≤ M ≤ $10^6$ ) là số lượng máy chủ và số cặp xung đột. Các máy chủ được đánh số từ 1 đến N.\n\n- M dòng tiếp theo, mỗi dòng chứa hai số nguyên u, v (1 ≤ u, v ≤ N; u ≠ v) thể hiện máy chủ u và v là một cặp xung đột.\n\n### Dữ liệu ra\n\n- Dòng đầu tiên in ra số nguyên dương K là số lượng VLAN tối thiểu cần sử dụng.\n\n- Dòng thứ hai in ra N số nguyên, số thứ i (1 ≤ i ≤ N) thể hiện ID của VLAN (từ 1 đến K) mà máy chủ i được phân vào.\n\n[Đề PDF gốc](https://hnoj.edu.vn/pdf/d8a29110-2fd9-461f-9684-4302beb9b43e.pdf)",
+    "input_format": "",
+    "output_format": "",
+    "constraints": "",
+    "samples": [
+      {
+        "input": "4 5\n1 2\n2 3\n3 4\n4 1\n1 3\n",
+        "output": "3\n1 2 3 2\n"
+      }
+    ],
+    "time_ms": 1000,
+    "memory_mb": 500,
+    "output_kb": 1024,
+    "points": 300,
+    "source": "HNOJ",
+    "tags": []
+  },
+  "TDDL26_DONG_D8CXYSEQ": {
+    "slug": "TDDL26_DONG_D8CXYSEQ",
+    "title": "cxyseq",
+    "statement": "Cho một dãy gồm N số nguyên A = (a1 , a2 , ... , aN ).\n\nBạn cần chọn ra một số lượng tùy ý (có thể không chọn) các đoạn con liên tiếp rời nhau sao cho tổng giá trị thu được là lớn nhất.\n\nQuy tắc tính điểm:\n\n1. Khi chọn một đoạn con, bạn được cộng tổng các phần tử trong đoạn đó.\n\n2. Ràng buộc động tại điểm kết thúc: Nếu bạn chọn một đoạn con kết thúc tại vị trí i, độ dài của đoạn con đó bắt buộc phải nằm trong đoạn [Xi , Yi ] cho trước. Đồng thời, bạn sẽ bị trừ đi một chi phí Ci .\n\nYêu cầu: Tìm tổng giá trị lớn nhất có thể đạt được.\n\n### Input\n\n- Dòng 1: Chứa số nguyên N (1 ≤ N ≤ 2 ⋅ $10^5$ ).\n\n- Dòng 2: Chứa N số nguyên a1 , a2 , ... , aN (−$10^9$ ≤ ai ≤ $10^9$ ).\n\n- N dòng tiếp theo: Dòng thứ i chứa ba số nguyên Xi , Yi , Ci (1 ≤ Xi ≤ Yi ≤ i, 1 ≤ Ci ≤ $10^9$ ) thể hiện giới hạn độ dài và chi phí phạt nếu đoạn con kết thúc tại i.\n\n### Output\n\n- In ra một số nguyên duy nhất là tổng điểm lớn nhất có thể đạt được.\n\n[Đề PDF gốc](https://hnoj.edu.vn/pdf/3b172ef4-a07f-4b15-90a3-c14bb4cab000.pdf)",
+    "input_format": "",
+    "output_format": "",
+    "constraints": "",
+    "samples": [
+      {
+        "input": "5\n4 -1 5 6 -2\n1 1 3\n1 2 2\n2 3 10\n1 4 3\n1 1 1\n",
+        "output": "11\n"
+      }
+    ],
+    "time_ms": 1000,
+    "memory_mb": 500,
+    "output_kb": 1024,
+    "points": 100,
+    "source": "HNOJ",
+    "tags": []
+  },
+  "TDDL26_DONG_D8KLRSEQ": {
+    "slug": "TDDL26_DONG_D8KLRSEQ",
+    "title": "klrseq",
+    "statement": "Cho một dãy gồm N số nguyên A = (a1 , a2 , ... , aN ) và ba số nguyên K, L, R (1 ≤ L ≤ R ≤ N).\n\nYêu cầu: Hãy chọn ra đúng K đoạn con liên tiếp rời nhau:\n\n[l1 , r1 ], [l2 , r2 ], ... , [lK , rK ]   (1 ≤ l1 ≤ r1 < l2 ≤ r2 < ⋯ < lK ≤ rK ≤ N)\n\nsao cho:\n\n1. Độ dài mỗi đoạn con đều nằm trong khoảng [L, R] (tức L ≤ ri − li + 1 ≤ R với mọi 1 ≤ i ≤ K).\n\n2. Tổng giá trị các phần tử trong cả K đoạn con là lớn nhất.\n\n### Input\n\n- Dòng đầu tiên chứa 4 số nguyên dương N, K, L, R cách nhau bởi dấu cách, lần lượt là số lượng phần tử của dãy số, số lượng đoạn con liên tiếp cần chọn, độ dài tối thiểu và độ dài tối đa của mỗi đoạn con.\n\n- Dòng thứ hai chứa N số nguyên a1 , a2 , ... , aN cách nhau bởi dấu cách, là các phần tử của dãy số. Dữ liệu luôn đảm bảo K × L ≤ N để chắc chắn luôn tồn tại ít nhất một cách chọn hợp lệ.\n\n### Output\n\n- In ra một số nguyên duy nhất là tổng giá trị lớn nhất của đúng K đoạn con liên tiếp rời nhau đã chọn.\n\nGiới hạn: N ≤ 3e5; K ≤ N; −$10^9$ ≤ ai ≤ $10^9$ .\n\n- Subtask 1 (30%): N, K ≤ 300.\n\n- Subtask 2 (20%): N, K ≤ 3000.\n\n- Subtask 3 (30%): N, K ≤ 1e5.\n\n- Subtask 4 (20%): Không có ràng buộc nào thêm.\n\n[Đề PDF gốc](https://hnoj.edu.vn/pdf/eef8cdf2-4acb-4bcf-a616-c3fc54866f2f.pdf)",
+    "input_format": "",
+    "output_format": "",
+    "constraints": "",
+    "samples": [
+      {
+        "input": "7 2 2 3\n2 -4 5 3 -1 4 2\n",
+        "output": "14\n"
+      }
+    ],
+    "time_ms": 2000,
+    "memory_mb": 500,
+    "output_kb": 1024,
+    "points": 100,
+    "source": "HNOJ",
+    "tags": []
+  },
+  "TDDL26_DONG_D8KDTREE": {
+    "slug": "TDDL26_DONG_D8KDTREE",
+    "title": "kdtree",
+    "statement": "Alice đang quản trị một hệ thống mạng lưới gồm n trung tâm dữ liệu (được đánh số từ 1 đến n) và m tuyến cáp quang hai chiều kết nối giữa các trung tâm này. Mỗi tuyến cáp có một chi phí lắp đặt nhất định. Trung tâm số s là trụ sở làm việc chính của Alice.\n\nĐể đảm bảo hệ thống vận hành, Alice cần chọn ra một số tuyến cáp để lắp đặt sao cho:\n\n1. Tất cả n trung tâm dữ liệu đều được kết nối liên thông với nhau (có thể truyền dữ liệu thông qua các trung tâm trung gian).\n\n2. Số lượng tuyến cáp được chọn là đúng n − 1 tuyến (nói cách khác, hệ thống cáp tạo thành một cây).\n\n3. Do yêu cầu khắt khe về bảo mật của bộ định tuyến lõi, trụ sở chính (trung tâm s) phải được kết nối trực tiếp với chính xác k trung tâm khác thông qua các tuyến cáp được chọn.\n\nYêu cầu: Hãy giúp Alice tìm ra cách chọn các tuyến cáp thỏa mãn toàn bộ các điều kiện trên sao cho tổng chi phí lắp đặt là nhỏ nhất.\n\n### Dữ liệu vào\n\n- Dòng đầu tiên chứa 4 số nguyên n, m, s, k (1 ≤ n ≤ 5 ⋅ $10^4$ ; 1 ≤ m ≤ 5 ⋅ $10^5$ ; 0 ≤ k ≤ n − 1).\n\n- m dòng tiếp theo, mỗi dòng chứa 3 số nguyên u, v, w mô tả một tuyến cáp nối giữa hai trung tâm u và v với chi phí lắp đặt là w (1 ≤ u, v ≤ n; u ≠ v; 1 ≤ w ≤ $10^5$).\n\n- Giữa hai trung tâm có thể có nhiều tuyến cáp.\n\n### Dữ liệu ra\n\n- In ra một số nguyên duy nhất là tổng chi phí lắp đặt nhỏ nhất tìm được.\n\n- Nếu không có cách nào tạo ra hệ thống cáp thỏa mãn yêu cầu, in ra chữ Impossible.\n\n### Ràng buộc\n\n- Subtask 1 (30% số điểm): n ≤ 10.\n\n- Subtask 2 (40% số điểm): n ≤ 100.\n\n- Subtask 3 (30% số điểm): n ≤ 5 ⋅ $10^4$ , m ≤ 5 ⋅ $10^5$.\n\n[Đề PDF gốc](https://hnoj.edu.vn/pdf/713c1d85-068b-4ced-b985-477adb707320.pdf)",
+    "input_format": "",
+    "output_format": "",
+    "constraints": "",
+    "samples": [
+      {
+        "input": "4 5 1 2\n1 2 2\n1 3 2\n1 4 10\n2 3 1\n3 4 3\n",
+        "output": "7\n"
+      }
+    ],
+    "time_ms": 1000,
+    "memory_mb": 500,
+    "output_kb": 1024,
+    "points": 100,
+    "source": "HNOJ",
+    "tags": []
+  },
+  "TDDL26_DONG_D8KWTREE": {
+    "slug": "TDDL26_DONG_D8KWTREE",
+    "title": "kwtree",
+    "statement": "Alice nhận nhiệm vụ quy hoạch lại mạng lưới liên lạc giữa N thành phố. Các thành phố được đánh số từ 1 đến N, có M tuyến cáp mạng hai chiều nối giữa các thành phố, mỗi tuyến cáp thuộc một trong hai loại: cáp quang (loại 0) hoặc cáp đồng (loại 1). Mỗi tuyến cáp đều có một chi phí lắp đặt nhất định.\n\nĐể đảm bảo hiệu năng và ngân sách, ban quản lý yêu cầu Alice phải xây dựng một mạng lưới kết nối tất cả N thành phố (đảm bảo từ một thành phố bất kỳ có thể truyền tín hiệu đến mọi thành phố khác) sao cho:\n\n1. Không có chu trình thừa (mạng lưới phải là một cây).\n\n2. Có đúng K tuyến cáp quang (loại 0) được sử dụng.\n\n3. Tổng chi phí lắp đặt là nhỏ nhất.\n\nHãy giúp Alice tính toán tổng chi phí nhỏ nhất để xây dựng mạng lưới thỏa mãn các điều kiện trên. Dữ liệu luôn đảm bảo tồn tại ít nhất một cách xây dựng hợp lệ.\n\n### Dữ liệu vào\n\n- Dòng đầu tiên chứa ba số nguyên N, M, K (N ≤ 5e4; M ≤ 1e5).\n\n- M dòng tiếp theo, mỗi dòng chứa bốn số nguyên u, v, w, c thể hiện một tuyến cáp nối giữa thành phố u và thành phố v, có chi phí không âm là w (w ≤ 100) và thuộc loại c (c ∈ {0,1}).\n\n### Dữ liệu ra\n\n- In ra một số nguyên duy nhất là tổng chi phí lắp đặt nhỏ nhất thỏa mãn yêu cầu.\n\n### Ràng buộc\n\n- Subtask 1 (20% số điểm): N ≤ 10\n\n- Subtask 2 (80% số điểm): N ≤ 5e4 và M ≤ 1e5.\n\n[Đề PDF gốc](https://hnoj.edu.vn/pdf/514f0d3e-dd79-4560-8450-b672e9c5d464.pdf)",
+    "input_format": "",
+    "output_format": "",
+    "constraints": "",
+    "samples": [
+      {
+        "input": "4 5 2\n1 2 10 0\n1 3 15 0\n2 3 5 1\n3 4 20 1\n2 4 12 0\n",
+        "output": "27\n"
+      }
+    ],
+    "time_ms": 1000,
+    "memory_mb": 500,
+    "output_kb": 1024,
+    "points": 100,
+    "source": "HNOJ",
+    "tags": []
+  },
+  "TDDL26_DONG_D6PATHX": {
+    "slug": "TDDL26_DONG_D6PATHX",
+    "title": "pathx",
+    "statement": "Alice đang quy hoạch một khu vườn hình vuông có kích thước N × N. Các hàng được đánh số từ 1 đến N từ trên xuống dưới, và các cột được đánh số từ 1 đến N từ trái sang phải. Ô nằm ở hàng r và cột c được ký hiệu là (r, c ).\n\nTrạng thái ban đầu của khu vườn được biểu diễn bởi một ma trận A kích thước N × N:\n\n- Ai,j = '.' nghĩa là ô trống.\n\n- Ai,j = '#' nghĩa là có vật cản.\n\nAlice muốn cải tạo lại khu vườn bằng cách thực hiện các thao tác sau:\n\n1. Mở rộng khu vườn thành kích thước mới M × M (N ≤ M ≤ N + 120) bằng cách thêm các hàng mới ở phía dưới và các cột mới ở bên phải. Các ô mở rộng thêm này ban đầu hoàn toàn là ô trống.\n\n2. Alice có thể đặt thêm các vật cản mới (ký hiệu \\#') vào bất kỳ ô trống nào chưa có vật cản. (Lưu ý: Không được phép xóa hoặc thay đổi các vật cản ban đầu đã có sẵn trong khu vườn N × N).\n\nAlice muốn chọn cách mở rộng và đặt vật cản sao cho đúng bằng K đường đi khác nhau từ nhà (1,1) đến công ty (M, M). Trong mỗi bước di chuyển, cô ấy chỉ có thể đi sang phải hoặc xuống dưới, và chỉ được bước qua các ô trống. Vì việc mở rộng khu vườn tốn rất nhiều chi phí, Alice muốn chọn kích thước M sao cho càng nhỏ càng tốt.\n\n### Input\n\n- Dòng đầu tiên chứa hai số nguyên N và K (2 ≤ N ≤ 1000; 0 ≤ K ≤ 1018 ).\n\n- N dòng tiếp theo, mỗi dòng gồm một chuỗi ký tự dài N mô tả trạng thái ban đầu của khu vườn.\n\n### Output\n\n- Dòng đầu tiên in ra kích thước mới M của khu vườn sau khi mở rộng (N ≤ M ≤ N + 120).\n\n- M dòng tiếp theo, mỗi dòng gồm một chuỗi ký tự dài M thể hiện trạng thái lưới kết quả.\n\n[Đề PDF gốc](https://hnoj.edu.vn/pdf/575e191d-8c10-4861-a9fb-4cf1fd93dcbf.pdf)",
+    "input_format": "",
+    "output_format": "",
+    "constraints": "PDF quy định 10 bộ test công khai. Mỗi test được tối đa 10 điểm. Lưới kết quả phải giữ nguyên các ô đã có vật cản và giữ trống hai đầu mút. Đặt $D=M-N$.\n\n- $D=0$: 10 điểm.\n- $0<D\\le30$: $7+\\lfloor(30-D)/10\\rfloor$ điểm.\n- $30<D\\le90$: $4+\\lfloor(90-D)/20\\rfloor$ điểm.\n- $90<D\\le120$: $1+\\lfloor(120-D)/10\\rfloor$ điểm.",
+    "samples": [
+      {
+        "input": "2 2\n..\n..\n",
+        "output": "2\n..\n..\n"
+      },
+      {
+        "input": "2 1\n..\n..\n",
+        "output": "2\n.#\n..\n"
+      }
+    ],
+    "time_ms": 5000,
+    "memory_mb": 500,
+    "output_kb": 1024,
+    "points": 100,
+    "source": "HNOJ",
+    "tags": []
+  },
+  "TDDL26_DONG_D13FRACV3": {
+    "slug": "TDDL26_DONG_D13FRACV3",
+    "title": "Phân số",
+    "statement": "Bắt đầu từ hai phân số $0/1$ và $1/0$. Ở mỗi lượt, giữa hai phân số liên tiếp $x/y$ và $u/v$, chèn phân số $(x+u)/(y+v)$. Phân số $1/1$ được tạo ở lượt đầu và là gốc của cây. Mỗi phân số được tạo từ hai phân số kề nhau, trong đó phân số sinh muộn hơn là cha của nó. Hai phân số $0/1$ và $1/0$ không thuộc cây. Sau $h$ lượt, cây có độ cao $h-1$. Tính số cạnh của cây con nhỏ nhất nối $k$ phân số được cho.\n\n[Đề PDF gốc](https://hnoj.edu.vn/pdf/1b130453-b882-4b4e-80ba-107249712ea9.pdf)",
+    "input_format": "- Dòng đầu chứa $h,k$.\n- Dòng thứ $i$ trong $k$ dòng sau chứa hai số nguyên dương $p_i,q_i\\le10^9$, biểu diễn một phân số trên cây.",
+    "output_format": "In ra số cạnh ít nhất cần dùng.",
+    "constraints": "- 25%: $h\\le 5$, $p_1/q_1=1/1$.\n- 25%: $h\\le60$, $k\\le2000$, $p_1/q_1=1/1$.\n- 20%: $h\\le60$, $k\\le5\\cdot 10^4$.\n- 30%: $h\\le60$, $k\\le5\\cdot 10^5$.",
+    "samples": [
+      {
+        "input": "5 4\n1 3\n2 5\n5 1\n1 5\n",
+        "output": "9\n"
+      }
+    ],
+    "time_ms": 1000,
+    "memory_mb": 500,
+    "output_kb": 1024,
+    "points": 100,
+    "source": "HNOJ",
+    "tags": []
+  },
+  "TDDL26_DONG_D13RUNROADCT3": {
+    "slug": "TDDL26_DONG_D13RUNROADCT3",
+    "title": "Đường chạy",
+    "statement": "Làng có $n$ địa điểm và $n-1$ tuyến đường hai chiều, tạo thành một cây. Địa điểm $i$ có độ cao $h_i$. Một vòng chạy ứng với bộ ba $1\\le x<y<z\\le n$. Người chạy đi lần lượt theo đường ngắn nhất $x\\to y$, $y\\to z$ và $z\\to x$. Độ dài vòng chạy là tổng số đoạn đường đi qua, tính cả đoạn đi lại. Độ cao vòng chạy là độ cao lớn nhất của mọi địa điểm đi qua. Tính tổng độ dài của các vòng chạy có độ cao đúng bằng $t$.\n\n[Đề PDF gốc](https://hnoj.edu.vn/pdf/82457907-0f5d-42c3-9949-dda2b4b1523d.pdf)",
+    "input_format": "- Dòng đầu chứa $n,t$ với $n\\le2\\cdot10^5$, $t\\le10^9$.\n- Dòng thứ hai chứa $n$ số nguyên dương $h_i\\le10^9$.\n- $n-1$ dòng sau, mỗi dòng chứa hai đầu mút phân biệt $u,v$ của một đoạn đường.",
+    "output_format": "In tổng cần tìm theo modulo $10^9+7$.",
+    "constraints": "- 40% số điểm: $n\\le200$.\n- 40% số điểm: $t=2$ và $1\\le h_i\\le2$.\n- 20% số điểm: không có ràng buộc bổ sung.",
+    "samples": [
+      {
+        "input": "5 2\n1 1 1 2 2\n1 2\n1 3\n2 4\n2 5\n",
+        "output": "50\n"
+      }
+    ],
+    "time_ms": 1000,
+    "memory_mb": 500,
+    "output_kb": 1024,
+    "points": 100,
+    "source": "HNOJ",
+    "tags": []
+  },
+  "TDDL26_DONG_D8STREESET": {
+    "slug": "TDDL26_DONG_D8STREESET",
+    "title": "streeset",
+    "statement": "Alice là kỹ sư trưởng của một vùng núi gồm N bản làng. Các bản làng được kết nối với nhau bởi N − 1 tuyến cáp điện cao thế, đảm bảo từ một bản luôn có thể truyền tải điện đến mọi bản khác (cấu trúc đồ thị dạng cây). Mỗi tuyến cáp có một chiều dài nhất định.\n\nVào dịp cuối năm, các bản làng sẽ luân phiên tổ chức lễ hội. Để phục vụ lễ hội, các bản này cần sử dụng một mạng điện công suất lớn dùng chung. Để tiết kiệm chi phí vận hành, tại bất kỳ thời điểm nào, Alice chỉ muốn \"kích hoạt\" một số lượng tuyến cáp điện tối thiểu sao cho tất cả các bản làng đang có lễ hội đều được kết nối thông suốt với nhau tạo thành một mạng lưới thống nhất. (Các bản làng không có lễ hội vẫn có thể đóng vai trò là trạm trung chuyển điện nếu chúng nằm trên đường nối).\n\nHệ thống quản lý của Alice liên tục nhận được Q thông báo và truy vấn thuộc 3 loại:\n\n- + u: Bản làng u bắt đầu tổ chức lễ hội. (Đảm bảo trước đó u chưa có lễ hội).\n\n- - u: Bản làng u kết thúc lễ hội. (Đảm bảo trước đó u đang có lễ hội).\n\n- ?: Tính và in ra tổng chiều dài tối thiểu của các tuyến cáp điện cần được kích hoạt để kết nối toàn bộ các bản đang có lễ hội lúc này.\n\nYêu cầu: Hãy lập trình xử lý các thông báo và trả lời chính xác các truy vấn ? của Alice.\n\n### Dữ liệu vào\n\n- Dòng đầu tiên chứa số nguyên N (1 ≤ N ≤ $10^5$ ).\n\n- N − 1 dòng tiếp theo, mỗi dòng chứa ba số nguyên u, v, w (1 ≤ u, v ≤ N; 1 ≤ w ≤ $10^9$ ) mô tả một tuyến cáp điện kết nối hai bản u, v có chiều dài là w.\n\n- Dòng tiếp theo chứa số nguyên Q (1 ≤ Q ≤ $10^5$).\n\n- Q dòng cuối cùng, mỗi dòng có định dạng + u, - u hoặc ? mô tả các sự kiện theo trình tự thời gian.\n\n### Dữ liệu ra\n\n- Với mỗi truy vấn loại ?, in ra một số nguyên duy nhất trên một dòng là tổng chiều dài các tuyến cáp cần kích hoạt.\n\n[Đề PDF gốc](https://hnoj.edu.vn/pdf/250d4aad-946b-4ade-9380-77f33bb13a5f.pdf)",
+    "input_format": "",
+    "output_format": "",
+    "constraints": "",
+    "samples": [
+      {
+        "input": "5\n1 2 10\n1 3 20\n2 4 30\n2 5 40\n7\n?\n+ 4\n?\n+ 5\n?\n+ 3\n?\n",
+        "output": "0\n0\n70\n100\n"
+      }
+    ],
+    "time_ms": 1000,
+    "memory_mb": 500,
+    "output_kb": 1024,
+    "points": 100,
+    "source": "HNOJ",
+    "tags": []
+  },
+  "TDDL26_DONG_D13HEXANET": {
+    "slug": "TDDL26_DONG_D13HEXANET",
+    "title": "Đường hầm",
+    "statement": "Vương quốc có $1+3n(n+1)$ ô lục giác đều. Đánh số từ ô trung tâm là $1$, rồi lần lượt theo các vòng xoắn ốc chiều kim đồng hồ như Hình 1 trong PDF. Sáu trạm gác ở sáu ô số $1+3n(n+1)-kn$, với $k=0,1,2,3,4,5$. Có thể đi giữa hai ô chung cạnh nếu cả hai ô có đường hầm. Tìm chi phí nhỏ nhất để xây đường hầm nối trạm $k=0$ với các trạm $k=2,4$ khi $t=1$, hoặc với cả năm trạm kia khi $t=2$. Chi phí tính một lần theo mỗi ô được xây.\n\n[Đề PDF gốc](https://hnoj.edu.vn/pdf/45e52ba8-d296-4db3-9beb-0dbf4d8e383d.pdf)",
+    "input_format": "- Dòng đầu chứa $n,t$ với $1\\le n\\le30$ và $t\\in\\{1,2\\}$.\n- Dòng thứ hai chứa $1+3n(n+1)$ số nguyên dương, mỗi số không vượt quá $10^6$, là chi phí xây đường hầm tại từng ô theo thứ tự đánh số.",
+    "output_format": "In chi phí nhỏ nhất.",
+    "constraints": "- Subtask 1: $t=1$.\n- Subtask 2: $t=2$.",
+    "samples": [
+      {
+        "input": "1 1\n9 1 1 1 1 1 1\n",
+        "output": "5\n"
+      }
+    ],
+    "time_ms": 1000,
+    "memory_mb": 500,
+    "output_kb": 1024,
+    "points": 100,
+    "source": "HNOJ",
+    "tags": []
+  },
+  "TDDL26_DONG_D9ASKTREEZ": {
+    "slug": "TDDL26_DONG_D9ASKTREEZ",
+    "title": "asktreez",
+    "statement": "Alice quản lý một hệ thống mạng máy tính nội bộ gồm N máy tính được đánh số từ 1 đến N. Hệ thống mạng này được kết nối bằng N − 1 sợi cáp mạng, đảm bảo rằng từ một máy tính bất kỳ luôn có thể truyền dữ liệu đến tất cả các máy tính khác (cấu trúc đồ thị là một cái cây).\n\nTuy nhiên, sơ đồ mạng đã bị mất. Để khôi phục lại sơ đồ này, Alice có thể sử dụng một công cụ kiểm tra nội bộ. Công cụ này cho phép Alice chọn ra một nhóm các máy tính S, và nó sẽ trả về số lượng cáp mạng tối thiểu cần sử dụng để nhóm máy tính S này liên thông với nhau\n\nYêu cầu: Hãy giúp Alice xây dựng chương trình tương tác để khôi phục lại chính xác danh sách N − 1 sợi cáp mạng với số lần sử dụng công cụ kiểm tra càng ít càng tốt.\n\n### Quy cách tương tác\n\nChương trình của bạn phải sử dụng thư viện riêng asktreelib.h (cho C++). Trong chương trình của bạn cần khai báo thư viện này ở đầu chương trình: #include \"asktreelib.h\"\n\nBạn cần viết hàm sau để giải quyết bài toán: void SOLVE(int N);\n\nHàm này nhận số nguyên N là số lượng máy tính trong mạng (2 ≤ N ≤ 1000).\n\nTrong quá trình thực thi hàm SOLVE, bạn được phép gọi hàm tương tác sau: int ASK(std::vector<int> S);\n\n- Hàm nhận vào một std::vector chứa ID của các máy tính cần kiểm tra (Kích thước của S tối thiểu là 2 và các phần tử trong S phân biệt).\n\n- Hàm trả về một số nguyên là số lượng cáp mạng tối thiểu tạo thành một mạng liên thông chứa toàn bộ các máy tính trong S.\n\nKhi đã xác định được một sợi cáp nối giữa máy tính u và máy tính v, bạn gọi hàm: void ANSWER(int u, int v);\n\n- Hàm này cần được gọi đúng N − 1 lần. Thứ tự gọi các cạnh và thứ tự u, v không quan trọng. Sau khi gọi đủ N − 1 lần, chương trình của bạn cần kết thúc.\n\n### Chấm điểm\n\nGọi Q là số lần bạn gọi hàm ASK. Ràng buộc Q ≤ 12000.\n\n- Subtask 1 (30% số điểm): N ≤ 200.\n\n- Subtask 2 (30% số điểm): N ≤ 5000, mạng lưới có dạng một đường thẳng.\n\n- Subtask 3 (40% số điểm): N ≤ 1000, không có ràng buộc gì thêm về cấu trúc mạng.\n\n[Đề PDF gốc](https://hnoj.edu.vn/pdf/4b19ab08-6ff6-4349-83c8-0eaee987ae9f.pdf)",
+    "input_format": "",
+    "output_format": "",
+    "constraints": "",
+    "samples": [],
+    "time_ms": 1000,
+    "memory_mb": 500,
+    "output_kb": 4096,
+    "points": 100,
+    "source": "HNOJ",
+    "tags": []
+  },
+  "TDDL26_DONG_D9NETCORE": {
+    "slug": "TDDL26_DONG_D9NETCORE",
+    "title": "netcore",
+    "statement": "Kỹ sư Alice đang quản lý hệ thống mạng của một trung tâm công nghệ gồm N trạm máy chủ (được đánh số từ 1 đến N) và M đường truyền cáp quang hai chiều kết nối giữa các trạm. Tất cả các đường cáp đều có cùng độ dài và chi phí bảo trì như nhau.\n\nTrong hệ thống này, có 2 trạm đóng vai trò đầu não cực kỳ quan trọng:\n\n- Trạm 1: Máy chủ lưu trữ trung tâm.\n\n- Trạm 2: Hệ thống điều hành an ninh.\n\nĐể chuẩn bị cho các đợt kiểm tra hệ thống định kỳ đối với các trạm còn lại (từ trạm số 3 đến trạm số N), Alice cần thiết lập các \"mạng lưới lõi\" riêng biệt. Cụ thể, khi kiểm tra trạm số i (3 ≤ i ≤ N), cô cần chọn ra một số ít nhất các đường truyền cáp quang để kích hoạt, sao cho 3 trạm là Trạm 1, Trạm 2 và Trạm i được kết nối liên thông với nhau (có thể truyền trực tiếp hoặc đi qua các trạm trung gian).\n\nNhiệm vụ của bạn là: Với mỗi trạm i từ 3 đến N, hãy giúp Alice tính toán số lượng đường truyền cáp quang ít nhất cần được kích hoạt.\n\n### Dữ liệu vào\n\n- Dòng đầu tiên chứa 2 số nguyên dương N và M;\n\n- M dòng tiếp theo, mỗi dòng chứa hai số nguyên u, v (1 ≤ u, v ≤ N; u ≠ v) mô tả một đường truyền kết nối giữa trạm u và trạm v.\n\n### Dữ liệu ra\n\n- Một dòng duy nhất chứa N − 2 số nguyên, các số cách nhau một khoảng trắng.\n\n- Số thứ k trên dòng (tương ứng với i = k + 2) là số đường cáp ít nhất cần kích hoạt để liên thông Trạm 1, Trạm 2 và Trạm i. Nếu không thể liên thông, in ra −1.\n\n[Đề PDF gốc](https://hnoj.edu.vn/pdf/14321b76-8a6f-4992-b062-b22de4776331.pdf)",
+    "input_format": "",
+    "output_format": "",
+    "constraints": "- Subtask 1: N, M ≤ 2e3;\n\n- Subtask 2: N, M ≤ 2e5;",
+    "samples": [
+      {
+        "input": "6 5\n1 4\n2 4\n4 3\n3 5\n1 6\n",
+        "output": "3 2 4 3\n"
+      }
+    ],
+    "time_ms": 1000,
+    "memory_mb": 500,
+    "output_kb": 1024,
+    "points": 100,
+    "source": "HNOJ",
+    "tags": []
+  },
+  "TDDL26_DONG_D10FR3STEINER": {
+    "slug": "TDDL26_DONG_D10FR3STEINER",
+    "title": "fr3steiner",
+    "statement": "Bắt đầu từ hai phân số $0/1$ và $1/0$. Ở mỗi lượt, giữa hai phân số liên tiếp $x/y$ và $u/v$, chèn phân số $(x+u)/(y+v)$. Phân số $1/1$ được tạo ở lượt đầu và là gốc của cây. Mỗi phân số được tạo từ hai phân số kề nhau, trong đó phân số sinh muộn hơn là cha của nó. Hai phân số $0/1$ và $1/0$ không thuộc cây. Tính số cạnh của cây con nhỏ nhất nối ba phân số được cho.\n\n[Đề PDF gốc](https://hnoj.edu.vn/pdf/b79b870a-df8c-4f6e-a3ea-40bea2ced4e7.pdf)",
+    "input_format": "Một dòng chứa sáu số nguyên dương $x_1,y_1,x_2,y_2,x_3,y_3$, mỗi số không vượt quá $10^9$. Ba phân số cần nối lần lượt là $x_1/y_1$, $x_2/y_2$, $x_3/y_3$.",
+    "output_format": "In ra số cạnh ít nhất cần dùng.",
+    "constraints": "- 50% số điểm: số lượt $h\\le 2000$.\n- 50% số điểm: $h\\le 10^9$.",
+    "samples": [
+      {
+        "input": "1 3 2 3 2 1\n",
+        "output": "4\n"
+      }
+    ],
+    "time_ms": 1000,
+    "memory_mb": 500,
+    "output_kb": 1024,
+    "points": 100,
+    "source": "HNOJ",
+    "tags": []
+  },
+  "TDDL26_DONG_D9CORELINK": {
+    "slug": "TDDL26_DONG_D9CORELINK",
+    "title": "corelink",
+    "statement": "Alice là kỹ sư trưởng quy hoạch mạng lưới điện cho một quốc gia gồm N thành phố và M tuyến đường cáp hai chiều. Mỗi tuyến đường nối giữa hai thành phố có một chi phí xây dựng xác định. Mạng lưới đảm bảo luôn có đường đi giữa hai thành phố bất kỳ.\n\nTrong số N thành phố, các thành phố được đánh số từ 1 đến K − 1 là các Trung tâm dữ liệu lõi (Core Data Centers). Các thành phố từ K đến N là các thành phố tiềm năng (Candidate Cities).\n\nVới mỗi thành phố tiềm năng v (K ≤ v ≤ N), Alice muốn lập một dự án xây dựng một mạng lưới cáp (chọn ra một số tuyến đường) sao cho: Toàn bộ K − 1 trung tâm dữ liệu lõi và thành phố tiềm năng v phải được kết nối thông suốt với nhau. Mạng lưới này có thể đi qua các thành phố trung gian khác nếu điều đó giúp giảm thiểu chi phí.\n\nNhiệm vụ của bạn là tính toán chi phí xây dựng nhỏ nhất cho từng dự án tương ứng với mỗi thành phố tiềm năng v.\n\n### Dữ liệu vào\n\n- Dòng đầu tiên chứa ba số nguyên N, M, K (3 ≤ N ≤ 1000; N − 1 ≤ M ≤ 1000).\n\n- M dòng tiếp theo, mỗi dòng chứa ba số nguyên u, v, w mô tả một tuyến đường cáp nối giữa thành phố u và thành phố v với chi phí xây dựng là w (1 ≤ w ≤ $10^9$ ). Có thể có nhiều tuyến đường nối cùng một cặp thành phố.\n\n### Dữ liệu ra\n\n- In ra N − K + 1 dòng. Dòng thứ i chứa một số nguyên duy nhất là chi phí nhỏ nhất để kết nối K − 1 trung tâm dữ liệu lõi với thành phố tiềm năng thứ i (tức là thành phố có số thứ tự K + i − 1).\n\n### Subtasks\n\n- Subtask 1 (50% số điểm): K ≤ 10.\n\n- Subtask 2 (50% số điểm): N − K ≤ 10.\n\n[Đề PDF gốc](https://hnoj.edu.vn/pdf/8aaf0b13-ce44-41b9-ac80-e2f17077b15d.pdf)",
+    "input_format": "",
+    "output_format": "",
+    "constraints": "",
+    "samples": [
+      {
+        "input": "4 5 3\n1 2 10\n2 3 5\n1 3 12\n3 4 4\n2 4 15\n",
+        "output": "15\n19\n"
+      }
+    ],
+    "time_ms": 1000,
+    "memory_mb": 500,
+    "output_kb": 1024,
+    "points": 100,
+    "source": "HNOJ",
+    "tags": []
+  },
+  "TDDL26_DONG_D9SAFEHOUSE": {
+    "slug": "TDDL26_DONG_D9SAFEHOUSE",
+    "title": "safehouse",
+    "statement": "Alice là chỉ huy của một chiến dịch giải cứu bí mật. Trong thành phố có N địa điểm (được đánh số từ 1 đến N) và M con đường hai chiều nối giữa chúng. Hiện tại, có K đặc vụ của Alice đang bị lộ vị trí và mắc kẹt tại các địa điểm từ 1 đến K. Rất may, Alice đã chuẩn bị sẵn K căn cứ an toàn nằm tại các địa điểm từ N − K + 1 đến N. Mỗi căn cứ an toàn chỉ có sức chứa đúng 1 đặc vụ.\n\nĐể các đặc vụ rút lui, Alice cần chi trả một khoản chi phí để \"kích hoạt\" một số con đường. Để đảm bảo mọi đặc vụ đều có thể di chuyển đến nơi an toàn và không xảy ra tình trạng tranh giành chỗ ẩn nấp.\n\nHãy giúp Alice tính toán tổng chi phí kích hoạt các con đường nhỏ nhất sao cho toàn bộ K đặc vụ đều được giải cứu thành công. Nếu không tồn tại phương án nào thỏa mãn, hãy in ra No solution.\n\n### Dữ liệu vào\n\n- Dòng đầu tiên chứa ba số nguyên N, M, K (2 ≤ N ≤ 100; 1 ≤ M ≤ 5000; 1 ≤ K ≤ 5; 2K ≤ N).\n\n- M dòng tiếp theo, mỗi dòng chứa ba số nguyên u, v, w (1 ≤ u, v ≤ N; u ≠ v; 1 ≤ w ≤ $10^4$ ) thể hiện một con đường nối giữa u và v với chi phí kích hoạt là w. Có thể có nhiều con đường nối giữa cùng một cặp địa điểm.\n\n### Dữ liệu ra\n\n- In ra một số nguyên duy nhất là chi phí nhỏ nhất để giải cứu tất cả đặc vụ.\n\n- Nếu không có cách nào giải cứu, in ra No solution.\n\n### Subtasks\n\n- Subtask 1 (40% số điểm): K = 2.\n\n- Subtask 2 (60% số điểm): Không có ràng buộc gì thêm.\n\n[Đề PDF gốc](https://hnoj.edu.vn/pdf/19c9057c-df61-4b2f-bb8f-3ff8ff7fcb70.pdf)",
+    "input_format": "",
+    "output_format": "",
+    "constraints": "",
+    "samples": [
+      {
+        "input": "6 5 2\n1 3 10\n3 5 15\n2 4 10\n4 6 20\n3 4 100\n",
+        "output": "55\n"
+      }
+    ],
+    "time_ms": 1000,
+    "memory_mb": 500,
+    "output_kb": 1024,
+    "points": 100,
+    "source": "HNOJ",
+    "tags": []
+  },
+  "TDDL26_DONG_D9COLORNETX": {
+    "slug": "TDDL26_DONG_D9COLORNETX",
+    "title": "colornet",
+    "statement": "Alice là giám đốc kỹ thuật của một tập đoàn. Cô cần xây dựng một mạng lưới liên lạc nội bộ để kết nối K văn phòng chi nhánh quan trọng. Có tổng cộng N thành phố và M tuyến cáp quang có thể triển khai.\n\nTuyến cáp thứ i kết nối hai thành phố ui và vi , có chi phí thi công là ci , và do nhà cung cấp viễn thông pi sở hữu. Có C nhà cung cấp khác nhau trên thị trường.\n\nĐể được phép thi công bất kỳ tuyến cáp nào của nhà cung cấp x, Alice phải mua gói cấp phép trọn đời của nhà cung cấp đó với giá Wx . Sau khi đã mua giấy phép, cô có thể thi công bao nhiêu tuyến cáp của nhà cung cấp x tùy ý (nhưng vẫn phải trả chi phí thi công ci cho từng tuyến).\n\nYêu cầu: Hãy giúp Alice chọn ra một tập các tuyến cáp để xây dựng sao cho K văn phòng chi nhánh được liên thông với nhau, đồng thời tổng chi phí (tiền mua giấy phép + tiền thi công cáp) là nhỏ nhất.\n\n### Dữ liệu vào\n\n- Dòng đầu tiên chứa 4 số nguyên dương N, M, K, C (1 ≤ N ≤ 2000; 1 ≤ M ≤ 10000; 2 ≤ K ≤ 100; 1 ≤ C ≤ 100).\n\n- Dòng thứ hai chứa K số nguyên phân biệt là chỉ số của các thành phố đặt văn phòng.\n\n- Dòng thứ ba chứa C số nguyên W1 , W2 , ... , WC (1 ≤ Wx ≤ $10^9$ ).\n\n- M dòng tiếp theo, dòng thứ i chứa 4 số nguyên ui , vi , ci , pi (1 ≤ ci ≤ $10^9$ ; 1 ≤ pi ≤ C).\n\n### Dữ liệu ra\n\n- Dòng đầu tiên in ra số lượng tuyến cáp được chọn, gọi là E.\n\n- Dòng thứ hai in ra E số nguyên phân biệt là chỉ số của các tuyến cáp được chọn.\n\n[Đề PDF gốc](https://hnoj.edu.vn/pdf/62854aa8-dd1f-4342-9584-6d68448fd8c9.pdf)",
+    "input_format": "",
+    "output_format": "",
+    "constraints": "Mỗi test sử dụng chi phí chuẩn $C_{Author}$ và cận dưới $C_{LB}$. Phương án sai định dạng, không liên thông hoặc có $C_U>C_{Author}$ nhận 0 điểm. Phương án hợp lệ nhận $60+40\\,(C_{Author}-C_U)/(C_{Author}-C_{LB})$ điểm, trong đó $C_U$ là chi phí của phương án.",
+    "samples": [],
+    "time_ms": 5000,
+    "memory_mb": 500,
+    "output_kb": 1024,
+    "points": 100,
+    "source": "HNOJ",
+    "tags": []
+  },
+  "TDDL26_DONG_D16APPLE": {
+    "slug": "TDDL26_DONG_D16APPLE",
+    "title": "apple",
+    "statement": "Alice là một kỹ sư nông nghiệp đang phát triển một hệ thống trồng cây tự động trên một khu đất rộng lớn được chia thành lưới tọa độ phẳng. Ban đầu, Alice đã trồng sẵn N cây táo, cây thứ i nằm ở tọa độ (xi , yi ).\n\nHệ thống tưới tiêu và tự động hóa của Alice có một quy tắc thông minh để tối ưu hóa không gian: Nếu nó phát hiện trên sân có 3 cây táo tạo thành 3 góc của một hình chữ nhật (với các cạnh song song với hai trục tọa độ), nó sẽ tự động trồng thêm một cây táo ở vị trí góc thứ 4 của hình chữ nhật đó.\n\nNói một cách chính xác, nếu hệ thống nhận thấy ở các tọa độ (x1 , y1 ), (x1 , y2 ) và (x2 , y1 ) đều đã có cây táo, nó sẽ tự động trồng thêm một cây tại góc còn thiếu là (x2 , y2 ).\n\nQuá trình \"nhân bản\" này diễn ra liên tục và tự động cho đến khi hệ thống không thể tìm thấy bất kỳ 3 góc hình chữ nhật nào thiếu góc thứ 4 nữa.\n\nYêu cầu Hãy giúp Alice tính toán xem hệ thống sẽ tự động trồng thêm bao nhiêu cây táo mới so với số lượng N cây ban đầu.\n\n### Dữ liệu vào\n\n- Dòng đầu tiên chứa một số nguyên dương N (1 ≤ N ≤ $10^5$ ) là số lượng cây táo ban đầu Alice trồng.\n\n- N dòng tiếp theo, mỗi dòng chứa hai số nguyên xi và yi (1 ≤ xi , yi ≤ $10^5$ ) thể hiện tọa độ của cây táo thứ i. Dữ liệu đảm bảo không có hai cây táo nào ban đầu trồng trùng tọa độ với nhau.\n\n### Kết quả ra\n\n- In ra một số nguyên duy nhất là số lượng cây táo mới được hệ thống trồng thêm.\n\n[Đề PDF gốc](https://hnoj.edu.vn/pdf/abb6d041-de2b-4389-a88c-c8e4a0b82c82.pdf)",
+    "input_format": "",
+    "output_format": "",
+    "constraints": "- Subtask 1: N ≤ 2000; 1 ≤ xi , yi ≤ 2000\n\n- Subtask 2: N ≤ $10^5$ ; 1 ≤ xi , yi ≤ $10^5$",
+    "samples": [
+      {
+        "input": "4\n1 1\n1 2\n2 1\n3 2\n",
+        "output": "2\n"
+      }
+    ],
+    "time_ms": 1000,
+    "memory_mb": 500,
+    "output_kb": 1024,
+    "points": 100,
+    "source": "HNOJ",
+    "tags": []
+  },
+  "TDDL26_DONG_D16AIRPLANE": {
+    "slug": "TDDL26_DONG_D16AIRPLANE",
+    "title": "airplane",
+    "statement": "Đoàn M người lên một chuyến bay có N hàng ghế. Mỗi hàng ghế có chính xác 4 chỗ ngồi. Mỗi người được đưa ra nguyện vọng muốn ngồi vào 1 trong 2 hàng ghế (có thể trùng nhau). Hãy tính số lượng người tối đa trong đoàn được xếp chỗ ngồi thỏa mãn đúng nguyện vọng của họ.\n\n### Dữ liệu vào\n\n- Dòng đầu chứa 2 số nguyên N và M.\n\n- M dòng tiếp theo, dòng thứ i chứa 2 số nguyên u, v là 2 hàng ghế nguyện vọng của người thứ i.\n\n### Kết quả\n\n- In ra một số nguyên duy nhất là số lượng người lớn nhất được xếp ghế thỏa mãn.\n\n[Đề PDF gốc](https://hnoj.edu.vn/pdf/dc20fb95-56af-4991-9abc-def596486f01.pdf)",
+    "input_format": "",
+    "output_format": "",
+    "constraints": "- Subtask 1: N, M ≤ 20;\n\n- Subtask 2: N, M ≤ 2000;\n\n- Subtask 3: N, M ≤ 40000;",
+    "samples": [
+      {
+        "input": "2 5\n1 1\n1 1\n1 1\n1 1\n1 2\n",
+        "output": "5\n"
+      }
+    ],
+    "time_ms": 100,
+    "memory_mb": 500,
+    "output_kb": 1024,
+    "points": 100,
+    "source": "HNOJ",
+    "tags": []
+  },
+  "TDDL26_DONG_D16SERVER": {
+    "slug": "TDDL26_DONG_D16SERVER",
+    "title": "server",
+    "statement": "Alice là giám đốc hệ thống của một trung tâm dữ liệu. Hiện tại trung tâm đang có N máy chủ vật lý hoạt động độc lập, gây tốn kém rất nhiều điện năng. Để tối ưu chi phí, Alice quyết định áp dụng công nghệ Ảo hóa lồng nhau để gộp các máy chủ lại.\n\nMỗi máy chủ i được đặc trưng bởi 3 thông số phần cứng:\n\n- Ci : Số lõi CPU.\n\n- Ri : Dung lượng RAM.\n\n- Si : Dung lượng ổ cứng.\n\nQuy tắc ảo hóa như sau:\n\n1. Một máy chủ A có thể \"chứa\" (ảo hóa) máy chủ B để biến B thành một máy ảo chạy bên trong A, với điều kiện phần cứng của A không được yếu hơn B ở bất kỳ thông số nào. Tức là: CA ≥ CB , RA ≥ RB và SA ≥ SB .\n\n2. Mỗi máy chủ (dù là máy vật lý hay máy ảo) chỉ có thể chứa trực tiếp tối đa 2 máy ảo khác.\n\n3. Khi máy B bị máy A chứa, máy B trở thành máy ảo và không tốn điện năng vật lý nữa. Tuy nhiên, nhờ công nghệ ảo hóa lồng nhau, máy B (nằm trong A) vẫn có khả năng tiếp tục chứa các máy ảo C, D khác nhỏ hơn nó (miễn là tuân thủ giới hạn 2 máy ảo ở quy tắc 2).\n\n4. Không được phép có vòng lặp ảo hóa. (Nếu hai máy chủ giống hệt nhau về cả 3 thông số, Alice quy ước máy có số thứ tự nhỏ hơn trong danh sách sẽ được quyền chứa máy có số thứ tự lớn hơn, không có chiều ngược lại).\n\nYêu cầu: Hãy giúp Alice tính toán một chiến lược ảo hóa sao cho số lượng máy chủ vật lý cuối cùng còn phải cắm điện chạy thực tế là ít nhất.\n\n### Dữ liệu vào\n\n- Dòng đầu tiên chứa số nguyên dương N là số lượng máy chủ ban đầu.\n\n- N dòng tiếp theo, dòng thứ i chứa 3 số nguyên dương Ci , Ri , Si mô tả thông số CPU, RAM, Ổ cứng của máy chủ thứ i (1 ≤ Ci , Ri , Si ≤ $10^9$ ).\n\n### Kết quả ra\n\n- In ra một số nguyên là số lượng máy chủ vật lý tối thiểu còn lại sau khi đã ảo hóa tối ưu.\n\n[Đề PDF gốc](https://hnoj.edu.vn/pdf/a219d4bc-0d95-4357-b1d4-d7086f73a015.pdf)",
+    "input_format": "",
+    "output_format": "",
+    "constraints": "- Subtask 1: N ≤ 100;\n\n- Subtask 2: N ≤ 1000;",
+    "samples": [
+      {
+        "input": "5\n10 10 10\n8 2 2\n2 8 2\n2 2 8\n4 4 1\n",
+        "output": "3\n"
+      }
+    ],
+    "time_ms": 100,
+    "memory_mb": 500,
+    "output_kb": 1024,
+    "points": 100,
+    "source": "HNOJ",
+    "tags": []
+  },
+  "TDDL26_DONG_D16GAME": {
+    "slug": "TDDL26_DONG_D16GAME",
+    "title": "game",
+    "statement": "Alice và Bob đang chơi một trò chơi trên một bảng lưới hình chữ nhật có kích thước R hàng và C cột. Hàng được đánh số từ 1 đến R, cột được đánh số từ 1 đến C.\n\nTrên bảng có một số ô là vật cản không thể đi vào, các ô còn lại là ô trống. Trò chơi bắt đầu bằng việc đặt một quân cờ tại một ô trống bất kỳ làm ô xuất phát. Hai người chơi luân phiên nhau thực hiện nước đi, Alice luôn là người đi trước.\n\nỞ mỗi lượt, người chơi phải di chuyển quân cờ từ ô hiện tại sang một ô trống kề cạnh (trên, dưới, trái, phải) thỏa mãn điều kiện: Ô đó chưa từng được đi qua (tính cả các ô đã đi trước đó và ô xuất phát).\n\nNgười chơi nào đến lượt của mình mà không thể thực hiện được nước đi hợp lệ sẽ bị xử thua. Giả sử cả Alice và Bob đều thông minh tuyệt đỉnh và luôn chơi tối ưu (luôn chọn nước đi tốt nhất để giành chiến thắng).\n\nYêu cầu: Hãy đếm số lượng ô trống trên bảng có thể được chọn làm ô xuất phát sao cho Alice (người đi trước) có chiến thuật chắc chắn giành chiến thắng.\n\n### Dữ liệu vào\n\n- Dòng đầu tiên chứa hai số nguyên dương R và C (1 ≤ R, C ≤ 200).\n\n- R dòng tiếp theo, mỗi dòng chứa một xâu ký tự độ dài C mô tả bảng lưới, trong đó:\n\n- Ký tự . thể hiện một ô trống.\n\n- Ký tự # thể hiện một ô có vật cản.\n\n- Đảm bảo trên bảng có ít nhất một ô trống.\n\n### Dữ liệu ra\n\n- In ra một số nguyên duy nhất là số lượng vị trí xuất phát giúp Alice chắc chắn thắng.\n\n[Đề PDF gốc](https://hnoj.edu.vn/pdf/a9c1bea3-1069-4761-8a35-5ac7d64921ba.pdf)",
+    "input_format": "",
+    "output_format": "",
+    "constraints": "- Subtask 1 (30% số điểm): R × C ≤ 20.\n\n- Subtask 2 (30% số điểm): R, C ≤ 40.\n\n- Subtask 3 (40% số điểm): Không có ràng buộc gì thêm.",
+    "samples": [
+      {
+        "input": "2 2\n..\n#.\n",
+        "output": "1\n"
+      }
+    ],
+    "time_ms": 100,
+    "memory_mb": 500,
+    "output_kb": 1024,
+    "points": 100,
+    "source": "HNOJ",
+    "tags": []
+  },
+  "TDDL26_DONG_D13NETSERVICE": {
+    "slug": "TDDL26_DONG_D13NETSERVICE",
+    "title": "Dịch vụ Internet",
+    "statement": "Có $n$ địa điểm và $m$ tuyến đường một chiều. Công ty cần khắc phục sự cố tại $k$ địa điểm phân biệt $h_i$. Hộ dân tại $h_i$ hẹn đúng lúc $t_i$ và cần $p_i$ đơn vị thời gian để khắc phục. Nhân viên có thể đến bất kỳ hộ dân nào để bắt đầu. Sau khi phục vụ hộ dân $i$, họ có thể phục vụ hộ dân $j$ nếu $t_i+p_i+d(h_i,h_j)\\le t_j$, trong đó $d$ là thời gian ngắn nhất trên các tuyến đường một chiều. Tính số nhân viên ít nhất.\n\n[Đề PDF gốc](https://hnoj.edu.vn/pdf/62ba6b7f-b6a0-4efd-b469-27d433434d00.pdf)",
+    "input_format": "- Dòng đầu chứa $n,m,k$.\n- Ba dòng kế tiếp lần lượt chứa các dãy $h_i$, $t_i$, $p_i$, mỗi dãy có $k$ số. $1\\le h_i\\le n$, $0\\le t_i\\le10^9$ và $1\\le p_i\\le10^9$.\n- $m$ dòng sau chứa $u_s,v_s,c_{u_s,v_s}$, mô tả đường một chiều đi từ $u_s$ đến $v_s$ với thời gian $c_{u_s,v_s}$.",
+    "output_format": "In số nhân viên ít nhất cần huy động.",
+    "constraints": "$n\\le10^4$, $m\\le 3\\cdot10^4$.\n\n- 40% số điểm: $k\\le10$.\n- 40% số điểm: $k\\le20$.\n- 20% số điểm: $k\\le100$.",
+    "samples": [
+      {
+        "input": "5 4 4\n1 3 4 5\n1 1 4 4\n1 1 1 1\n1 2 1\n2 4 1\n1 4 5\n3 5 2\n",
+        "output": "2\n"
+      }
+    ],
+    "time_ms": 1000,
+    "memory_mb": 500,
+    "output_kb": 1024,
+    "points": 100,
+    "source": "HNOJ",
+    "tags": []
+  },
+  "TDDL26_DONG_D16MATHGAME": {
+    "slug": "TDDL26_DONG_D16MATHGAME",
+    "title": "mathgame",
+    "statement": "Alice đang tham gia một trò chơi giải đố toán học. Cô được ban tổ chức cấp cho N thẻ bài, thẻ bài thứ i chứa một dãy gồm K số nguyên dương ai,1 , ai,2 , ... , ai,K .\n\nVới mỗi thẻ bài, Alice cần điền một phép cộng (+) hoặc một phép trừ (-) vào khoảng trống giữa hai số liên tiếp để tạo thành một biểu thức hợp lệ. Mỗi thẻ bài chỉ được phép cấu hình đúng một lần, và nó sẽ tạo ra đúng một giá trị kết quả sau khi tính toán.\n\nMục tiêu của Alice là chọn ra các thẻ bài và cấu hình dấu cho chúng sao cho kết quả của các thẻ bài này lấp đầy một dải số nguyên liên tiếp [L, R] nào đó dài nhất có thể.\n\n### Dữ liệu vào\n\n- Dòng đầu tiên chứa hai số nguyên dương N và K (1 ≤ N ≤ 5000; 1 ≤ K ≤ 10).\n\n- N dòng tiếp theo, dòng thứ i chứa K số nguyên dương ai,1 , ai,2 , ... , ai,K (1 ≤ ai,j ≤ $10^9$ ).\n\n### Dữ liệu ra\n\n- In ra một số nguyên duy nhất là độ dài lớn nhất của dải số liên tiếp [L, R] mà Alice có thể tạo ra.\n\n[Đề PDF gốc](https://hnoj.edu.vn/pdf/6f521f8b-3e47-4c99-ab04-08769b25336a.pdf)",
+    "input_format": "",
+    "output_format": "",
+    "constraints": "- Subtask 1 (30%): N ≤ 20; K = 2.\n\n- Subtask 2 (30%): N ≤ 100; K ≤ 5.\n\n- Subtask 3 (40%): Không có ràng buộc gì thêm.",
+    "samples": [
+      {
+        "input": "4 3\n5 1 1\n4 1 1\n6 2 1\n3 1 1\n",
+        "output": "3\n"
+      }
+    ],
+    "time_ms": 3000,
+    "memory_mb": 500,
+    "output_kb": 1024,
+    "points": 100,
+    "source": "HNOJ",
+    "tags": []
+  },
+  "TDDL26_DONG_D16CARGO": {
+    "slug": "TDDL26_DONG_D16CARGO",
+    "title": "cargo",
+    "statement": "Alice là giám đốc điều hành của một công ty vận tải. Hôm nay, công ty cần vận chuyển N loại hàng hóa đặc biệt (như hóa chất, thực phẩm đông lạnh, linh kiện điện tử...). Loại hàng hóa thứ i có số lượng là Ki thùng.\n\nTrong bãi đỗ xe của công ty hiện có M chiếc xe tải, chiếc thứ j có sức chứa tối đa là Cj thùng hàng. Do các quy định nghiêm ngặt về an toàn và trang thiết bị (như xe có tủ lạnh, xe có đệm chống sốc), mỗi chiếc xe tải chỉ được cấp phép để chở một số loại hàng hóa nhất định.(Lưu ý: Một chiếc xe tải có thể chở lẫn lộn nhiều thùng hàng của các loại khác nhau cùng lúc, miễn là xe đó có giấy phép chở các loại hàng đó).\n\nYêu cầu: Với danh sách các loại hàng hóa và đặc tính của từng xe tải, hãy giúp Alice kiểm tra xem công ty có thể vận chuyển toàn bộ số thùng hàng của cả N loại hàng hóa trong một chuyến duy nhất hay không?\n\n### Input\n\n- Dòng đầu tiên chứa hai số nguyên dương N và M (1 ≤ N ≤ 10; 1 ≤ M ≤ $10^5$ ) là số lượng loại hàng hóa và số lượng xe tải.\n\n- Dòng thứ hai chứa N số nguyên dương K1 , K2 , ... , KN (1 ≤ Ki ≤ $10^9$ ) là Ki là số thùng hàng của loại hàng thứ i.\n\n- M dòng tiếp theo, dòng thứ j mô tả chiếc xe tải thứ j theo định dạng:\n\n- Số đầu tiên là Cj (1 ≤ Cj ≤ $10^9$ ) là sức chứa tối đa của xe (tính bằng số thùng).\n\n- Số thứ hai là Sj (1 ≤ Sj ≤ N) là số lượng loại hàng mà xe này được phép chở.\n\n- Sj số nguyên tiếp theo là các mã loại hàng hóa (từ 1 đến N) mà xe có thể chở.\n\n### Output\n\n- In ra YES nếu Alice có thể xếp toàn bộ hàng lên xe, ngược lại in NO.\n\n[Đề PDF gốc](https://hnoj.edu.vn/pdf/bd69b285-3172-439e-beb6-8960506b6a2a.pdf)",
+    "input_format": "",
+    "output_format": "",
+    "constraints": "",
+    "samples": [
+      {
+        "input": "2 3\n3 4\n2 1 1\n3 1 2\n3 2 1 2\n",
+        "output": "YES\n"
+      }
+    ],
+    "time_ms": 200,
+    "memory_mb": 500,
+    "output_kb": 1024,
+    "points": 100,
+    "source": "HNOJ",
+    "tags": []
+  },
+  "TDDL26_DONG_D16ALLOCATION": {
+    "slug": "TDDL26_DONG_D16ALLOCATION",
+    "title": "allocation",
+    "statement": "Alice là giám đốc kỹ thuật của một trung tâm dữ liệu. Hệ thống của cô hiện có M máy chủ được đặt trên một giá đỡ (rack) và đánh số thứ tự từ 1 đến M.\n\nAlice cần xử lý danh sách gồm N tác vụ. Mỗi máy chủ chỉ có thể xử lý tối đa 1 tác vụ và mỗi tác vụ cũng chỉ chiếm dụng 1 máy chủ. Do đặc thù về vị trí tản nhiệt và băng thông mạng trên giá đỡ, các tác vụ có yêu cầu khắt khe về vị trí máy chủ: Tác vụ thứ i chỉ tương thích và có thể chạy được trên các máy chủ có số thứ tự ≤ Li hoặc ≥ Ri .\n\nYêu cầu: Hãy giúp Alice tính toán số lượng tác vụ nhiều nhất có thể được xử lý thành công.\n\n### Input\n\n- Dòng đầu tiên chứa hai số nguyên dương N và M (1 ≤ N, M ≤ 2 ⋅ $10^5$ ) là số lượng tác vụ và số lượng máy chủ.\n\n- N dòng tiếp theo, dòng thứ i chứa hai số nguyên Li và Ri (1 ≤ Li < Ri ≤ M) mô tả giới hạn vị trí máy chủ của tác vụ thứ i.\n\n### Output\n\n- In ra một số nguyên duy nhất là số lượng tác vụ tối đa có thể được phân bổ vào các máy chủ.\n\n[Đề PDF gốc](https://hnoj.edu.vn/pdf/1d5a7dfd-823b-4288-9830-44cff4c3006b.pdf)",
+    "input_format": "",
+    "output_format": "",
+    "constraints": "",
+    "samples": [
+      {
+        "input": "6 5\n1 5\n1 5\n1 5\n2 4\n2 4\n2 4\n",
+        "output": "4\n"
+      }
+    ],
+    "time_ms": 1000,
+    "memory_mb": 500,
+    "output_kb": 1024,
+    "points": 100,
+    "source": "HNOJ",
+    "tags": []
+  },
+  "TDDL26_DONG_D13EQUAKE": {
+    "slug": "TDDL26_DONG_D13EQUAKE",
+    "title": "Động đất",
+    "statement": "Có $n$ thành phố và $n-1$ tuyến đường hai chiều có độ dài dương, bảo đảm liên thông. Thành phố $i$ đang có $p_i$ nhân viên cứu hộ. $s$ thành phố $c_1,\\dots,c_s$ cần lần lượt $w_1,\\dots,w_s$ nhân viên, với $\\sum p_i=\\sum w_j$. Mỗi nhân viên đi theo đường ngắn nhất đến thành phố được phân công và có thể di chuyển đồng thời. Tính thời gian nhỏ nhất để mọi thành phố trong danh sách có đủ nhân viên.\n\n[Đề PDF gốc](https://hnoj.edu.vn/pdf/0beea43b-f4bb-4911-9be1-2d09dd916002.pdf)",
+    "input_format": "- Dòng đầu chứa $n,s$ với $1\\le s\\le n$.\n- Dòng thứ hai chứa $n$ số nguyên $0\\le p_i\\le10^6$.\n- Dòng thứ ba chứa $s$ chỉ số thành phố phân biệt $c_j$.\n- Dòng thứ tư chứa $s$ số nguyên dương $w_j$.\n- $n-1$ dòng sau chứa $i,j,d(i,j)$ với $1\\le i<j\\le n$ và $1\\le d(i,j)\\le10^6$.",
+    "output_format": "In thời gian nhỏ nhất để hoàn tất việc điều chuyển.",
+    "constraints": "- 25% số điểm: $s=1$, $n\\le100$.\n- 25% số điểm: $s=2$, $n\\le100$.\n- 15% số điểm: $s\\le 2$, $n\\le10^5$.\n- 15% số điểm: $s=3$, $n\\le10^5$.\n- 20% số điểm: $s\\le15$, $n\\le10^5$.",
+    "samples": [
+      {
+        "input": "4 2\n1 1 3 1\n1 2\n2 4\n1 2 1\n1 3 1\n2 4 2\n",
+        "output": "2\n"
+      }
+    ],
+    "time_ms": 1500,
+    "memory_mb": 500,
+    "output_kb": 1024,
+    "points": 100,
+    "source": "HNOJ",
+    "tags": []
+  }
+}

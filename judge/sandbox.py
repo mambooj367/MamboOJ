@@ -10,6 +10,8 @@ import tempfile
 import time
 from pathlib import Path
 
+from dong import ASKTREE, VLAN, AskTree, play, vlan_accepts
+
 SAFE_ENV = {"PATH": "/usr/bin:/bin", "LANG": "C", "LC_ALL": "C"}
 CPP = {f"cpp{n}": f"-std=gnu++{n}" for n in (11, 14, 17, 20, 23)}
 GXX = "/usr/bin/g++"
@@ -91,12 +93,12 @@ class Sandbox:
             if clean.returncode:
                 raise InfrastructureError("Isolate cleanup failed")
 
-    def execute(self, argv, input_bytes, cpu, wall, ram, file_kb, output_cap, processes, deadline):
+    def execute(self, argv, input_bytes, cpu, wall, ram, file_kb, output_cap, processes, deadline,
+                tree=None, cancelled=lambda:False):
         if time.monotonic()+wall+2 > deadline:
             raise InfrastructureError("Hết ngân sách thời gian toàn lượt chấm")
         with tempfile.TemporaryDirectory(prefix="mambo-io-") as folder:
             host = Path(folder)
-            (host/"stdin").write_bytes(input_bytes)
             meta_file = host/"metadata"
             args = ["--silent","--chdir=/box","--dir=/tmp=","--dir=/dev/shm=",
                     "--dir=/dev="+str(self.devices)+":dev:norec","--dir=/usr:norec",
@@ -104,18 +106,39 @@ class Sandbox:
                     f"--cg-mem={ram*1024}",f"--time={cpu:.3f}",f"--wall-time={wall:.3f}",
                     f"--processes={processes}","--open-files=64","--core=0",f"--fsize={file_kb}",
                     "--meta="+str(meta_file),"--run","--",*argv]
-            with (host/"stdin").open("rb") as inp, (host/"out").open("wb") as out, (host/"err").open("wb") as err:
-                try:
-                    proc = self.manage(*args, stdin=inp, stdout=out, stderr=err, timeout=wall+4)
-                except subprocess.TimeoutExpired as exc:
-                    raise InfrastructureError("Sandbox supervisor timeout") from exc
+            answer = None
+            try:
+                with (host/"err").open("wb") as err:
+                    if tree is None:
+                        (host/"stdin").write_bytes(input_bytes)
+                        with (host/"stdin").open("rb") as inp, (host/"out").open("wb") as out:
+                            proc = self.manage(*args, stdin=inp, stdout=out, stderr=err, timeout=wall+4)
+                        produced = (host/"out").stat().st_size
+                    else:
+                        command = [self.isolate,"--cg",f"--box-id={self.box_id}",*args]
+                        with subprocess.Popen(command, env=SAFE_ENV, close_fds=True,
+                                              stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=err,
+                                              bufsize=0) as proc:
+                            try:
+                                produced, answer = play(proc, tree, output_cap, wall+4, cancelled)
+                            except (subprocess.TimeoutExpired, InterruptedError):
+                                proc.kill()
+                                raise
+            except (subprocess.TimeoutExpired, InterruptedError) as exc:
+                raise InfrastructureError("Interactive lease lost" if isinstance(exc,InterruptedError)
+                                          else "Sandbox supervisor timeout") from exc
             if not meta_file.is_file():
                 raise InfrastructureError("Thiếu metadata của Isolate")
             meta = dict(line.split(":",1) for line in meta_file.read_text().splitlines() if ":" in line)
-            size = sum((host/n).stat().st_size for n in ("out","err"))
-            v = outcome(meta,proc.returncode,size,output_cap)
-            with (host/"out").open("rb") as out, (host/"err").open("rb") as err:
-                return v, math.ceil(float(meta["time"])*1000), int(meta["cg-mem"]), out.read(output_cap+1), err.read(2000)
+            v = outcome(meta,proc.returncode,produced+(host/"err").stat().st_size,output_cap)
+            if v=="AC" and answer is False:
+                v="WA"
+            out = b""
+            if tree is None:
+                with (host/"out").open("rb") as output:
+                    out = output.read(output_cap+1)
+            with (host/"err").open("rb") as err:
+                return v, math.ceil(float(meta["time"])*1000), int(meta["cg-mem"]), out, err.read(2000)
 
     def judge(self, job, cancelled=lambda:False, report=lambda case:None):
         deadline=time.monotonic()+int(os.environ.get("JUDGE_BUDGET_SECONDS","240"))
@@ -123,6 +146,10 @@ class Sandbox:
         if lang not in self.languages or not 32<=limits["memory_mb"]<=self.max_memory:
             raise InfrastructureError("Worker incompatible with this job")
         is_cpp = lang in CPP
+        interactive = job.get("slug")==ASKTREE
+        if interactive and not is_cpp:
+            return dict(verdict="CE",score=0,time_ms=0,memory_kb=0,groups=[],
+                        diagnostic="Bài này yêu cầu mã nguồn C++ với asktreelib.h.")
         filename = "main.cpp" if is_cpp else "main.py"
         if cancelled():
             raise InfrastructureError("Lease lost")
@@ -132,6 +159,12 @@ class Sandbox:
             source.chmod(0o644)
             if is_cpp:
                 argv=[GXX,CPP[lang],"-O2","-pipe","-fdiagnostics-color=never","/box/main.cpp","-o","/box/main"]
+                if interactive:
+                    for name in ("asktreelib.h","asktree_driver.cpp"):
+                        target=box/name
+                        target.write_bytes(Path(__file__).with_name(name).read_bytes())
+                        target.chmod(0o644)
+                    argv.append("/box/asktree_driver.cpp")
             else:
                 argv=[PYTHON,"-I","-B","-c","compile(open('/box/main.py','rb').read(), 'main.py', 'exec')"]
             v,_,_,_,err=self.execute(argv,b"",20,35,512,ARTIFACT_LIMIT//1024,32768,24,deadline)
@@ -158,12 +191,21 @@ class Sandbox:
                     cpu=limits["time_ms"]/1000
                     argv=["/box/main"] if is_cpp else [PYTHON,"-I","-B","/box/main.py"]
                     cap=limits["output_kb"]*1024
-                    verdict,ms,kb,out,_=self.execute(argv,case["input"].encode(),cpu,2*cpu+2,
-                        limits["memory_mb"],limits["output_kb"]+1,cap,1,deadline)
+                    data=case["input"].encode()
+                    if interactive:
+                        verdict,ms,kb,out,_=self.execute(argv,b"",cpu,2*cpu+2,
+                            limits["memory_mb"],limits["output_kb"]+1,cap,1,deadline,
+                            tree=AskTree(data),cancelled=cancelled)
+                    else:
+                        verdict,ms,kb,out,_=self.execute(argv,data,cpu,2*cpu+2,
+                            limits["memory_mb"],limits["output_kb"]+1,cap,1,deadline)
                 peak_ms=max(peak_ms,ms)
                 peak_kb=max(peak_kb,kb)
-                if verdict=="AC" and out.split()!=case["expected"].encode().split():
-                    verdict="WA"
+                if verdict=="AC" and not interactive:
+                    valid = (vlan_accepts(case,out) if job.get("slug")==VLAN
+                             else out.split()==case["expected"].encode().split())
+                    if not valid:
+                        verdict="WA"
                 report(dict(test_no=number,verdict=verdict,time_ms=ms,memory_kb=kb))
                 if verdict!="AC":
                     if first_fail=="AC":

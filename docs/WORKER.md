@@ -47,7 +47,7 @@ Giải nén mã nguồn trong Ubuntu. Từ thư mục dự án:
 ```bash
 sudo bash scripts/prepare-isolate.sh
 sudo install -d -m 0755 /opt/mambo-oj/judge
-sudo install -m 0644 judge/*.py /opt/mambo-oj/judge/
+sudo install -m 0644 judge/*.py judge/asktreelib.h judge/asktree_driver.cpp /opt/mambo-oj/judge/
 sudo -u mambo-judge -H python3 /opt/mambo-oj/judge/main.py doctor
 ```
 
@@ -73,6 +73,8 @@ sudo -u mambo-judge -H bash -c 'set -a; . /var/lib/mambo-judge/worker.env; set +
 Giữ quá trình này chạy trong WSL. Khi worker gửi heartbeat, website chuyển sang **Judge Online**. Sau 90 giây không có heartbeat, giao diện ghi ngoại tuyến. Bài đang chấm có thể được cấp lại khi worker trở lại. Ba lần chấm lỗi hạ tầng kết thúc bằng JE để hàng đợi tiếp tục.
 
 Tệp môi trường điều chỉnh `JUDGE_MAX_MEMORY_MB`, `JUDGE_BOX_ID` và `JUDGE_BUDGET_SECONDS`. GNU C++23 mặc định không bật. Chỉ đặt `JUDGE_CPP23_QUALIFIED=1` nếu đã xác nhận toolchain trên chính máy worker. GNU C++17 là lựa chọn mặc định của người nộp.
+
+Các bài trong `TDDL26_Dong` có giới hạn bộ nhớ 500 MiB. Trên máy worker có đủ RAM, đặt `JUDGE_MAX_MEMORY_MB=512` trong tệp môi trường và khởi động lại dịch vụ. Cài lại các tệp worker ở bước 2 trước khi công bố `vlan` và `asktreez`.
 
 ## 4. Chuyển sang VPS
 

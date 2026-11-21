@@ -56,6 +56,7 @@ function Text({text}){
 
 const CPP_TEMPLATE='#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n\n    return 0;\n}\n'
 const PY_TEMPLATE='import sys\n\ndef main():\n    pass\n\nif __name__ == "__main__":\n    main()\n'
+const ASKTREE_TEMPLATE='#include "asktreelib.h"\n\nvoid SOLVE(int N) {\n    \n}\n'
 
 async function copy(text,el,tr){
   try {await navigator.clipboard.writeText(text);el.textContent=tr("Đã chép");setTimeout(()=>{el.textContent=tr("Sao chép")},1200)}
@@ -144,10 +145,11 @@ export function Submit({from,problem,contest,session,profile,health}){
 function SubmitForm({problem,contest,session,profile,health,from,draft,embedded=false}){
  const {tr}=useLanguage()
 
-  const [language,setLanguage]=useState(draft?.language||'cpp17'),[code,setCode]=useState(draft?.source??CPP_TEMPLATE),[error,setError]=useState(''),[busy,setBusy]=useState(false)
+  const asktree=problem.slug==='TDDL26_DONG_D9ASKTREEZ'
+  const [language,setLanguage]=useState(draft?.language||'cpp17'),[code,setCode]=useState(draft?.source??(asktree?ASKTREE_TEMPLATE:CPP_TEMPLATE)),[error,setError]=useState(''),[busy,setBusy]=useState(false)
   const request=useRef(null);const inFlight=useRef(false)
   const [captcha,setCaptcha]=useState(''),[captchaAttempt,setCaptchaAttempt]=useState(0)
-  const canSubmit=Boolean(db&&profile?.enabled&&problem&&(language!=='cpp23'||health?.languages?.cpp23)&&(!captchaProtection||captcha))
+  const canSubmit=Boolean(db&&profile?.enabled&&problem&&(!asktree||language!=='py3')&&(language!=='cpp23'||health?.languages?.cpp23)&&(!captchaProtection||captcha))
   function updateLanguage(next){
     if(!draft&&(code===CPP_TEMPLATE||code===PY_TEMPLATE))setCode(next==='py3'?PY_TEMPLATE:CPP_TEMPLATE)
     setLanguage(next)
@@ -182,7 +184,7 @@ function SubmitForm({problem,contest,session,profile,health,from,draft,embedded=
     <form className="panel submit-panel" onSubmit={submit}>
       {embedded&&<h2>{tr('Nộp bài')}</h2>}
       <div className="form-row">
-        <label>{tr("Ngôn ngữ")}<select value={language} onChange={e=>updateLanguage(e.target.value)}>{Object.entries(langs).map(([k,v])=><option key={k} value={k} disabled={k==='cpp23'&&!health?.languages?.cpp23}>{v}{k==='cpp23'&&!health?.languages?.cpp23?tr(" · Chưa hỗ trợ"):''}</option>)}</select></label>
+        <label>{tr("Ngôn ngữ")}<select value={language} onChange={e=>updateLanguage(e.target.value)}>{Object.entries(langs).filter(([key])=>!asktree||key!=='py3').map(([k,v])=><option key={k} value={k} disabled={k==='cpp23'&&!health?.languages?.cpp23}>{v}{k==='cpp23'&&!health?.languages?.cpp23?tr(" · Chưa hỗ trợ"):''}</option>)}</select></label>
       </div>
       <div className="code-label"><Icon name="code" size={18}/>{tr(" Mã nguồn")}</div>
       <CodeEditor code={code} change={setCode} language={language}/>
