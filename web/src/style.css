@@ -138,8 +138,8 @@ select{appearance:none;padding-right:30px;background-image:linear-gradient(45deg
 .code-label{display:flex;gap:7px;align-items:center;color:var(--muted);font-size:14px;margin:15px 0 7px}
 .editor{position:relative;border:1px solid var(--line);border-radius:9px;overflow:hidden;background:#11101b;height:330px}
 .editor pre,.editor textarea{position:absolute;display:block;inset:0;width:100%;height:100%;margin:0;padding:13px 15px;white-space:pre;overflow:auto;resize:none;tab-size:4;overflow-wrap:normal;font:14px/1.55 "Cascadia Code",Consolas,monospace;letter-spacing:0}
-.editor code{font:inherit}.editor pre{pointer-events:none;color:#eae4f9;background:transparent;scrollbar-width:thin}
-.editor textarea{background:transparent;color:transparent;caret-color:#fff;border:0;scrollbar-width:thin}
+.editor code{font:inherit}.editor pre{pointer-events:none;color:#eae4f9;background:transparent}
+.editor textarea{background:transparent;color:transparent;caret-color:#fff;border:0}
 .editor textarea:focus-visible{outline-offset:-2px}.editor textarea::selection{color:transparent;background:#7e5ad280}
 .token.keyword,.token.directive{color:#c9a4ff}.token.comment{color:#97a5af}.token.number,.token.boolean{color:#f9bd79}.token.string,.token.char{color:#a2e6a1}.token.function,.token.class-name{color:#7fdfff}.token.operator,.token.punctuation{color:#bbc1de}
 .callout{padding:21px;display:grid;gap:9px;justify-items:start;color:var(--muted)}.callout h2{color:var(--text)}
@@ -229,9 +229,10 @@ select{appearance:none;padding-right:30px;background-image:linear-gradient(45deg
 [data-theme=light] :is(.graph-editor,.whiteboard) [data-tone=indigo]{color:#5141a5}
 [data-theme=light] :is(.graph-editor,.whiteboard) [data-tone=rose]{color:#a83b69}
 
-/* Keep the scrollbar thumb and scrolling without native arrow buttons. */
-*{scrollbar-width:thin}
-*::-webkit-scrollbar-button{display:none;width:0;height:0}
+/* Hide scrollbars inside panels and fields while keeping their content scrollable. */
+:root{scrollbar-width:thin}
+body *{scrollbar-width:none}
+body *::-webkit-scrollbar{display:none}
 .sample-copy-box{position:relative}
 .sample-box>.sample-copy-box{display:block}
 .sample-copy-box>pre{padding-inline-end:10rem;margin-inline:0}
