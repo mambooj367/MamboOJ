@@ -191,7 +191,6 @@ tbody tr:nth-child(even) {
 @media (max-width: 570px) {
   .page-title { gap: 9px; }
   .page-title h1 { font-size: clamp(31px, 9vw, 39px); }
-  .breadcrumb :is(.breadcrumb-site, b) { display: none; }
 }
 
 @media (max-width: 350px) {

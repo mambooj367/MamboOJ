@@ -27,9 +27,18 @@ function App(){
  const {tr,language,setLanguage}=useLanguage()
 
  const [route,setRoute]=useState(readRoute),[session,setSession]=useState(null),[expanded,setExpanded]=useState(false)
+ const [compact,setCompact]=useState(()=>window.matchMedia('(max-width:825px)').matches)
+ const [sidebarOpen,setSidebarOpen]=useState(true)
+ const navigationOpen=compact?expanded:sidebarOpen
  const [authError,setAuthError]=useState('')
  const [page='',id]=route.parts, contestId=route.params.get('contest')
  const userId=session?.user.id
+ useEffect(()=>{
+   const media=window.matchMedia('(max-width:825px)')
+   function resize(){setCompact(media.matches);setExpanded(false)}
+   media.addEventListener('change',resize)
+   return ()=>media.removeEventListener('change',resize)
+ },[])
  useEffect(()=>{
   function change(){setRoute(readRoute());setExpanded(false);window.scrollTo(0,0)}
   window.addEventListener('hashchange',change)
@@ -100,22 +109,27 @@ function App(){
  }
  const links=[...nav,[profilePath(profile),'Hồ sơ','user'],...(profile?.is_admin?[['admin','Quản trị','gear']]:[])]
  const accountTarget=session?'account':'account?next='+encodeURIComponent(route.parts.join('/')+(route.params.toString()?'?'+route.params:''))
- return <div className="shell">
+ return <div className={'shell'+(navigationOpen?'':' navigation-closed')}>
    <a className="skip" href="#main-content" onClick={e=>{e.preventDefault();document.getElementById('main-content').focus()}}>{tr("Chuyển đến nội dung")}</a>
-   <aside className={'sidebar'+(expanded?' open':'')} id="navigation">
-    <Link className="brand" to=""><img src="/assets/mambo-oj-logo.png" width="753" height="290" alt="MamboOJ"/></Link>
+   <header className="topbar">
+    <div className="topbar-start">
+      <button type="button" className="icon-btn navigation-toggle" aria-label={tr(navigationOpen?'Đóng điều hướng':'Mở điều hướng')}
+        title={tr(navigationOpen?'Đóng điều hướng':'Mở điều hướng')} aria-controls="navigation" aria-expanded={navigationOpen}
+        onClick={()=>compact?setExpanded(value=>!value):setSidebarOpen(value=>!value)}><Icon name="menu"/></button>
+      <Link className="brand" to=""><img src="/assets/mambo-oj-logo.png" width="753" height="290" alt="MamboOJ"/></Link>
+      <span className="breadcrumb"><strong>{title}</strong></span>
+    </div>
+    <div className="top-actions"><select className="language-select" aria-label={tr('Ngôn ngữ')} value={language} onChange={e=>setLanguage(e.target.value)}><option value="vi">Tiếng Việt</option><option value="en">English</option></select><Theme/><Link className="button secondary account-button" to={accountTarget}><Icon name="user" size={17}/><MemberName member={profile} fallback={session?tr("Tài khoản"):tr("Đăng nhập")}/></Link></div>
+   </header>
+   <aside className="sidebar" id="navigation" hidden={!navigationOpen}>
     <nav aria-label={tr("Điều hướng chính")}>{links.map(([path,label,icon])=>{
       const current=page===path||page==='profile'&&path.startsWith('profile/')
       return <Link className={current?'nav-link selected':'nav-link'} aria-current={current?'page':undefined} key={path} to={path}><Icon name={icon}/><span>{tr(label)}</span></Link>
     })}</nav>
     <div className="sidebar-bottom"><div className={'state-dot '+(health.data?.online?'online':'')}/><span>{!db?tr("Chưa kết nối"):health.data?.online?'Judge Online':health.data?'Judge Offline':tr("Chưa có tín hiệu")}</span></div>
    </aside>
-   {expanded&&<button aria-label={tr("Đóng điều hướng")} onClick={()=>setExpanded(false)} className="mobile-overlay"/>}
+   {compact&&expanded&&<button aria-label={tr("Đóng điều hướng")} onClick={()=>setExpanded(false)} className="mobile-overlay"/>}
    <div className="content">
-    <header className="topbar"><button className="icon-btn mobile-menu" aria-label={tr("Mở điều hướng")} aria-controls="navigation" aria-expanded={expanded} onClick={()=>setExpanded(!expanded)}><Icon name="menu"/></button>
-      <span className="breadcrumb"><span className="breadcrumb-site">MamboOJ</span><b>/</b><strong>{title}</strong></span>
-      <div className="top-actions"><select className="language-select" aria-label={tr('Ngôn ngữ')} value={language} onChange={e=>setLanguage(e.target.value)}><option value="vi">Tiếng Việt</option><option value="en">English</option></select><Theme/><Link className="button secondary account-button" to={accountTarget}><Icon name="user" size={17}/><MemberName member={profile} fallback={session?tr("Tài khoản"):tr("Đăng nhập")}/></Link></div>
-    </header>
     <main id="main-content" className="main" tabIndex={-1}>
      <Alert>{authError||member.error||(list.error?tr("Không tải được kho bài. Hãy thử lại sau."):'')}</Alert>
      <Suspense fallback={<Empty>{tr("Đang tải…")}</Empty>}>{content()}</Suspense>
