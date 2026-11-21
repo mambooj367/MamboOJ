@@ -90,12 +90,12 @@ tr:last-child td{border:0}td small{display:block;margin-top:2px}
 input:not([type=checkbox]),textarea,select{border:1px solid var(--line);background:var(--input);border-radius:8px;padding:9px 11px;min-width:0;font-size:14px}
 select{appearance:none;padding-right:30px;background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);background-position:calc(100% - 15px) 53%,calc(100% - 10px) 53%;background-size:5px 5px;background-repeat:no-repeat}
 .search input{border:0;width:100%;background:transparent}.search input:focus-visible{outline:0}.search:focus-within{outline:2px solid var(--primary);outline-offset:3px}
-.detail-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(215px,263px);grid-template-areas:"statement sidebar";align-items:start;gap:18px}
-.detail-grid>.article{grid-area:statement}
-.problem-sidebar{grid-area:sidebar;display:grid;gap:12px}
-@media(max-width:570px){.detail-grid{grid-template-areas:"sidebar" "statement"}}
-.article,.facts{padding:20px}.facts h2{margin-bottom:10px}
-.facts dl,.submission-facts{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:8px 14px;font-size:14px}
+.detail-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:18px}
+.article,.facts{padding:20px}
+.problem-facts-heading{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.facts dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(94px,1fr));gap:10px 16px;margin:0;font-size:14px}
+.facts dl>div{display:grid;align-content:start;gap:4px;min-width:0}
+.submission-facts{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:8px 14px;font-size:14px}
 .facts dt,.submission-facts dt{color:var(--muted)}.facts dd,.submission-facts dd{margin:0;overflow-wrap:anywhere}
 .submission-facts{margin:21px 0}
 .tags{display:flex;gap:7px;flex-wrap:wrap}
@@ -146,7 +146,6 @@ select{appearance:none;padding-right:30px;background-image:linear-gradient(45deg
   .sidebar{position:fixed;z-index:4;width:216px;left:0}
   .mobile-overlay{display:block;position:fixed;inset:var(--topbar-height) 0 0;background:#04030bb0;border:0;z-index:3}
   .top-actions{margin-left:auto;flex-wrap:nowrap}
-  .detail-grid{grid-template-columns:minmax(0,1fr) 205px}
 }
 @media(max-width:570px){
   .topbar-start{gap:7px}
@@ -155,7 +154,7 @@ select{appearance:none;padding-right:30px;background-image:linear-gradient(45deg
   .topbar .account-button>*{min-width:0;overflow:hidden;text-overflow:ellipsis}
 }
 @media(max-width:465px){.breadcrumb{display:none}}
-@media(max-width:570px){html{--topbar-height:55px}.topbar{padding:0 12px;gap:8px}.breadcrumb{gap:6px;font-size:12px}.breadcrumb strong{max-width:88px;overflow:hidden;text-overflow:ellipsis}.top-actions{gap:6px}.topbar .button{padding:6px 8px;font-size:12px}.account-button>svg{display:none}.main{padding:17px 12px 30px}.stat-grid{gap:6px;margin:11px 0}.stat{border-radius:9px;padding:8px 6px;gap:6px}.stat .square{width:26px;height:29px}.stat .square svg{width:16px}.stat strong{font-size:17px}.stat small{font-size:10px}.split,.detail-grid{grid-template-columns:minmax(0,1fr)}.facts{margin:0 !important}.form-row,.form-row.four{grid-template-columns:minmax(0,1fr)}.article,.submit-panel{padding:12px}.form-actions{align-items:flex-end}.page-title h1{font-size:39px}.page-title .button{white-space:nowrap}th,td{padding:8px}td small{font-size:11px}}
+@media(max-width:570px){html{--topbar-height:55px}.topbar{padding:0 12px;gap:8px}.breadcrumb{gap:6px;font-size:12px}.breadcrumb strong{max-width:88px;overflow:hidden;text-overflow:ellipsis}.top-actions{gap:6px}.topbar .button{padding:6px 8px;font-size:12px}.account-button>svg{display:none}.main{padding:17px 12px 30px}.stat-grid{gap:6px;margin:11px 0}.stat{border-radius:9px;padding:8px 6px;gap:6px}.stat .square{width:26px;height:29px}.stat .square svg{width:16px}.stat strong{font-size:17px}.stat small{font-size:10px}.split{grid-template-columns:minmax(0,1fr)}.form-row,.form-row.four{grid-template-columns:minmax(0,1fr)}.article,.facts,.submit-panel{padding:12px}.form-actions{align-items:flex-end}.page-title h1{font-size:39px}.page-title .button{white-space:nowrap}th,td{padding:8px}td small{font-size:11px}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{transition:none!important;scroll-behavior:auto!important}}
 
 .account-links { margin-top: 16px; }

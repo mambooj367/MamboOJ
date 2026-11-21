@@ -55,17 +55,23 @@ export function Detail({problem,contest,readingOnly=false}){
   return <><Link to={back} className="textlink">‹ {contest?tr("Về kỳ thi"):category?tr('Thư mục CSES'):tr("Kho bài tập")}</Link>
     <PageTitle title={problem.title} subtitle={problem.slug}/>
     {readingOnly&&<Alert>{tr('Bài này đang chờ nhập bộ test hoặc kiểu chấm phù hợp để mở nộp bài.')}</Alert>}
-    <div className="detail-grid"><aside className="problem-sidebar">
+    <div className="detail-grid"><section className="panel facts">
+      <div className="problem-facts-heading"><h2>{tr("Thông tin bài")}</h2>
       {readingOnly
         ?<button className="button" disabled><Icon name="send" size={17}/>{tr('Nộp bài')}</button>
         :<Link to={to} className="button"><Icon name="send" size={17}/>{tr('Nộp bài')}</Link>}
-      <div className="panel facts"><h2>{tr("Thông tin bài")}</h2><dl><dt>Rating</dt><dd><Rating value={problem.rating}/></dd><dt>{tr("Thời gian")}</dt><dd>{(problem.time_ms/1000).toLocaleString(language==='en'?'en-US':'vi-VN')}{tr(" giây")}</dd><dt>{tr("Bộ nhớ")}</dt><dd>{problem.memory_mb} MiB</dd><dt>{tr("Điểm")}</dt><dd>{problem.points||100}</dd>
-      <dt>{tr('Người đăng')}</dt><dd className="attribution">{problem.author}</dd>
-      <dt>{tr('Nguồn')}</dt><dd className="attribution">{category&&problem.cses_id?<a className="textlink" href={'https://cses.fi/problemset/task/'+problem.cses_id} target="_blank" rel="noreferrer">CSES</a>:problem.source}</dd>
+      </div>
+      <dl>
+        <div><dt>Rating</dt><dd><Rating value={problem.rating}/></dd></div>
+        <div><dt>{tr("Thời gian")}</dt><dd>{(problem.time_ms/1000).toLocaleString(language==='en'?'en-US':'vi-VN')}{tr(" giây")}</dd></div>
+        <div><dt>{tr("Bộ nhớ")}</dt><dd>{problem.memory_mb} MiB</dd></div>
+        <div><dt>{tr("Điểm")}</dt><dd>{problem.points||100}</dd></div>
+        <div><dt>{tr('Người đăng')}</dt><dd className="attribution">{problem.author}</dd></div>
+        <div><dt>{tr('Nguồn')}</dt><dd className="attribution">{category&&problem.cses_id?<a className="textlink" href={'https://cses.fi/problemset/task/'+problem.cses_id} target="_blank" rel="noreferrer">CSES</a>:problem.source}</dd></div>
       </dl>
       {category&&problem.cses_id&&<p className="cses-credit"><small>{tr('Đề CSES được định dạng lại và dịch sang tiếng Việt.')} <a className="textlink" href="https://github.com/ntanthedev/CSES-Problems-set" target="_blank" rel="noreferrer">ntanthedev</a> · <a className="textlink" href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noreferrer">CC BY-SA 4.0</a></small></p>}
-      <ProblemTags key={problem.slug} tags={problem.tags}/></div>
-    </aside><article className="panel article">
+      <ProblemTags key={problem.slug} tags={problem.tags}/>
+    </section><article className="panel article">
       <Text text={problem.statement}/>
       {[[problem.input_format,tr("Dữ liệu vào")],[problem.output_format,tr("Dữ liệu ra")],[problem.constraints,tr("Ràng buộc")]].map(([body,title])=>body&&<section key={title}><h2>{title}</h2><Text text={body}/></section>)}
       {problem.samples?.length>0&&<section><h2>{tr("Ví dụ")}</h2>{problem.samples.map((sample,i)=><div className="sample" key={i}>{[['Input',sample.input],['Output',sample.output]].map(([label,content])=><div className="sample-box" key={label}><div><strong>{label}</strong><button className="textlink" type="button" onClick={e=>copy(content,e,tr)}>{tr("Sao chép")}</button></div><pre>{content}</pre></div>)}</div>)}</section>}
