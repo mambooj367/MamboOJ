@@ -12,7 +12,7 @@ import {localizeProblem} from './problemMetadata'
 import './style.css'
 import './interface.css'
 
-const nav=[['','Tổng quan','home'],['problems','Kho bài','book'],['submissions','Bài nộp','code'],['contests','Kỳ thi','cup'],['standings','Xếp hạng','bars'],['members','Thành viên','search']]
+const nav=[['','Tổng quan','home'],['problems','Kho bài','book'],['submissions','Bài nộp','code'],['contests','Kỳ thi','cup'],['standings','Xếp hạng','bars'],['members','Thành viên','search'],['tools','Tiện ích','layers']]
 const labels=Object.fromEntries(nav.map(([path,label])=>[path,label]))
 const validId=s=>/^[A-Za-z0-9_-]{1,48}$/.test(s||'')
 const Profile=lazy(()=>import('./Profile').then(module=>({default:module.Profile})))
@@ -20,6 +20,8 @@ const Detail=lazy(()=>import('./Submission').then(module=>({default:module.Detai
 const Submit=lazy(()=>import('./Submission').then(module=>({default:module.Submit})))
 const Submissions=lazy(()=>import('./Submission').then(module=>({default:module.Submissions})))
 const CsesProblem=lazy(()=>import('./CsesProblem'))
+const GraphEditor=lazy(()=>import('./GraphEditor'))
+const Utilities=lazy(()=>import('./GraphEditor').then(module=>({default:module.Utilities})))
 function App(){
  const {tr,language,setLanguage}=useLanguage()
 
@@ -67,7 +69,7 @@ function App(){
  const localProblem=id?problems.find(p=>p.slug===id):null
  const problem=shouldLoadDetail?(selected.data?.slug===id?localizeProblem(selected.data,language):selected.error?localProblem:null):localProblem
  const shared={session,profile}
- const title=tr(labels[page]??({account:"Tài khoản",profile:"Hồ sơ",admin:"Quản trị",submit:"Nộp bài"}[page]||'MamboOJ'))
+ const title=page==='tools'&&id==='graph'?'Graph Editor':tr(labels[page]??({account:"Tài khoản",profile:"Hồ sơ",admin:"Quản trị",submit:"Nộp bài"}[page]||'MamboOJ'))
  useEffect(()=>{document.title=title+' · MamboOJ'},[title])
  const routeKey=route.parts.join('/')+route.params.toString()
  function content(){
@@ -88,6 +90,7 @@ function App(){
      case 'contests':return <Contest key={routeKey+':'+userId} {...shared} id={id} memberId={route.params.get('member')}/>
      case 'standings':return <Standings key={routeKey+':'+userId} {...shared} contestId={id} memberId={route.params.get('member')}/>
      case 'members':return <Members key={userId} {...shared}/>
+     case 'tools':return id==='graph'?<GraphEditor/>:<Utilities/>
      case 'profile':return <Profile key={String(id)+':'+userId} {...shared} identifier={id} params={route.params} problems={problems} refresh={member.refresh}/>
      case 'account':return <Account key={routeKey} {...shared} mode={id} params={route.params}/>
      case 'admin':return <Admin key={userId} {...shared} health={health.data} reloadCatalog={list.refresh}/>

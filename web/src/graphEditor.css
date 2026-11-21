@@ -1,0 +1,86 @@
+.graph-tools{grid-template-columns:minmax(0,340px)}
+.graph-tool{display:grid;align-items:center;grid-template-columns:auto minmax(0,1fr) auto;gap:14px}
+.graph-tool h2{margin:0 0 4px}
+.graph-tool>svg{color:var(--primary)}
+
+.graph-editor{
+  --graph-edge:color-mix(in srgb,var(--primary) 52%,var(--muted));
+  --graph-grid:color-mix(in srgb,var(--primary) 15%,transparent);
+  --graph-node:color-mix(in srgb,var(--accent) 13%,var(--raised));
+  display:grid;
+  grid-template-columns:minmax(0,1fr) minmax(255px,310px);
+  gap:16px;
+  align-items:start;
+}
+.graph-editor>.panel{margin:0}
+.graph-toolbar,.graph-footer{
+  display:flex;justify-content:space-between;align-items:center;gap:10px 16px;flex-wrap:wrap;
+  padding:12px 14px;
+}
+.graph-toolbar{border-bottom:1px solid var(--line)}
+.graph-modes{
+  display:flex;gap:3px;flex-wrap:wrap;padding:3px;border:1px solid var(--line);
+  border-radius:9px;background:var(--input);
+}
+.graph-mode-button{
+  min-height:32px;border:1px solid transparent;padding:4px 8px;border-radius:6px;background:transparent;
+  display:inline-flex;gap:6px;align-items:center;color:var(--muted);font-size:12px;font-weight:680;
+}
+.graph-mode-button:hover{color:var(--text);background:var(--raised)}
+.graph-mode-button.active{
+  color:var(--primary);
+  background:color-mix(in srgb,var(--accent) 17%,var(--panel));
+  border-color:color-mix(in srgb,var(--primary) 24%,var(--line));
+}
+@media(prefers-reduced-motion:no-preference){
+  .graph-mode-button{transition:background-color 150ms,border-color 150ms,color 150ms}
+}
+.graph-switch{display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:650;cursor:pointer}
+.graph-switch input{width:15px;height:15px;margin:0;accent-color:var(--accent)}
+.graph-stage{
+  isolation:isolate;position:relative;
+  background:radial-gradient(circle,var(--graph-grid) 1px,transparent 1.25px) 0 0/19px 19px,
+    radial-gradient(ellipse at 52% 28%,color-mix(in srgb,var(--accent) 8%,var(--input)),var(--input) 75%);
+}
+.graph-canvas{
+  display:block;width:100%;height:auto;min-height:255px;max-height:630px;
+  overflow:hidden;user-select:none;touch-action:none;
+}
+.graph-canvas:focus-visible{outline:2px solid var(--primary);outline-offset:-3px}
+.graph-mode-move{cursor:grab}
+.graph-mode-move:active{cursor:grabbing}
+.graph-mode-vertex{cursor:crosshair}
+.graph-mode-edge .graph-vertex,.graph-mode-delete :is(.graph-vertex,.graph-edge){cursor:pointer}
+.graph-stage-empty{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);font-size:14px;pointer-events:none;padding:18px;text-align:center}
+.graph-viewport-actions{position:absolute;right:12px;bottom:12px;display:flex;gap:5px}
+.graph-viewport-actions .icon-btn{width:34px;height:34px;font-size:17px}
+.graph-footer{border-top:1px solid var(--line)}
+.graph-count{white-space:nowrap;font-variant-numeric:tabular-nums}
+.graph-data-form{padding:0 16px 16px}
+.graph-input{width:100%;min-height:135px;font-family:"Cascadia Code",Consolas,monospace;font-size:13px;line-height:1.55}
+.graph-data-actions{display:flex;gap:8px;flex-wrap:wrap}
+.graph-data-actions .button{padding-inline:10px}
+.graph-data-form .notice{margin:0}
+.graph-selection{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:12px 16px;border-top:1px solid var(--line);background:var(--raised)}
+
+.graph-arrow{fill:var(--graph-edge)}
+.graph-arrow.active{fill:var(--primary)}
+.graph-edge{cursor:pointer}
+.graph-edge-hit{fill:none;stroke:transparent;stroke-width:15;pointer-events:stroke}
+.graph-edge-line{fill:none;stroke:var(--graph-edge);stroke-width:2}
+.graph-edge:is(.active,:hover,:focus-visible) .graph-edge-line{stroke:var(--primary);stroke-width:3}
+.graph-edge:focus-visible,.graph-vertex:focus-visible{outline:none}
+.graph-weight,.graph-vertex-label{pointer-events:none;text-anchor:middle;fill:var(--text);font-weight:700}
+.graph-weight{font:700 13px Inter,system-ui,sans-serif;stroke:var(--input);stroke-width:5px;paint-order:stroke}
+.graph-vertex-target{fill:transparent}
+.graph-vertex-ring{fill:none;stroke:transparent;stroke-width:2}
+.graph-vertex-body{fill:var(--graph-node);stroke:var(--graph-edge);stroke-width:2px}
+.graph-vertex:is(.active,.pending,:focus-visible) .graph-vertex-ring{stroke:var(--primary)}
+.graph-vertex:is(.active,.pending,:hover) .graph-vertex-body{fill:color-mix(in srgb,var(--accent) 22%,var(--panel));stroke:var(--primary)}
+.graph-vertex.pending .graph-vertex-ring{stroke-dasharray:4 3}
+.graph-stage .graph-vertex{outline-offset:3px}
+@media(max-width:1030px){.graph-editor{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:450px){
+  .graph-toolbar,.graph-footer{padding-inline:10px}
+  .graph-mode-button{padding:4px 6px}
+}
