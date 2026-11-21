@@ -102,9 +102,7 @@
 .problem-tool-layout{border-top:1px solid var(--line);margin-top:4px;padding-top:4px}
 .problem-tools-area>.problem-resize-handle[aria-orientation=vertical]{display:none}
 .problem-workspace-layout.is-standalone.has-tools{grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr}
-.is-standalone>.problem-tools-area{
-  grid-area:2/1;position:static;height:max(420px,calc(100dvh - var(--topbar-height) - 140px));
-}
+.is-standalone>.problem-tools-area{grid-area:2/1;position:static;height:max(390px,calc(100dvh - var(--topbar-height) - 61px))}
 .problem-tools-area>.problem-resize-handle[aria-orientation=vertical]>span{position:static;align-self:center;margin:0}
 @container(width > 800px){
   .problem-tools-area.tools-columns{
@@ -117,4 +115,16 @@
 }
 @container(max-width:800px){
   .is-standalone>.problem-tools-area.has-both{height:730px}
+}
+
+.main:has(.problem-workspace-layout.is-standalone){padding-top:6px;padding-bottom:8px}
+.is-standalone>.problem-workspace-heading{display:flex;align-items:center;gap:12px;min-height:46px;padding-bottom:6px}
+.is-standalone .page-title{flex:1;margin:0;min-width:0}
+.is-standalone .page-title::before{display:none}
+.is-standalone .page-title h1{font:700 17px/1.2 Inter,system-ui,sans-serif}
+.is-standalone .page-title .button{min-height:33px}
+@container(max-width:460px){
+  .is-standalone .page-title h1{font-size:14px}
+  .is-standalone>.problem-workspace-heading{gap:7px}
+  .is-standalone .page-title .button{padding-inline:8px}
 }

@@ -89,3 +89,19 @@
   .whiteboard-toolbar,.whiteboard-palette,.whiteboard-footer{padding:8px;gap:8px}
   .whiteboard-canvas{height:clamp(335px,53vh,560px)}
 }
+
+.whiteboard-text-content,.whiteboard textarea.whiteboard-text-editor{
+  display:block;width:100%;height:100%;margin:0;padding:4px;color:inherit;
+  font:600 20px/1.25 Inter,system-ui,sans-serif;white-space:pre-wrap;overflow-wrap:anywhere;
+}
+.whiteboard-text-content{overflow:hidden;pointer-events:none}
+.whiteboard foreignObject[data-object]{pointer-events:all}
+.whiteboard textarea.whiteboard-text-editor{
+  resize:none;border:1px solid var(--primary);border-radius:3px;background:var(--input);
+}
+.whiteboard-canvas.whiteboard-text{cursor:text}
+.whiteboard-object-selection line,.whiteboard-marquee{
+  stroke:var(--primary);stroke-width:1.5;vector-effect:non-scaling-stroke;pointer-events:none;
+}
+.whiteboard-object-selection circle[data-rotate]{cursor:grab}
+.whiteboard-marquee{fill:color-mix(in srgb,var(--primary) 16%,transparent);stroke-dasharray:4 3}

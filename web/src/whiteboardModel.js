@@ -24,6 +24,7 @@ export function boardHistory(state,action){
   if(action.type==='add')next=[...items,action.item]
   if(action.type==='remove')next=items.filter(item=>!action.ids.has(item.id))
   if(action.type==='update')next=items.map(item=>item.id===action.item.id?action.item:item)
+  if(action.type==='transform')next=items.map(item=>action.items.get(item.id)??item)
   if(next===items)return state
   return {past:[...past.slice(-39),items],items:next,future:[]}
 }
@@ -44,6 +45,7 @@ export function decodeBoard(source){
   for(const item of board.items){
     if(!item||typeof item.id!=='string'||!item.id||ids.has(item.id))throw invalid()
     ids.add(item.id)
+    if(item.transform!=null&&(!Array.isArray(item.transform)||item.transform.length!==6||!item.transform.every(coordinate)))throw invalid()
     if(item.kind==='ink'){
       if(!validColor(item.color)||!dimension(item.width)||!Array.isArray(item.points)||!item.points.length||
         item.points.some(point=>!Array.isArray(point)||point.length!==2||!point.every(coordinate)))throw invalid()
@@ -51,18 +53,50 @@ export function decodeBoard(source){
       if(!coordinate(item.x)||!coordinate(item.y)||!dimension(item.width)||!dimension(item.height))throw invalid()
       if(item.kind==='table'){
         if(!validTableSize(item.rows,item.columns)||!validColor(item.color)||!dimension(item.lineWidth))throw invalid()
+      }else if(item.kind==='text'){
+        if(typeof item.text!=='string'||item.text.length>4000||!validColor(item.color))throw invalid()
       }else if(item.kind!=='image'||typeof item.src!=='string'||!imageSource.test(item.src))throw invalid()
     }
   }
   return board.items
 }
 
+export function selectionBox([x,y],[right,bottom]){
+  return {x:Math.min(x,right),y:Math.min(y,bottom),width:Math.abs(x-right),height:Math.abs(y-bottom)}
+}
+
+export function boardBounds(items){
+  if(!items.length)return null
+  let left=Infinity,top=Infinity,right=-Infinity,bottom=-Infinity
+  for(const item of items){
+    let box=item
+    if(item.kind==='ink'){
+      let x=Infinity,y=Infinity,endX=-Infinity,endY=-Infinity
+      for(const [px,py] of item.points){
+        x=Math.min(x,px);y=Math.min(y,py);endX=Math.max(endX,px);endY=Math.max(endY,py)
+      }
+      box={x:x-item.width/2,y:y-item.width/2,width:endX-x+item.width,height:endY-y+item.width}
+    }
+    const [a,b,c,d,e,f]=item.transform??[1,0,0,1,0,0]
+    for(const x of [box.x,box.x+box.width])for(const y of [box.y,box.y+box.height]){
+      const px=a*x+c*y+e,py=b*x+d*y+f
+      left=Math.min(left,px);top=Math.min(top,py);right=Math.max(right,px);bottom=Math.max(bottom,py)
+    }
+  }
+  return {x:left,y:top,width:right-left,height:bottom-top}
+}
+
+export function transformItem(item,[a,b,c,d,e,f]){
+  const [g,h,i,j,k,l]=item.transform??[1,0,0,1,0,0]
+  return {...item,transform:[a*g+c*h,b*g+d*h,a*i+c*j,b*i+d*j,a*k+c*l+e,b*k+d*l+f]}
+}
+
 export function validTableSize(rows,columns){
   return [rows,columns].every(value=>Number.isInteger(value)&&value>=1&&value<=tableGridLimit)
 }
 
-export function resizeTable(table,dx,dy){
-  return {...table,width:Math.max(24,Math.min(16000,table.width+dx)),height:Math.max(24,Math.min(16000,table.height+dy))}
+export function resizeBox(item,dx,dy){
+  return {...item,width:Math.max(24,Math.min(16000,item.width+dx)),height:Math.max(24,Math.min(16000,item.height+dy))}
 }
 
 export function readColorSlots(){
