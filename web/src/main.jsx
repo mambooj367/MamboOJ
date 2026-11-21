@@ -184,11 +184,15 @@ function App(){
     })}</nav>
     <div className="sidebar-bottom">
       <div className={'state-dot '+(health.data?.online?'online':'')}/>
-      <span role="status">{judgeStatus}{health.error&&<small>{tr('Không kiểm tra được trình chấm.')}</small>}
-        {launcher.visible&&launcher.note&&<small>{tr(launcher.note)}</small>}</span>
-      <button type="button" className="icon-btn judge-refresh" onClick={health.refresh} disabled={!db||health.loading}
-        aria-label={refreshLabel} title={health.loading&&db?tr('Đang tải…'):refreshLabel} aria-busy={health.loading&&Boolean(db)}><Icon name="refresh" size={15}/></button>
-      <JudgePowerButton launcher={launcher}/>
+      <span role="status">{judgeStatus}</span>
+      <div className="judge-actions">
+        <button type="button" className="icon-btn judge-refresh" onClick={health.refresh} disabled={!db||health.loading}
+          aria-label={refreshLabel} title={health.loading&&db?tr('Đang tải…'):refreshLabel} aria-busy={health.loading&&Boolean(db)}><Icon name="refresh" size={15}/></button>
+        <JudgePowerButton launcher={launcher}/>
+      </div>
+      {(health.error||(launcher.visible&&launcher.note))&&<small role="status">
+        {health.error?tr('Không kiểm tra được trình chấm.'):tr(launcher.note)}
+      </small>}
     </div>
    </aside>
    {compact&&<button type="button" aria-label={tr("Đóng điều hướng")} inert={expanded?undefined:''} onClick={()=>setExpanded(false)} className="mobile-overlay"/>}
