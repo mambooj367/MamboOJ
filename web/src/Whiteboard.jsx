@@ -152,7 +152,7 @@ export default function Whiteboard({persistDraft=true,...props}){
 function WhiteboardEditor({embedded=false,active=true,storage}){
   const restored=storage?.draft
   const {tr}=useLanguage()
-  const [history,dispatch]=useReducer(boardHistory,{...blankHistory,items:restored?.items??[]})
+  const [history,dispatch]=useReducer(boardHistory,restored?.history??{...blankHistory,items:restored?.items??[]})
   const [mode,setMode]=useState(restored?.mode??(restored?.editing?'select':'pen'))
   const [color,setColor]=useState(restored?.color??'expert'),[width,setWidth]=useState(restored?.width??4)
   const [showShapes,setShowShapes]=useState(restored?.showShapes??false)
@@ -164,7 +164,7 @@ function WhiteboardEditor({embedded=false,active=true,storage}){
   const [draftError,setDraftError]=useState(storage===null?'Không lưu được bản nháp trên trình duyệt này.':'')
   const board=useRef(null),canvas=useRef(null),fileInput=useRef(null),gesture=useRef(null),documentVersion=useRef(0)
   const {items,past,future}=history
-  useDraftSave(storage,{items,editing,filename,view,mode,color,width,showShapes,showPenColors,selected},setDraftError)
+  useDraftSave(storage,{history,editing,filename,view,mode,color,width,showShapes,showPenColors,selected},setDraftError)
   const selection=items.filter(item=>selected.has(item.id))
   const object=selection.length===1?selection[0]:null
 

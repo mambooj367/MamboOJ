@@ -9,6 +9,7 @@ export const boardFileLimit=40*1024*1024
 export const imageFileLimit=8*1024*1024
 export const slotCount=6
 export const tableGridLimit=50
+export const historyLimit=20
 export const blankHistory={past:[],items:[],future:[]}
 
 export function boardHistory(state,action){
@@ -26,7 +27,7 @@ export function boardHistory(state,action){
   if(action.type==='update')next=items.map(item=>item.id===action.item.id?action.item:item)
   if(action.type==='transform')next=items.map(item=>action.items.get(item.id)??item)
   if(next===items)return state
-  return {past:[...past.slice(-39),items],items:next,future:[]}
+  return {past:[...past.slice(1-historyLimit),items],items:next,future:[]}
 }
 
 export function encodeBoard(items){
