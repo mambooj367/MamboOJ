@@ -39,10 +39,27 @@
 .graph-switch input{width:15px;height:15px;margin:0;accent-color:var(--accent)}
 .graph-switch:has(:disabled){color:var(--muted);cursor:default}
 .graph-stage{
-  isolation:isolate;position:relative;
+  /* Reserve the palette row so opening it keeps the canvas under the pointer. */
+  --graph-palette-height:46px;
+  isolation:isolate;position:relative;padding-top:var(--graph-palette-height);
   background:radial-gradient(circle,var(--graph-grid) 1px,transparent 1.25px) 0 0/19px 19px,
     radial-gradient(ellipse at 52% 28%,color-mix(in srgb,var(--accent) 8%,var(--input)),var(--input) 75%);
 }
+.graph-palette{
+  position:absolute;inset:0 0 auto;z-index:1;height:var(--graph-palette-height);
+  display:flex;align-items:center;gap:5px;padding:5px 14px;overflow-x:auto;white-space:nowrap;
+  border-bottom:1px solid var(--line);background:var(--panel);
+}
+.graph-palette>span{margin-inline-end:5px;font-size:12px;font-weight:650;color:var(--muted)}
+.graph-swatch{
+  --graph-tone:currentColor;
+  flex:none;width:30px;height:30px;display:grid;place-items:center;
+  background:color-mix(in srgb,var(--graph-tone) 29%,var(--raised));
+  border:1px solid color-mix(in srgb,var(--graph-tone) 65%,var(--line));border-radius:50%;padding:0;
+}
+.graph-swatch:not([data-tone]){color:var(--primary)}
+.graph-swatch:hover,.graph-swatch[aria-pressed=true]{border-color:var(--graph-tone);box-shadow:inset 0 0 0 1px var(--graph-tone)}
+.graph-swatch:focus-visible{outline-offset:1px}
 .graph-canvas{
   display:block;width:100%;height:auto;min-height:255px;max-height:630px;
   overflow:hidden;user-select:none;touch-action:none;
@@ -78,13 +95,19 @@
 .graph-weight{font:700 13px Inter,system-ui,sans-serif;stroke:var(--input);stroke-width:5px;paint-order:stroke}
 .graph-vertex-target{fill:transparent}
 .graph-vertex-ring{fill:none;stroke:transparent;stroke-width:2}
-.graph-vertex-body{fill:var(--graph-node);stroke:var(--graph-edge);stroke-width:2px}
-.graph-vertex:is(.locked,.pending) .graph-vertex-ring{stroke:var(--primary)}
-.graph-vertex:is(.active,.locked,.pending,:hover,:focus-visible) .graph-vertex-body{fill:color-mix(in srgb,var(--accent) 22%,var(--panel));stroke:var(--primary)}
-.graph-vertex:focus-visible .graph-vertex-body{stroke-width:3px}
+.graph-vertex-body{fill:var(--vertex-fill,var(--graph-node));stroke:var(--graph-tone,var(--graph-edge));stroke-width:2px}
+.graph-vertex[data-tone]{
+  --graph-tone:currentColor;
+  --vertex-fill:color-mix(in srgb,var(--graph-tone) 29%,var(--raised));
+  --vertex-active-fill:color-mix(in srgb,var(--graph-tone) 36%,var(--raised));
+}
+.graph-vertex:is(.locked,.pending) .graph-vertex-ring{stroke:var(--graph-tone,var(--primary))}
+.graph-vertex:is(.active,.locked,.pending,:hover,:focus-visible) .graph-vertex-body{fill:var(--vertex-active-fill,color-mix(in srgb,var(--accent) 22%,var(--panel)));stroke:var(--graph-tone,var(--primary))}
+.graph-vertex:is(.active,:focus-visible) .graph-vertex-body{stroke-width:3px}
 .graph-vertex.pending:not(.locked) .graph-vertex-ring{stroke-dasharray:4 3}
 @media(max-width:1030px){.graph-editor{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:450px){
-  .graph-toolbar,.graph-footer{padding-inline:10px}
+  .graph-toolbar,.graph-footer,.graph-palette{padding-inline:10px}
   .graph-mode-button{padding:4px 6px}
+  .graph-palette>span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 }

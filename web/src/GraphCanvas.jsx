@@ -27,7 +27,7 @@ function keyboardActivate(event,action){
 }
 
 export function GraphCanvas({
-  graph,physics,directed,mode,selection,edgeFrom,arrangement,placement,viewCommand,
+  graph,physics,directed,mode,selection,vertexColors,edgeFrom,arrangement,placement,viewCommand,
   onVertex,onEdge,onAdd,onClearSelection,
 }){
   const {tr}=useLanguage()
@@ -199,7 +199,8 @@ export function GraphCanvas({
         const point=positions.get(label)
         if(!point)return null
         const active=selection?.kind==='vertex'&&selection.id===label
-        return <g key={label} data-vertex={label} className={'graph-vertex'+(active?' active':'')+(edgeFrom===label?' pending':'')+(point.locked?' locked':'')}
+        const color=vertexColors.get(label)
+        return <g key={label} data-vertex={label} data-tone={color} className={'graph-vertex'+(color?' rating-'+color:'')+(active?' active':'')+(edgeFrom===label?' pending':'')+(point.locked?' locked':'')}
           transform={`translate(${point.x} ${point.y})`} role="button" tabIndex={0} aria-pressed={active}
           aria-label={tr('Đỉnh')+' '+label+(point.locked?' · '+tr('Đã khóa'):'')}
           aria-keyshortcuts={mode==='move'?'L':undefined}
