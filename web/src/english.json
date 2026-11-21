@@ -1,4 +1,13 @@
 {
+  "Hình": "Shapes",
+  "Đường thẳng": "Straight line",
+  "Chọn đối tượng": "Select object",
+  "Số hàng": "Rows",
+  "Số cột": "Columns",
+  "Chèn bảng": "Insert table",
+  "Bảng đã chọn": "Selected table",
+  "Cập nhật bảng": "Update table",
+  "Xóa bảng": "Delete table",
   "Vẽ, ghi chú và chèn ảnh trên bảng trắng.": "Draw, take notes, and add images to a whiteboard.",
   "Bút vẽ": "Pen",
   "Tẩy nét": "Erase strokes",

@@ -4,13 +4,13 @@ import {Alert,Icon,Link,PageTitle} from './ui'
 import {isCustomColor,toolColors} from './toolColors'
 import {
   blankHistory,boardFileLimit,boardHistory,decodeBoard,encodeBoard,readBoardImage,
-  readColorSlots,resizeImage,saveColorSlots,strokePath,
+  readColorSlots,resizeImage,resizeTable,saveColorSlots,strokePath,tableGridLimit,validTableSize,
 } from './whiteboardModel'
 import './whiteboard.css'
 
 const initialView={x:0,y:0,scale:1}
 const minZoom=.12,maxZoom=5
-const tools=[['pen','Bút vẽ','pen'],['eraser','Tẩy nét','eraser'],['select','Chọn ảnh','select'],['pan','Kéo bảng','move']]
+const tools=[['pen','Bút vẽ','pen'],['eraser','Tẩy nét','eraser'],['select','Chọn đối tượng','select'],['pan','Kéo bảng','move']]
 
 function ToolButton({icon,label,children,...props}){
   return <button type="button" className="whiteboard-button" title={label} aria-label={label} {...props}>
@@ -77,19 +77,58 @@ function Ink({item,eraser}){
   </g>
 }
 
+function TableGrid({item}){
+  const {x,y,width,height,rows,columns,color}=item
+  const custom=isCustomColor(color)
+  const lines=[]
+  for(let row=1;row<rows;row++)lines.push('M '+x+' '+(y+row*height/rows)+' h '+width)
+  for(let column=1;column<columns;column++)lines.push('M '+(x+column*width/columns)+' '+y+' v '+height)
+  return <g className={'whiteboard-table'+(custom?'':' rating-'+color)} data-object={item.id} data-tone={color}
+    style={custom?{color}:undefined} strokeWidth={item.lineWidth}>
+    <rect x={x} y={y} width={width} height={height}/>
+    <path d={lines.join(' ')}/>
+  </g>
+}
+
+function TableForm({rows=3,columns=4,action,onSubmit}){
+  const {tr}=useLanguage()
+  return <form className="whiteboard-table-form" onSubmit={event=>{
+    event.preventDefault()
+    const fields=new FormData(event.currentTarget)
+    const rows=Number(fields.get('rows')),columns=Number(fields.get('columns'))
+    if(validTableSize(rows,columns))onSubmit(rows,columns)
+  }}>
+    <label>{tr('Số hàng')} <input type="number" name="rows" min="1" max={tableGridLimit} defaultValue={rows} required/></label>
+    <label>{tr('Số cột')} <input type="number" name="columns" min="1" max={tableGridLimit} defaultValue={columns} required/></label>
+    <button type="submit" className="whiteboard-button whiteboard-table-action">{tr(action)}</button>
+  </form>
+}
+
 export default function Whiteboard(){
   const {tr}=useLanguage()
   const [history,dispatch]=useReducer(boardHistory,blankHistory)
   const [mode,setMode]=useState('pen'),[color,setColor]=useState('expert'),[width,setWidth]=useState(4)
+  const [showShapes,setShowShapes]=useState(false)
   const [view,setView]=useState(initialView),[selected,setSelected]=useState(null),[preview,setPreview]=useState(null)
   const [error,setError]=useState(''),[filename,setFilename]=useState('whiteboard')
   const canvas=useRef(null),fileInput=useRef(null),gesture=useRef(null),documentVersion=useRef(0)
   const {items,past,future}=history
-  const image=items.find(item=>item.kind==='image'&&item.id===selected)
+  const object=items.find(item=>item.kind!=='ink'&&item.id===selected)
 
   function changeTool(next){
     setMode(next)
     if(next!=='select')setSelected(null)
+  }
+
+  function insertTable(rows,columns){
+    const box=canvas.current.getBoundingClientRect()
+    const tableWidth=Math.min(44*columns,box.width*.76/view.scale)
+    const tableHeight=Math.min(32*rows,box.height*.76/view.scale)
+    const item={kind:'table',id:crypto.randomUUID(),color,lineWidth:Math.min(width,4),rows,columns,width:tableWidth,height:tableHeight,
+      x:(box.width/2-view.x)/view.scale-tableWidth/2,y:(box.height/2-view.y)/view.scale-tableHeight/2}
+    dispatch({type:'add',item})
+    changeTool('select')
+    setSelected(item.id)
   }
 
   function worldPoint(event,box=canvas.current.getBoundingClientRect()){
@@ -236,20 +275,20 @@ export default function Whiteboard(){
     if(event.button===1||mode==='pan'){
       event.preventDefault()
       gesture.current={kind:'pan',pointerId,view,x:event.clientX,y:event.clientY}
-    }else if(mode==='pen'){
+    }else if(mode==='pen'||mode==='line'){
       const item={kind:'ink',id:crypto.randomUUID(),color,width,points:[point]}
-      gesture.current={kind:'ink',pointerId,item}
+      gesture.current={kind:'ink',pointerId,item,straight:mode==='line'}
       setPreview({item})
     }else if(mode==='eraser'){
       const drag={kind:'erase',pointerId,ids:new Set()}
       gesture.current=drag
       eraseAt(drag,event)
     }else{
-      const id=event.target.closest('[data-image]')?.dataset.image
-      const item=items.find(item=>item.kind==='image'&&item.id===id)
+      const id=event.target.closest('[data-object]')?.dataset.object
+      const item=items.find(item=>item.kind!=='ink'&&item.id===id)
       setSelected(item?.id??null)
       if(!item)return
-      gesture.current={kind:'image',pointerId,item,point,resize:event.target.hasAttribute('data-resize'),next:item}
+      gesture.current={kind:'object',pointerId,item,point,resize:event.target.hasAttribute('data-resize'),next:item}
     }
     target.setPointerCapture(pointerId)
   }
@@ -263,16 +302,18 @@ export default function Whiteboard(){
       const coalesced=event.nativeEvent.getCoalescedEvents?.()??[]
       const box=canvas.current.getBoundingClientRect()
       const points=(coalesced.length?coalesced:[event]).map(sample=>worldPoint(sample,box))
-      drag.item={...drag.item,points:[...drag.item.points,...points]}
-      setPreview({item:drag.item})
+      if(!drag.straight)drag.item={...drag.item,points:[...drag.item.points,...points]}
+      const item=drag.straight||event.shiftKey?{...drag.item,points:[drag.item.points[0],points.at(-1)]}:drag.item
+      setPreview({item})
     }else if(drag.kind==='erase'){
       eraseAt(drag,event)
     }else{
       const [x,y]=worldPoint(event)
       const dx=x-drag.point[0],dy=y-drag.point[1]
       const {item}=drag
-      const factor=1+(dx*item.width+dy*item.height)/(item.width**2+item.height**2)
-      drag.next=drag.resize?resizeImage(item,factor):{...item,x:item.x+dx,y:item.y+dy}
+      if(!drag.resize)drag.next={...item,x:item.x+dx,y:item.y+dy}
+      else if(item.kind==='table')drag.next=resizeTable(item,dx,dy)
+      else drag.next=resizeImage(item,1+(dx*item.width+dy*item.height)/(item.width**2+item.height**2))
       setPreview({item:drag.next})
     }
   }
@@ -283,14 +324,17 @@ export default function Whiteboard(){
     gesture.current=null
     setPreview(null)
     if(!commit)return
-    if(drag.kind==='ink')dispatch({type:'add',item:drag.item})
+    if(drag.kind==='ink'){
+      const item=drag.straight||event.shiftKey?{...drag.item,points:[drag.item.points[0],worldPoint(event)]}:drag.item
+      dispatch({type:'add',item})
+    }
     if(drag.kind==='erase'&&drag.ids.size)dispatch({type:'remove',ids:drag.ids})
-    if(drag.kind==='image'&&drag.next!==drag.item)dispatch({type:'update',item:drag.next})
+    if(drag.kind==='object'&&drag.next!==drag.item)dispatch({type:'update',item:drag.next})
   }
 
-  function deleteImage(){
-    if(!image)return
-    dispatch({type:'remove',ids:new Set([image.id])})
+  function deleteObject(){
+    if(!object)return
+    dispatch({type:'remove',ids:new Set([object.id])})
     setSelected(null)
   }
 
@@ -306,13 +350,13 @@ export default function Whiteboard(){
         saveFile()
       }
     }else if(key==='delete'||key==='backspace'){
-      if(image){event.preventDefault();deleteImage()}
+      if(object){event.preventDefault();deleteObject()}
     }else if(key==='escape')setSelected(null)
   }
 
   const displayed=items.filter(item=>!preview?.hidden?.has(item.id))
     .map(item=>item.id===preview?.item?.id?preview.item:item)
-  const selectedImage=preview?.item?.kind==='image'?preview.item:image
+  const selectedObject=preview?.item&&preview.item.kind!=='ink'?preview.item:object
 
   return <>
     <Link to="tools" className="textlink">‹ {tr('Tiện ích')}</Link>
@@ -322,6 +366,8 @@ export default function Whiteboard(){
         <div className="whiteboard-actions" role="group" aria-label={tr('Công cụ bảng trắng')}>
           {tools.map(([id,label,icon])=><ToolButton key={id} icon={icon} label={tr(label)} aria-pressed={mode===id}
             onClick={()=>changeTool(id)}>{tr(label)}</ToolButton>)}
+          <ToolButton icon="shapes" label={tr('Hình')} aria-expanded={showShapes} aria-controls="whiteboard-shapes"
+            onClick={()=>setShowShapes(value=>!value)}>{tr('Hình')}</ToolButton>
         </div>
         <div className="whiteboard-actions">
           <ToolButton icon="undo" label={tr('Hoàn tác')} disabled={!past.length} onClick={()=>dispatch({type:'undo'})}/>
@@ -332,8 +378,12 @@ export default function Whiteboard(){
           <input ref={fileInput} type="file" accept=".mambo-board,.json,application/json" hidden onChange={openFile}/>
         </div>
       </div>
-      <PenPalette color={color} setColor={next=>{setColor(next);changeTool('pen')}} width={width}
-        setWidth={next=>{setWidth(next);changeTool('pen')}}/>
+      <div className="whiteboard-shapes" id="whiteboard-shapes" hidden={!showShapes}>
+        <ToolButton icon="line" label={tr('Đường thẳng')} aria-pressed={mode==='line'} onClick={()=>changeTool('line')}>{tr('Đường thẳng')}</ToolButton>
+        <TableForm action="Chèn bảng" onSubmit={insertTable}/>
+      </div>
+      <PenPalette color={color} setColor={next=>{setColor(next);if(mode!=='line')changeTool('pen')}} width={width}
+        setWidth={next=>{setWidth(next);if(mode!=='line')changeTool('pen')}}/>
       <Alert>{error&&tr(error)}</Alert>
       <div className="whiteboard-stage">
         <svg ref={canvas} className={'whiteboard-canvas whiteboard-'+mode} role="group" tabIndex={0} aria-label={tr('Bảng vẽ')}
@@ -342,22 +392,28 @@ export default function Whiteboard(){
           onPointerCancel={event=>finish(event,false)} onLostPointerCapture={event=>finish(event,false)}>
           <g transform={`translate(${view.x} ${view.y}) scale(${view.scale})`}>
             {displayed.map(item=>item.kind==='ink'?<Ink key={item.id} item={item} eraser={mode==='eraser'}/>
-              :<image key={item.id} data-image={item.id} href={item.src} x={item.x} y={item.y} width={item.width} height={item.height}/>)}
+              :item.kind==='table'?<TableGrid key={item.id} item={item}/>
+              :<image key={item.id} data-object={item.id} href={item.src} x={item.x} y={item.y} width={item.width} height={item.height}/>)}
             {preview?.item?.kind==='ink'&&<Ink item={preview.item}/>}
-            {selectedImage&&mode==='select'&&<g className="whiteboard-image-selection" data-image={selectedImage.id}>
-              <rect x={selectedImage.x} y={selectedImage.y} width={selectedImage.width} height={selectedImage.height}/>
-              <circle data-resize="" cx={selectedImage.x+selectedImage.width} cy={selectedImage.y+selectedImage.height} r={8/view.scale}/>
+            {selectedObject&&mode==='select'&&<g className="whiteboard-object-selection" data-object={selectedObject.id}>
+              <rect x={selectedObject.x} y={selectedObject.y} width={selectedObject.width} height={selectedObject.height}/>
+              <circle data-resize="" cx={selectedObject.x+selectedObject.width} cy={selectedObject.y+selectedObject.height} r={8/view.scale}/>
             </g>}
           </g>
         </svg>
         {!items.length&&!preview&&<span className="whiteboard-empty">{tr('Vẽ hoặc dán ảnh để bắt đầu.')}</span>}
       </div>
       <div className="whiteboard-footer">
-        {image&&mode==='select'&&<div className="whiteboard-actions" role="group" aria-label={tr('Ảnh đã chọn')}>
-          <ToolButton icon="minus" label={tr('Thu nhỏ ảnh')} onClick={()=>dispatch({type:'update',item:resizeImage(image,.8)})}/>
-          <ToolButton icon="plus" label={tr('Phóng to ảnh')} onClick={()=>dispatch({type:'update',item:resizeImage(image,1.25)})}/>
-          <ToolButton icon="trash" label={tr('Xóa ảnh')} onClick={deleteImage}/>
-          <span>{Math.round(image.width)} × {Math.round(image.height)} px</span>
+        {object?.kind==='image'&&mode==='select'&&<div className="whiteboard-actions" role="group" aria-label={tr('Ảnh đã chọn')}>
+          <ToolButton icon="minus" label={tr('Thu nhỏ ảnh')} onClick={()=>dispatch({type:'update',item:resizeImage(object,.8)})}/>
+          <ToolButton icon="plus" label={tr('Phóng to ảnh')} onClick={()=>dispatch({type:'update',item:resizeImage(object,1.25)})}/>
+          <ToolButton icon="trash" label={tr('Xóa ảnh')} onClick={deleteObject}/>
+          <span>{Math.round(object.width)} × {Math.round(object.height)} px</span>
+        </div>}
+        {object?.kind==='table'&&mode==='select'&&<div className="whiteboard-actions" role="group" aria-label={tr('Bảng đã chọn')}>
+          <TableForm key={object.id+':'+object.rows+':'+object.columns} rows={object.rows} columns={object.columns} action="Cập nhật bảng"
+            onSubmit={(rows,columns)=>dispatch({type:'update',item:{...object,rows,columns}})}/>
+          <ToolButton icon="trash" label={tr('Xóa bảng')} onClick={deleteObject}/>
         </div>}
         <div className="whiteboard-actions whiteboard-zoom" role="group" aria-label={tr('Khung nhìn')}>
           <ToolButton icon="minus" label={tr('Thu nhỏ')} onClick={()=>zoomCenter(.8)}/>

@@ -8,6 +8,7 @@ const imageSource=/^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/]+={0,2}$
 export const boardFileLimit=40*1024*1024
 export const imageFileLimit=8*1024*1024
 export const slotCount=6
+export const tableGridLimit=50
 export const blankHistory={past:[],items:[],future:[]}
 
 export function boardHistory(state,action){
@@ -39,19 +40,29 @@ export function decodeBoard(source){
   const ids=new Set()
   const coordinate=value=>Number.isFinite(value)&&Math.abs(value)<=1e8
   const dimension=value=>Number.isFinite(value)&&value>0&&value<=16000
+  const validColor=color=>presets.has(color)||isCustomColor(color)
   for(const item of board.items){
     if(!item||typeof item.id!=='string'||!item.id||ids.has(item.id))throw invalid()
     ids.add(item.id)
     if(item.kind==='ink'){
-      if((!presets.has(item.color)&&!isCustomColor(item.color))||
-        !dimension(item.width)||!Array.isArray(item.points)||!item.points.length||
+      if(!validColor(item.color)||!dimension(item.width)||!Array.isArray(item.points)||!item.points.length||
         item.points.some(point=>!Array.isArray(point)||point.length!==2||!point.every(coordinate)))throw invalid()
-    }else if(item.kind!=='image'||typeof item.src!=='string'||!imageSource.test(item.src)||
-      !coordinate(item.x)||!coordinate(item.y)||!dimension(item.width)||!dimension(item.height)){
-      throw invalid()
+    }else{
+      if(!coordinate(item.x)||!coordinate(item.y)||!dimension(item.width)||!dimension(item.height))throw invalid()
+      if(item.kind==='table'){
+        if(!validTableSize(item.rows,item.columns)||!validColor(item.color)||!dimension(item.lineWidth))throw invalid()
+      }else if(item.kind!=='image'||typeof item.src!=='string'||!imageSource.test(item.src))throw invalid()
     }
   }
   return board.items
+}
+
+export function validTableSize(rows,columns){
+  return [rows,columns].every(value=>Number.isInteger(value)&&value>=1&&value<=tableGridLimit)
+}
+
+export function resizeTable(table,dx,dy){
+  return {...table,width:Math.max(24,Math.min(16000,table.width+dx)),height:Math.max(24,Math.min(16000,table.height+dy))}
 }
 
 export function readColorSlots(){
