@@ -33,9 +33,7 @@
   background:color-mix(in srgb,var(--accent) 17%,var(--panel));
   border-color:color-mix(in srgb,var(--primary) 24%,var(--line));
 }
-@media(prefers-reduced-motion:no-preference){
-  .graph-mode-button{transition:background-color 150ms,border-color 150ms,color 150ms}
-}
+.graph-mode-button{transition:background-color 150ms,border-color 150ms,color 150ms}
 .graph-switch{display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:650;cursor:pointer}
 .graph-switch input{width:15px;height:15px;margin:0;accent-color:var(--accent)}
 .graph-stage{

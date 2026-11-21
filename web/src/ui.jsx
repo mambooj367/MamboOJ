@@ -3,6 +3,7 @@ import React,{useEffect,useState} from 'react'
 import {go,href} from './api'
 import {validRating} from './problemMetadata'
 import {ratingAppearance} from './memberRating'
+import {useMotion} from './motion'
 const paths={
  home:'M3 11 12 3l9 8v10h-6v-7H9v7H3z',book:'M3 4h7l2 2 2-2h7v15h-7l-2 2-2-2H3zM12 6v14',
  folder:'M3 7V5h7l2 2h9v13H3z',
@@ -17,6 +18,7 @@ const paths={
  columns:'M4 5h16v14H4zM12 5v14',
  graph:'M9 6l6 3m-6 1-3 6m3 3 8-5M9 7a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm12 4a3 3 0 1 1-6 0 3 3 0 0 1 6 0ZM9 19a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z',
  move:'M12 2v20M2 12h20M9 5l3-3 3 3m-6 14 3 3 3-3M5 9l-3 3 3 3m14-6 3 3-3 3',
+ motion:'M5 7h5M2 12h6m-3 5h5m11-5a5 5 0 1 1-10 0 5 5 0 0 1 10 0Z',
  plus:'M12 5v14M5 12h14',connect:'M8 16l8-8M8 19a3 3 0 1 1-6 0 3 3 0 0 1 6 0ZM22 5a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z',
  trash:'M4 7h16m-14 0 1 14h10l1-14M9 7V4h6v3m-5 4v6m4-6v6',
  lock:'M6 10h12v10H6zM8 10V7a4 4 0 0 1 8 0v3m-4 4v2',unlock:'M6 10h12v10H6zM8 10V7a4 4 0 0 1 7.5-2m-3.5 9v2',
@@ -64,3 +66,12 @@ export function Section({title,link,to,children}){return <section className="pan
 export function Theme(){
  const {tr}=useLanguage()
  const [dark,setDark]=useState(()=>localStorage.getItem('mambo.theme')!=='light');useEffect(()=>{document.documentElement.dataset.theme=dark?'dark':'light';localStorage.setItem('mambo.theme',dark?'dark':'light')},[dark]);return <button className="icon-btn" onClick={()=>setDark(!dark)} aria-label={dark?tr("Giao diện sáng"):tr("Giao diện tối")} title={dark?tr("Giao diện sáng"):tr("Giao diện tối")}><Icon name={dark?'sun':'moon'}/></button>}
+
+export function MotionToggle(){
+  const {tr}=useLanguage()
+  const {reduced,toggle}=useMotion()
+  const label=tr('Giảm chuyển động')
+  return <button type="button" className="icon-btn motion-toggle" aria-label={label} aria-pressed={reduced} title={label} onClick={toggle}>
+    <Icon name="motion" size={18}/><span>{label}</span>
+  </button>
+}

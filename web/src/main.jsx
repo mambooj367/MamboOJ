@@ -2,13 +2,14 @@ import {LanguageProvider,useLanguage} from './language'
 import React,{lazy,Suspense,useEffect,useMemo,useState} from 'react'
 import {createRoot} from 'react-dom/client'
 import {db,profilePath,readRoute,rows,rpc,useLoad,value} from './api'
-import {Alert,Empty,Icon,Link,MemberName,Theme} from './ui'
+import {Alert,Empty,Icon,Link,MemberName,MotionToggle,Theme} from './ui'
 import {Home,Problemset} from './Problems'
 import {Contest,Members,Standings} from './Community'
 import {Account} from './Account'
 import {Admin} from './Admin'
 import {VisitCaptcha} from './VisitCaptcha'
 import {ContentMotion} from './ContentMotion'
+import {MotionProvider} from './motion'
 import {localizeProblem} from './problemMetadata'
 import './style.css'
 import './interface.css'
@@ -124,7 +125,11 @@ function App(){
         onClick={()=>compact?setExpanded(value=>!value):setSidebarOpen(value=>!value)}><Icon name="menu"/></button>
       <span className="breadcrumb"><strong>{title}</strong></span>
     </div>
-    <div className="top-actions"><select className="language-select" aria-label={tr('Ngôn ngữ')} value={language} onChange={e=>setLanguage(e.target.value)}><option value="vi">Tiếng Việt</option><option value="en">English</option></select><Theme/><Link className="button secondary account-button" to={accountTarget}><Icon name="user" size={17}/><MemberName member={profile} fallback={session?tr("Tài khoản"):tr("Đăng nhập")}/></Link></div>
+    <div className="top-actions">
+      <select className="language-select" aria-label={tr('Ngôn ngữ')} value={language} onChange={e=>setLanguage(e.target.value)}><option value="vi">Tiếng Việt</option><option value="en">English</option></select>
+      <Theme/><MotionToggle/>
+      <Link className="button secondary account-button" to={accountTarget} title={session?tr('Tài khoản'):tr('Đăng nhập')}><Icon name="user" size={17}/><MemberName member={profile} fallback={session?tr("Tài khoản"):tr("Đăng nhập")}/></Link>
+    </div>
    </header>
    <aside className="sidebar" id="navigation" hidden={!navigationOpen}>
     <nav aria-label={tr("Điều hướng chính")}>{links.map(([path,label,icon])=>{
@@ -144,4 +149,4 @@ function App(){
    </div>
  </div>
 }
-createRoot(document.getElementById('root')).render(<LanguageProvider><VisitCaptcha><App/></VisitCaptcha></LanguageProvider>)
+createRoot(document.getElementById('root')).render(<LanguageProvider><MotionProvider><VisitCaptcha><App/></VisitCaptcha></MotionProvider></LanguageProvider>)

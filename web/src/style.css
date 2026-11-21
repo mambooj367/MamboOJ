@@ -147,17 +147,15 @@ select{appearance:none;padding-right:30px;background-image:linear-gradient(45deg
   .sidebar{position:fixed;z-index:4;width:216px;left:0}
   .mobile-overlay{display:block;position:fixed;inset:var(--topbar-height) 0 0;background:#04030bb0;border:0;z-index:3}
   .top-actions{margin-left:auto;flex-wrap:nowrap}
+  .topbar .account-button{max-width:25vw}
 }
 @media(max-width:570px){
   .topbar-start{gap:7px}
   .brand{width:clamp(68px,21vw,104px)}
-  .topbar .account-button{max-width:25vw;overflow:hidden}
   .topbar .account-button>*{min-width:0;overflow:hidden;text-overflow:ellipsis}
 }
 @media(max-width:465px){.breadcrumb{display:none}}
 @media(max-width:570px){html{--topbar-height:55px}.topbar{padding:0 12px;gap:8px}.breadcrumb{gap:6px;font-size:12px}.breadcrumb strong{max-width:88px;overflow:hidden;text-overflow:ellipsis}.top-actions{gap:6px}.topbar .button{padding:6px 8px;font-size:12px}.account-button>svg{display:none}.main{padding:17px 12px 30px}.stat-grid{gap:6px;margin:11px 0}.stat{border-radius:9px;padding:8px 6px;gap:6px}.stat .square{width:26px;height:29px}.stat .square svg{width:16px}.stat strong{font-size:17px}.stat small{font-size:10px}.split{grid-template-columns:minmax(0,1fr)}.form-row,.form-row.four{grid-template-columns:minmax(0,1fr)}.article,.facts,.submit-panel{padding:12px}.form-actions{align-items:flex-end}.page-title h1{font-size:39px}.page-title .button{white-space:nowrap}th,td{padding:8px}td small{font-size:11px}}
-@media(prefers-reduced-motion:reduce){*,*:before,*:after{transition:none!important;scroll-behavior:auto!important}}
-
 .account-links { margin-top: 16px; }
 
 .language-select{width:auto;padding:5px 21px 5px 8px;font-size:12px;background-position:calc(100% - 12px) 53%,calc(100% - 8px) 53%;background-size:4px 4px}
