@@ -13,9 +13,9 @@ const tddlOrder=[
 ]
 const tddlLabels=new Map(tddlOrder.map((name,index)=>['TDDL26_'+name,String.fromCharCode(65+index)]))
 
-export function ProblemRows({items,solved=[],labels}){
+export function ProblemRows({items,solved=[],labels,labelTitle="A–Z"}){
  const {tr}=useLanguage()
- return <div className="scroll"><table><thead><tr>{labels&&<th scope="col">A–Z</th>}<th>{tr("Mã bài")}</th><th>{tr("Bài tập")}</th><th>Rating</th><th className="align-r">{tr("Điểm")}</th></tr></thead><tbody>{items.map(p=><tr key={p.slug}>{labels&&<td className="mono">{labels.get(p.slug)??'—'}</td>}<td className="mono id">{p.slug}</td><td><Link className="problem-link" to={'problems/'+p.slug}>{p.title} {solved.includes(p.slug)&&<span className="passed" aria-label={tr("Đã giải")}>✓</span>}</Link></td><td><Rating value={p.rating}/></td><td className="mono align-r">{p.points||100}</td></tr>)}</tbody></table>{!items.length&&<Empty>{tr("Không tìm thấy bài phù hợp.")}</Empty>}</div>
+ return <div className="scroll"><table><thead><tr>{labels&&<th scope="col">{labelTitle}</th>}<th>{tr("Mã bài")}</th><th>{tr("Bài tập")}</th><th>Rating</th><th className="align-r">{tr("Điểm")}</th></tr></thead><tbody>{items.map(p=><tr key={p.slug}>{labels&&<td className="mono">{labels.get(p.slug)??'—'}</td>}<td className="mono id">{p.slug}</td><td><Link className="problem-link" to={'problems/'+p.slug}>{p.title} {solved.includes(p.slug)&&<span className="passed" aria-label={tr("Đã giải")}>✓</span>}</Link></td><td><Rating value={p.rating}/></td><td className="mono align-r">{p.points||100}</td></tr>)}</tbody></table>{!items.length&&<Empty>{tr("Không tìm thấy bài phù hợp.")}</Empty>}</div>
 }
 
 export function Problemset({problems:catalog,stats,params,loading}){
@@ -23,9 +23,12 @@ export function Problemset({problems:catalog,stats,params,loading}){
  const [q,setQ]=useState(''),[rating,setRating]=useState(''),[tag,setTag]=useState(params.get('topic')||''),[status,setStatus]=useState('')
  const solved=stats?.solved||[]
  const folder=params.get('folder')
- const inTddl=folder===tddlFolder||folder===tddlDongFolder
+ const inDong=folder===tddlDongFolder
+ const inTddl=folder===tddlFolder||inDong
  const problems=inTddl?catalog.filter(problem=>tddlProblemFolder(problem.slug)===folder):catalog
  if(folder===tddlFolder)problems.sort((a,b)=>(tddlLabels.get(a.slug)??'ZZ').localeCompare(tddlLabels.get(b.slug)??'ZZ'))
+ if(inDong)problems.sort((a,b)=>a.slug.localeCompare(b.slug,'en'))
+ const labels=inDong?new Map(problems.map((problem,index)=>[problem.slug,index+1])):folder===tddlFolder?tddlLabels:undefined
  if(folder==='cses')return <CsesFolder problems={problems} groupId={params.get('group')} solved={solved}/>
  if(loading)return <><PageTitle title={inTddl||folder===tddlRoot?folder:tr('Kho bài tập')}/><Empty>{tr('Đang tải…')}</Empty></>
  const tddlLink=<Link className="button secondary" to={'problems?folder='+tddlRoot}><Icon name="folder"/>{tddlRoot}</Link>
@@ -57,7 +60,7 @@ export function Problemset({problems:catalog,stats,params,loading}){
        <select aria-label={tr("Chủ đề")} value={tag} onChange={e=>setTag(e.target.value)}><option value="">{tr("Mọi chủ đề")}</option>{topics.map(t=><option key={t}>{t}</option>)}</select>
        <select aria-label={tr("Trạng thái")} value={status} onChange={e=>setStatus(e.target.value)}><option value="">{tr("Mọi trạng thái")}</option><option value="ac">{tr("Đã giải")}</option><option value="other">{tr("Chưa giải")}</option></select>
      </div>
-     <ProblemRows items={items} solved={solved} labels={folder===tddlFolder?tddlLabels:undefined}/>
+     <ProblemRows items={items} solved={solved} labels={labels} labelTitle={inDong?tr("STT"):undefined}/>
    </div>
  </>
 }
