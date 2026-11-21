@@ -5,7 +5,7 @@
   "Thêm đỉnh": "Add vertex",
   "Nối cạnh": "Connect",
   "Xóa": "Delete",
-  "Kéo đỉnh để di chuyển, kéo nền để dịch khung nhìn. Nhấp đúp vào đỉnh để khóa hoặc mở khóa.": "Drag a vertex to move it, or drag the background to pan. Double-click a vertex to lock or unlock it.",
+  "Kéo đỉnh để di chuyển, kéo nền để dịch khung nhìn. Nhấp đúp để khóa hoặc mở khóa đỉnh trong mô phỏng.": "Drag a vertex to move it, or drag the background to pan. Double-click to lock or unlock a vertex in the simulation.",
   "Đã khóa": "Locked",
   "Gốc R": "Root R",
   "Gốc hiện tại": "Current root",

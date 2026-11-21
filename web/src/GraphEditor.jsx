@@ -6,7 +6,7 @@ import {GraphCanvas} from './GraphCanvas'
 import './graphEditor.css'
 
 const modes=[
-  ['move','Di chuyển','move','Kéo đỉnh để di chuyển, kéo nền để dịch khung nhìn. Nhấp đúp vào đỉnh để khóa hoặc mở khóa.'],
+  ['move','Di chuyển','move','Kéo đỉnh để di chuyển, kéo nền để dịch khung nhìn. Nhấp đúp để khóa hoặc mở khóa đỉnh trong mô phỏng.'],
   ['vertex','Thêm đỉnh','plus','Bấm vùng trống để thêm đỉnh.'],
   ['edge','Nối cạnh','connect','Chọn hai đỉnh để nối cạnh. Chọn cùng một đỉnh để tạo khuyên.'],
   ['delete','Xóa','trash','Bấm vào đỉnh hoặc cạnh để xóa.'],

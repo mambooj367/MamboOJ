@@ -124,7 +124,6 @@ export function GraphCanvas({
     const vertex=vertexElement?.dataset.vertex
     const start=eventPoint(svg.current,event)
     const node=vertex==null?null:nodes.current.get(vertex)
-    if(node?.locked)return
     gesture.current={pointerId:event.pointerId,vertex,start,x:node?.x??view.x,y:node?.y??view.y}
     const pointerTarget=vertexElement??svg.current
     pointerTarget.setPointerCapture(event.pointerId)
@@ -138,9 +137,7 @@ export function GraphCanvas({
     const point=eventPoint(svg.current,event)
     const dx=point.x-drag.start.x,dy=point.y-drag.start.y
     if(drag.vertex!=null&&nodes.current.has(drag.vertex)){
-      const node=nodes.current.get(drag.vertex)
-      if(node.locked)return
-      moveNode(node,drag.x+dx/view.scale,drag.y+dy/view.scale,bounds.current)
+      moveNode(nodes.current.get(drag.vertex),drag.x+dx/view.scale,drag.y+dy/view.scale,bounds.current)
       redraw()
       wake.current()
     }else if(drag.vertex==null){

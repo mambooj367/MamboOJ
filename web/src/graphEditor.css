@@ -83,7 +83,6 @@
 .graph-vertex:is(.active,.locked,.pending,:hover,:focus-visible) .graph-vertex-body{fill:color-mix(in srgb,var(--accent) 22%,var(--panel));stroke:var(--primary)}
 .graph-vertex:focus-visible .graph-vertex-body{stroke-width:3px}
 .graph-vertex.pending:not(.locked) .graph-vertex-ring{stroke-dasharray:4 3}
-.graph-mode-move .graph-vertex.locked{cursor:default}
 @media(max-width:1030px){.graph-editor{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:450px){
   .graph-toolbar,.graph-footer{padding-inline:10px}
