@@ -104,14 +104,14 @@ function TableForm({rows=3,columns=4,action,onSubmit}){
   </form>
 }
 
-export default function Whiteboard(){
+export default function Whiteboard({embedded=false,active=true}){
   const {tr}=useLanguage()
   const [history,dispatch]=useReducer(boardHistory,blankHistory)
   const [mode,setMode]=useState('pen'),[color,setColor]=useState('expert'),[width,setWidth]=useState(4)
   const [showShapes,setShowShapes]=useState(false)
   const [view,setView]=useState(initialView),[selected,setSelected]=useState(null),[preview,setPreview]=useState(null)
   const [error,setError]=useState(''),[filename,setFilename]=useState('whiteboard')
-  const canvas=useRef(null),fileInput=useRef(null),gesture=useRef(null),documentVersion=useRef(0)
+  const board=useRef(null),canvas=useRef(null),fileInput=useRef(null),gesture=useRef(null),documentVersion=useRef(0)
   const {items,past,future}=history
   const object=items.find(item=>item.kind!=='ink'&&item.id===selected)
 
@@ -200,7 +200,9 @@ export default function Whiteboard(){
   },[view])
 
   useEffect(()=>{
+    if(!active)return
     function paste(event){
+      if(embedded&&!board.current?.contains(document.activeElement))return
       const img=Array.from(event.clipboardData?.files||[]).find(file=>file.type.startsWith('image/'))
       if(!img)return
       event.preventDefault()
@@ -208,7 +210,7 @@ export default function Whiteboard(){
     }
     window.addEventListener('paste',paste)
     return ()=>window.removeEventListener('paste',paste)
-  },[addImage])
+  },[active,addImage,embedded])
 
   async function pasteImage(){
     try {
@@ -359,9 +361,9 @@ export default function Whiteboard(){
   const selectedObject=preview?.item&&preview.item.kind!=='ink'?preview.item:object
 
   return <>
-    <Link to="tools" className="textlink">‹ {tr('Tiện ích')}</Link>
-    <PageTitle title="Whiteboard"/>
-    <section className="panel whiteboard" onKeyDown={keyboard}>
+    {!embedded&&<><Link to="tools" className="textlink">‹ {tr('Tiện ích')}</Link>
+    <PageTitle title="Whiteboard"/></>}
+    <section ref={board} className="panel whiteboard" onKeyDown={keyboard}>
       <div className="whiteboard-toolbar">
         <div className="whiteboard-actions" role="group" aria-label={tr('Công cụ bảng trắng')}>
           {tools.map(([id,label,icon])=><ToolButton key={id} icon={icon} label={tr(label)} aria-pressed={mode===id}

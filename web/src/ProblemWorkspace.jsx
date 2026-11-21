@@ -1,0 +1,113 @@
+import React,{lazy,Suspense,useRef,useState} from 'react'
+import {useLanguage} from './language'
+import {Empty,Icon,PageTitle} from './ui'
+import './problemWorkspace.css'
+
+const Whiteboard=lazy(()=>import('./Whiteboard'))
+const GraphEditor=lazy(()=>import('./GraphEditor'))
+const tools=[
+  ['whiteboard','Whiteboard','pen',Whiteboard],
+  ['graph','Graph Editor','graph',GraphEditor],
+]
+
+function ResizeHandle({orientation,value,min,max,onResize,label}){
+  const drag=useRef(null)
+  const vertical=orientation==='vertical'
+  const coordinate=event=>vertical?event.clientX:event.clientY
+  const clamp=next=>Math.max(min,Math.min(max,next))
+
+  return <div className="problem-resize-handle" role="separator" tabIndex={0}
+    aria-label={label} aria-orientation={orientation} aria-valuemin={min} aria-valuemax={max} aria-valuenow={Math.round(value)}
+    onPointerDown={event=>{
+      if(event.button!==0||drag.current)return
+      const handle=event.currentTarget
+      const size=vertical?handle.parentElement.clientWidth-handle.offsetWidth:handle.parentElement.clientHeight-handle.offsetHeight
+      if(!size)return
+      drag.current={id:event.pointerId,start:coordinate(event),size,value}
+      handle.focus({preventScroll:true})
+      handle.setPointerCapture(event.pointerId)
+    }}
+    onPointerMove={event=>{
+      const initial=drag.current
+      if(initial?.id!==event.pointerId)return
+      onResize(clamp(initial.value+(coordinate(event)-initial.start)/initial.size*100))
+    }}
+    onLostPointerCapture={()=>{drag.current=null}}
+    onKeyDown={event=>{
+      const increase=vertical?'ArrowRight':'ArrowDown'
+      const decrease=vertical?'ArrowLeft':'ArrowUp'
+      const next=event.key===increase?value+3:event.key===decrease?value-3:event.key==='Home'?min:event.key==='End'?max:null
+      if(next==null)return
+      event.preventDefault()
+      onResize(clamp(next))
+    }}>
+    <span aria-hidden="true"/>
+  </div>
+}
+
+export default function ProblemWorkspace({title,subtitle,back,children}){
+  const {tr}=useLanguage()
+  const [openTools,setOpenTools]=useState({})
+  const [left,setLeft]=useState(50),[top,setTop]=useState(50)
+  const shown=tools.filter(([id])=>openTools[id]).length
+  const picker=useRef(null)
+
+  function toggle(id){
+    setOpenTools(current=>({...current,[id]:!current[id]}))
+  }
+
+  function closePicker(){
+    picker.current.open=false
+  }
+
+  const toolPicker=<details className="problem-tool-picker" ref={picker}
+    onBlur={event=>{if(!event.currentTarget.contains(event.relatedTarget))closePicker()}}
+    onKeyDown={event=>{
+      if(event.key!=='Escape')return
+      picker.current.querySelector('summary').focus()
+      closePicker()
+    }}>
+    <summary className="button secondary"><Icon name="layers" size={18}/>{tr('Tiện ích')}</summary>
+    <div className="panel problem-tool-options">
+      {tools.map(([id,label,icon])=><button key={id} type="button" aria-pressed={Boolean(openTools[id])} onClick={()=>toggle(id)}>
+        <Icon name={icon} size={17}/><span>{label}</span>{openTools[id]&&<Icon name="check" size={15}/>}
+      </button>)}
+      {shown<2&&<button type="button" onClick={()=>{
+        setOpenTools({whiteboard:true,graph:true})
+        picker.current.querySelector('summary').focus()
+        closePicker()
+      }}>{tr('Mở cả hai')}</button>}
+    </div>
+  </details>
+
+  return <div className="problem-workspace">
+    <div className={'problem-workspace-layout'+(shown?' has-tools':'')} style={{'--problem-left':left+'fr','--problem-right':(100-left)+'fr'}}>
+      <div className="problem-workspace-heading">
+        {back}
+        <PageTitle title={title} subtitle={subtitle} action={toolPicker}/>
+      </div>
+      <div className="problem-workspace-content">{children}</div>
+      {shown>0&&<ResizeHandle orientation="vertical" value={left} min={33} max={66} onResize={setLeft}
+        label={tr('Đổi chiều rộng vùng tiện ích')}/>}
+      <aside className={'problem-tools-area'+(shown===2?' has-both':'')} hidden={!shown} aria-label={tr('Tiện ích')}
+        style={{'--tool-upper':top+'fr','--tool-lower':(100-top)+'fr'}}>
+        {tools.map(([id,label,,Tool],index)=>openTools[id]!=null&&<React.Fragment key={id}>
+          {index===1&&shown===2&&<ResizeHandle orientation="horizontal" value={top} min={26} max={74} onResize={setTop}
+            label={tr('Đổi chiều cao vùng tiện ích')}/>}
+          <section className="panel problem-tool" hidden={!openTools[id]} aria-label={label}>
+            <header className="problem-tool-header">
+              <h2>{label}</h2>
+              <button className="icon-btn" type="button" aria-label={tr('Đóng')+' '+label} title={tr('Đóng')+' '+label} onClick={()=>{
+                toggle(id)
+                picker.current.querySelector('summary').focus({preventScroll:true})
+              }}><Icon name="close" size={16}/></button>
+            </header>
+            <div className="problem-tool-content">
+              <Suspense fallback={<Empty>{tr('Đang tải…')}</Empty>}><Tool embedded active={openTools[id]}/></Suspense>
+            </div>
+          </section>
+        </React.Fragment>)}
+      </aside>
+    </div>
+  </div>
+}

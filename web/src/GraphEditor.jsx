@@ -72,7 +72,7 @@ export function Utilities(){
   </>
 }
 
-export default function GraphEditor(){
+export default function GraphEditor({embedded=false}){
   const {tr}=useLanguage()
   const [graph,setGraph]=useState(()=>parseGraph(exampleGraph).graph)
   const [draft,setDraft]=useState(null),[error,setError]=useState(null)
@@ -179,8 +179,8 @@ export default function GraphEditor(){
   const selectedColor=selectedEdge?edgeColors.get(selectedEdge.id):vertexColors.get(selectedVertex)
 
   return <>
-    <Link to="tools" className="textlink">‹ {tr('Tiện ích')}</Link>
-    <PageTitle title="Graph Editor"/>
+    {!embedded&&<><Link to="tools" className="textlink">‹ {tr('Tiện ích')}</Link>
+    <PageTitle title="Graph Editor"/></>}
     <div className="graph-editor"
       onKeyDown={event=>{
         if(event.target.closest('input,textarea,select'))return
