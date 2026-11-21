@@ -63,37 +63,51 @@ export function TddlImport({reload,folder=tddlFolder}){return <ProblemImport rel
 function ProblemImport({reload,folder}){
   const {tr}=useLanguage()
   const isTddl=Boolean(folder)
-  const [file,setFile]=useState(null),[busy,setBusy]=useState(false),[progress,setProgress]=useState(null),[note,setNote]=useState('')
+  const isDong=folder===tddlDongFolder
+  const [files,setFiles]=useState([]),[busy,setBusy]=useState(false),[progress,setProgress]=useState(null),[note,setNote]=useState('')
 
-  async function importPackage(event){
+  const [errors,setErrors]=useState([])
+
+  async function importPackages(event){
     event.preventDefault()
-    if(!file||busy)return
+    if(!files.length||busy)return
     setBusy(true)
     setProgress(null)
     setNote('')
-    let added=0,skipped=0,slug=''
+    setErrors([])
+    let added=0,skipped=0
+    const errors=[]
+    const imported=new Set()
     try{
-      const problems=await readPackage(file,folder)
-      const existing=isTddl?new Set((await value(rows('problems','slug').in('slug',problems.map(({info})=>info.slug)))).map(row=>row.slug)):null
-      setProgress({done:0,total:problems.length})
-      for(const {info,cases,weights,published} of problems){
-        slug=info.slug
-        if(existing?.has(slug))skipped++
-        else if(isTddl){
-          await value(db.rpc('mambo_save_rated_problem',{p_info:info,p_tests:cases,p_weights:weights,p_publish:published}))
-          added++
-        }else{
-          const response=await db.rpc('mambo_import_cses_problem',{p_info:info,p_tests:cases})
-          if(response.error?.code==='PGRST202')throw new Error('Cần chạy migration 019 và 020 trong Supabase để nhập gói CSES.')
-          if(await value(response))added++
-          else skipped++
+      for(const file of files){
+        let slug=''
+        setProgress({file:file.name,done:0,total:0})
+        try{
+          const problems=await readPackage(file,folder)
+          const existing=isTddl?new Set((await value(rows('problems','slug').in('slug',problems.map(({info})=>info.slug)))).map(row=>row.slug)):null
+          setProgress({file:file.name,done:0,total:problems.length})
+          for(const [index,{info,cases,weights,published}] of problems.entries()){
+            slug=info.slug
+            if(existing?.has(slug)||imported.has(slug))skipped++
+            else if(isTddl){
+              await value(db.rpc('mambo_save_rated_problem',{p_info:info,p_tests:cases,p_weights:weights,p_publish:published}))
+              imported.add(slug)
+              added++
+            }else{
+              const response=await db.rpc('mambo_import_cses_problem',{p_info:info,p_tests:cases})
+              if(response.error?.code==='PGRST202')throw new Error('Cần chạy migration 019 và 020 trong Supabase để nhập gói CSES.')
+              if(await value(response))added++
+              else skipped++
+            }
+            setProgress({file:file.name,done:index+1,total:problems.length})
+          }
+        }catch(error){
+          errors.push([file.name,slug,tr(error.message)].filter(Boolean).join(' · '))
         }
-        setProgress({done:added+skipped,total:problems.length})
       }
       setNote(`${tr('Đã nhập')} ${added} · ${tr('Đã có')} ${skipped}`)
-    }catch(error){
-      setNote((slug?slug+' · ':'')+tr(error.message))
     }finally{
+      setErrors(errors)
       if(added)reload()
       setBusy(false)
     }
@@ -101,12 +115,14 @@ function ProblemImport({reload,folder}){
 
   return <details className="problem-translation">
     <summary>{isTddl?tr('Nhập bộ đề')+' '+folder:tr('Nhập bộ đề CSES')}</summary>
-    <form className="form-stack" onSubmit={importPackage}>
-      <label>{isTddl?tr('Gói đề và test')+' '+folder:tr('Gói đề và test CSES')}<input type="file" accept=".gz,application/gzip" disabled={busy} required
-        onChange={event=>{setFile(event.target.files[0]||null);setNote('');setProgress(null)}}/></label>
-      <button className="button" type="submit" disabled={!file||busy}>{tr(busy?'Đang nhập…':'Nhập và công bố')}</button>
-      {progress&&<progress aria-label={tr('Tiến độ nhập bài')} value={progress.done} max={progress.total}/>}
+    <form className="form-stack" onSubmit={importPackages}>
+      <label>{isTddl?tr('Gói đề và test')+' '+folder:tr('Gói đề và test CSES')}<input type="file" accept=".gz,application/gzip" disabled={busy} multiple={isDong} required
+        onChange={event=>{setFiles(Array.from(event.target.files));setNote('');setErrors([]);setProgress(null)}}/></label>
+      <button className="button" type="submit" disabled={!files.length||busy}>{tr(busy?'Đang nhập…':'Nhập và công bố')}</button>
+      {busy&&isDong&&progress&&<small>{progress.file}</small>}
+      {!!progress?.total&&<progress aria-label={tr('Tiến độ nhập bài')} value={progress.done} max={progress.total}/>}
       <Alert>{note}</Alert>
+      {errors.map((error,index)=><Alert key={index}>{error}</Alert>)}
     </form>
   </details>
 }
