@@ -36,12 +36,14 @@ hr{border:0;border-top:1px solid var(--line)}
 .button:hover{background:var(--accent-light)}.button.secondary{color:var(--text);background:var(--panel);border-color:var(--line)}
 .account-button{max-width:228px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .main{max-width:1450px;margin:0 auto;padding:29px clamp(18px,3vw,42px) 48px}
-.hero{position:relative;overflow:hidden;display:flex;align-items:center;aspect-ratio:3/1;padding:clamp(12px,3vw,42px);border-radius:17px;border:1px solid #583884;background:#301447 url('/assets/mambo-purple-sunset.png') center/cover no-repeat}
-.hero--orz{background-image:url('/assets/mambo-orz-track.webp')}
+.hero{position:relative;overflow:hidden;aspect-ratio:3/1;border-radius:17px;border:1px solid #583884;background:#301447}
+.hero-slide{position:absolute;inset:0;display:flex;align-items:center;padding:clamp(12px,3vw,42px);background:#301447 url('/assets/mambo-purple-sunset.png') center/cover no-repeat;visibility:hidden}
+.hero-slide--orz{background-image:url('/assets/mambo-orz-track.webp')}
+.hero-slide[data-active=true]{visibility:visible}
 .hero-portrait{position:absolute;right:1.4%;bottom:0;width:58%;height:100%;object-fit:contain;object-position:bottom;pointer-events:none}
 .hero-logo{position:relative;z-index:1;display:block;width:min(46%,440px)}
 .hero-logo img{display:block;width:100%;height:auto;filter:drop-shadow(0 4px 9px #160723a8)}
-.hero-controls{position:absolute;bottom:10px;left:clamp(12px,3vw,42px);z-index:1;display:flex;gap:6px}
+.hero-controls{position:absolute;bottom:10px;left:clamp(12px,3vw,42px);z-index:2;display:flex;gap:6px}
 .hero-controls button{display:grid;place-items:center;width:34px;height:34px;padding:0;border:1px solid #c5a0fa92;border-radius:8px;background:#24143cdd;color:#fff;font-size:24px;line-height:1}
 .hero-controls button:hover:not(:disabled){background:#5e3593}
 @media(max-width:570px){.hero-controls{right:10px;left:auto}}

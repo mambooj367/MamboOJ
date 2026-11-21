@@ -40,21 +40,24 @@ export function Problemset({problems,stats,params,loading}){
 }
 function HomeBanner({rank,isAdmin}){
  const {tr}=useLanguage()
- const [showOrz,setShowOrz]=useState(false)
+ const [slide,setSlide]=useState({orz:false,direction:null})
  const canSwitch=rank==='admin'&&isAdmin
- const orz=rank==='orz'||canSwitch&&showOrz
+ const orz=rank==='orz'||canSwitch&&slide.orz
  const canLoad=rank==='orz'||canSwitch
  const portrait=useLoad(()=>canLoad?rpc('orz_banner_image'):null,[canLoad])
- const switchBanner=()=>setShowOrz(current=>!current)
+ const switchBanner=direction=>setSlide(current=>({orz:!current.orz,direction}))
  if(rank!=='admin'&&rank!=='tester'&&!orz)return null
- return <div className={orz?'hero hero--orz':'hero'}>
-   <Link className="hero-logo" to="problems" aria-label={tr("Vào kho bài")}>
-     <img src="/assets/mambo-oj-logo.png" width="753" height="290" alt=""/>
-   </Link>
-   {orz&&portrait.data&&<img className="hero-portrait" src={portrait.data} alt=""/>}
+ return <div className={orz?'hero hero--orz':'hero'} data-direction={canSwitch?slide.direction:undefined}>
+   {(canSwitch?[false,true]:[orz]).map(isOrz=><div key={String(isOrz)} className={'hero-slide'+(isOrz?' hero-slide--orz':'')}
+     data-active={isOrz===orz} inert={isOrz===orz?undefined:''}>
+     <Link className="hero-logo" to="problems" aria-label={tr("Vào kho bài")}>
+       <img src="/assets/mambo-oj-logo.png" width="753" height="290" alt=""/>
+     </Link>
+     {isOrz&&portrait.data&&<img className="hero-portrait" src={portrait.data} alt=""/>}
+   </div>)}
    {canSwitch&&<div className="hero-controls" role="group" aria-label={tr('Chuyển banner')}>
-     <button type="button" aria-label={tr('Banner trước')} onClick={switchBanner} disabled={!portrait.data}>‹</button>
-     <button type="button" aria-label={tr('Banner sau')} onClick={switchBanner} disabled={!portrait.data}>›</button>
+     <button type="button" aria-label={tr('Banner trước')} onClick={()=>switchBanner('previous')} disabled={!portrait.data}>‹</button>
+     <button type="button" aria-label={tr('Banner sau')} onClick={()=>switchBanner('next')} disabled={!portrait.data}>›</button>
    </div>}
  </div>
 }

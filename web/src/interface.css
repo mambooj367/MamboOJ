@@ -35,6 +35,26 @@ body {
   box-shadow: 0 14px 36px -18px var(--surface-shadow), 0 1px 0 #d5beff50 inset;
 }
 
+.hero[data-direction=next] { --slide-start: 100%; --slide-end: -100%; }
+.hero[data-direction=previous] { --slide-start: -100%; --slide-end: 100%; }
+
+:root[data-motion=full] .hero[data-direction] .hero-slide[data-active=true] {
+  animation: hero-slide-in 300ms var(--motion-ease) backwards;
+}
+
+:root[data-motion=full] .hero[data-direction] .hero-slide[data-active=false] {
+  animation: hero-slide-out 300ms var(--motion-ease);
+}
+
+@keyframes hero-slide-in {
+  from { translate: var(--slide-start) 0; }
+}
+
+@keyframes hero-slide-out {
+  from { visibility: visible; translate: 0 0; }
+  to { visibility: visible; translate: var(--slide-end) 0; }
+}
+
 .page-title h1 {
   overflow-wrap: anywhere;
 }
