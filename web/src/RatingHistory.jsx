@@ -58,13 +58,10 @@ function selectionAxis(start,end,size){
   return span*size<10?{start:0,end:1}:{start:Math.min(start,end),end:Math.max(start,end)}
 }
 
-function ratingScale(history,showFull){
+function ratingScale(history){
   const values=history.map(entry=>entry.rating_after)
   const high=Math.max(0,...values)
-  if(showFull||!values.length){
-    const max=Math.max(3000,high)
-    return {min:showFull?0:1,max,step:Math.ceil(max/500)*100}
-  }
+  if(!values.length)return {min:1,max:3000,step:600}
   const low=Math.min(...values)
   const padding=Math.max(50,(high-low)*.1)
   const step=Math.max(50,Math.ceil((high-low+padding*2)/250)*50)
@@ -82,7 +79,6 @@ export function RatingHistory({userId,currentRating=0,demoHistory=null}){
   const [selected,setSelected]=useState(null)
   const [inspected,setInspected]=useState(null)
   const [view,setView]=useState(fullView)
-  const [showFull,setShowFull]=useState(false)
   const {horizontal,vertical}=view
   const [drag,setDrag]=useState(null)
   const history=demoHistory||query.data||[]
@@ -95,7 +91,7 @@ export function RatingHistory({userId,currentRating=0,demoHistory=null}){
     entry,
     time:timeSpan?(Date.parse(entry.recorded_at)-startTime)/timeSpan:history.length>1?index/(history.length-1):.5,
   }))
-  const fullScale=ratingScale(history,showFull)
+  const fullScale=ratingScale(history)
   const fullRatingSpan=fullScale.max-fullScale.min
   const verticalFraction=rating=>(fullScale.max-rating)/fullRatingSpan
   const visible=timeline.filter(({entry,time})=>{
@@ -199,7 +195,7 @@ export function RatingHistory({userId,currentRating=0,demoHistory=null}){
       <Alert>{query.error}</Alert>
       <div className="rating-chart-controls" role="group" aria-label={tr('Thu phóng biểu đồ')}>
         <small>{tr('Lăn chuột hoặc dùng phím + và − để thu phóng.')}</small>
-        <button type="button" className="textlink" onClick={()=>{setShowFull(true);setView(fullView);setInspected(null)}} disabled={showFull&&!zoomed}>{tr('Về toàn bộ lịch sử')}</button>
+        <button type="button" className="textlink" onClick={()=>{setView(fullView);setInspected(null)}} disabled={!zoomed}>{tr('Về toàn bộ lịch sử')}</button>
       </div>
       <div className="scroll rating-chart-scroll">
         <svg ref={chart} className="rating-chart" viewBox={`0 0 ${plot.width} ${plot.height}`} role="group" aria-label={title}
