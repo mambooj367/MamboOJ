@@ -407,7 +407,7 @@ export default function Whiteboard({embedded=false,active=true}){
       if(area.width*view.scale<3&&area.height*view.scale<3)return
       setSelected(new Set(items.filter(item=>{
         const box=boardBounds([item])
-        return area.x<=box.x+box.width&&area.x+area.width>=box.x&&area.y<=box.y+box.height&&area.y+area.height>=box.y
+        return area.x<=box.x&&area.x+area.width>=box.x+box.width&&area.y<=box.y&&area.y+area.height>=box.y+box.height
       }).map(item=>item.id)))
     }
   }
