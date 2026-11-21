@@ -271,7 +271,7 @@ export function Submissions({session,profile,id,problems}){
       <dl className="submission-facts"><dt>{tr("Người nộp")}</dt><dd><Submitter row={row}/></dd><dt>{tr("Ngôn ngữ")}</dt><dd>{langs[row.language]}</dd><dt>{tr("Trình biên dịch")}</dt><dd>{row.compiler||'—'}</dd><dt>{tr("Thời gian chạy")}</dt><dd>{usage(row.time_ms,'ms')}</dd><dt>{tr("Bộ nhớ đỉnh")}</dt><dd>{row.memory_kb==null?'—':(row.memory_kb/1024).toFixed(1)+' MiB'}</dd><dt>{tr("Điểm")}</dt><dd>{row.score??'—'}</dd><dt>{tr("Thời điểm nộp")}</dt><dd>{dateText(row.created_at,language)}</dd></dl>
       {!!row.groups?.length&&<div className="scroll"><table><thead><tr><th>{tr("Nhóm test")}</th><th>{tr("Đạt")}</th><th>{tr("Kết quả")}</th><th>{tr("Điểm")}</th></tr></thead><tbody>{row.groups.map(g=><tr key={g.group}><td>{g.group}</td><td>{g.passed}/{g.total}</td><td>{g.verdict}</td><td>{g.score}</td></tr>)}</tbody></table></div>}
       <TestcaseProgress progress={row.test_progress} finished={row.state==='Finished'}/>
-      <div className="inline">
+      <div className="inline submission-actions">
         {(profile.is_admin||row.user_id===session.user.id)&&<button className="button secondary" disabled={busy} onClick={()=>action(async()=>{if(!showSource)setSource(await rpc('source',{p_id:id}));setShowSource(!showSource)})}>{showSource?tr("Ẩn mã nguồn"):tr("Xem mã nguồn")}</button>}
         {row.user_id===session.user.id&&row.state==='Finished'&&<Link className="button secondary" to={resubmitPath(row)}>{tr('Nộp lại')}</Link>}
       </div>

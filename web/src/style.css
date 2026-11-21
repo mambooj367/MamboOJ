@@ -103,6 +103,7 @@ select{appearance:none;padding-right:30px;background-image:linear-gradient(45deg
 .submission-facts{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:8px 14px;font-size:14px}
 .facts dt,.submission-facts dt{color:var(--muted)}.facts dd,.submission-facts dd{margin:0;overflow-wrap:anywhere}
 .submission-facts{margin:21px 0}
+.submission-actions:not(:empty){margin-top:16px}
 .tags{display:flex;gap:7px;flex-wrap:wrap}
 .statement{line-height:1.7;overflow-wrap:anywhere}
 .statement p,.statement ul,.statement ol,.statement pre{margin:6px 0}
