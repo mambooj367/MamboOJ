@@ -158,11 +158,17 @@ function SubmitForm({problem,contest,session,profile,health,from,draft,embedded=
       </div>
       <div className="code-label"><Icon name="code" size={18}/>{tr(" Mã nguồn")}</div>
       <CodeEditor code={code} change={setCode} language={language}/>
-      {captchaProtection&&profile?.enabled&&(signupSiteKey
-        ?<SignupCaptcha onToken={setCaptcha} attempt={captchaAttempt} action="submit"/>
-        :<Alert>{tr('CAPTCHA chưa được cấu hình.')}</Alert>)}
+      {captchaProtection&&profile?.enabled&&!signupSiteKey&&<Alert>{tr('CAPTCHA chưa được cấu hình.')}</Alert>}
       <Alert>{error}</Alert>
-      <div className="form-actions"><span>{db&&!health?.online?tr("Bài nộp sẽ chờ trong hàng đợi khi worker ngoại tuyến."):''}</span><button className="button" disabled={!canSubmit||busy}><Icon name="send" size={18}/>{tr(busy?'Đang gửi':from?'Nộp lại':'Gửi bài')}</button></div>
+      <div className="form-actions">
+        {db&&!health?.online&&<span>{tr("Bài nộp sẽ chờ trong hàng đợi khi worker ngoại tuyến.")}</span>}
+        <div className="submit-controls">
+          {captchaProtection&&profile?.enabled&&signupSiteKey&&<div className="submit-captcha">
+            <SignupCaptcha onToken={setCaptcha} attempt={captchaAttempt} action="submit"/>
+          </div>}
+          <button type="submit" className="button" disabled={!canSubmit||busy}><Icon name="send" size={18}/>{tr(busy?'Đang gửi':from?'Nộp lại':'Gửi bài')}</button>
+        </div>
+      </div>
     </form>
     {db?<Gate session={session} profile={profile}/>:<Alert>{tr("Website chưa kết nối Supabase. Bạn vẫn có thể đọc đề và viết mã trong trình soạn thảo.")}</Alert>}
   </>
