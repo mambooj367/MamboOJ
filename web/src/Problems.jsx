@@ -13,9 +13,9 @@ const tddlOrder=[
 ]
 const tddlLabels=new Map(tddlOrder.map((name,index)=>['TDDL26_'+name,String.fromCharCode(65+index)]))
 
-export function ProblemRows({items,solved=[],labels,labelTitle="A–Z"}){
+export function ProblemRows({items,solved=[],attempted=[],labels,labelTitle="A–Z"}){
  const {tr}=useLanguage()
- return <div className="scroll"><table><thead><tr>{labels&&<th scope="col">{labelTitle}</th>}<th>{tr("Mã bài")}</th><th>{tr("Bài tập")}</th><th>Rating</th><th className="align-r">{tr("Điểm")}</th></tr></thead><tbody>{items.map(p=><tr key={p.slug}>{labels&&<td className="mono">{labels.get(p.slug)??'—'}</td>}<td className="mono id">{p.slug}</td><td><Link className="problem-link" to={'problems/'+p.slug}>{p.title} {solved.includes(p.slug)&&<span className="passed" aria-label={tr("Đã giải")}>✓</span>}</Link></td><td><Rating value={p.rating}/></td><td className="mono align-r">{p.points||100}</td></tr>)}</tbody></table>{!items.length&&<Empty>{tr("Không tìm thấy bài phù hợp.")}</Empty>}</div>
+ return <div className="scroll"><table><thead><tr>{labels&&<th scope="col">{labelTitle}</th>}<th>{tr("Mã bài")}</th><th>{tr("Bài tập")}</th><th>Rating</th><th className="align-r">{tr("Điểm")}</th></tr></thead><tbody>{items.map(p=><tr key={p.slug}>{labels&&<td className="mono">{labels.get(p.slug)??'—'}</td>}<td className="mono id">{p.slug}</td><td><Link className="problem-link" data-progress={solved.includes(p.slug)?'solved':attempted.includes(p.slug)?'attempted':undefined} title={solved.includes(p.slug)?tr('Đã giải'):attempted.includes(p.slug)?tr('Đã nộp'):undefined} to={'problems/'+p.slug}>{p.title}</Link></td><td><Rating value={p.rating}/></td><td className="mono align-r">{p.points||100}</td></tr>)}</tbody></table>{!items.length&&<Empty>{tr("Không tìm thấy bài phù hợp.")}</Empty>}</div>
 }
 
 export function Problemset({problems:catalog,stats,params,loading}){
@@ -28,7 +28,7 @@ export function Problemset({problems:catalog,stats,params,loading}){
  const problems=inTddl?catalog.filter(problem=>tddlProblemFolder(problem.slug)===folder):catalog
  if(folder===tddlFolder)problems.sort((a,b)=>(tddlLabels.get(a.slug)??'ZZ').localeCompare(tddlLabels.get(b.slug)??'ZZ'))
  const labels=numbered?new Map(problems.map((problem,index)=>[problem.slug,index+1])):folder===tddlFolder?tddlLabels:undefined
- if(folder==='cses')return <CsesFolder problems={problems} groupId={params.get('group')} solved={solved}/>
+ if(folder==='cses')return <CsesFolder problems={problems} groupId={params.get('group')} solved={solved} attempted={stats?.attempted}/>
  if(loading)return <><PageTitle title={inTddl||folder===tddlRoot?folder:tr('Kho bài tập')}/><Empty>{tr('Đang tải…')}</Empty></>
  const tddlLink=<Link className="button secondary" to={'problems?folder='+tddlRoot}><Icon name="folder"/>{tddlRoot}</Link>
  if(folder===tddlRoot)return <>
@@ -38,7 +38,7 @@ export function Problemset({problems:catalog,stats,params,loading}){
      <div><h2>{child}</h2><small>{catalog.filter(problem=>tddlProblemFolder(problem.slug)===child).length} {tr('Bài tập')}</small></div>
    </Link>)}</div>
  </>
- if(!inTddl&&!problems.length)return <>{tddlLink}<CsesFolder problems={problems} solved={solved} fromProblemset/></>
+ if(!inTddl&&!problems.length)return <>{tddlLink}<CsesFolder problems={problems} solved={solved} attempted={stats?.attempted} fromProblemset/></>
 
  const topics=[...new Set(problems.flatMap(p=>p.tags))].sort((a,b)=>a.localeCompare(b,language))
  const ratings=[...new Set(problems.map(p=>p.rating).filter(validRating))].sort((a,b)=>a-b)
@@ -59,7 +59,7 @@ export function Problemset({problems:catalog,stats,params,loading}){
        <select aria-label={tr("Chủ đề")} value={tag} onChange={e=>setTag(e.target.value)}><option value="">{tr("Mọi chủ đề")}</option>{topics.map(t=><option key={t}>{t}</option>)}</select>
        <select aria-label={tr("Trạng thái")} value={status} onChange={e=>setStatus(e.target.value)}><option value="">{tr("Mọi trạng thái")}</option><option value="ac">{tr("Đã giải")}</option><option value="other">{tr("Chưa giải")}</option></select>
      </div>
-     <ProblemRows items={items} solved={solved} labels={labels} labelTitle={numbered?tr("STT"):undefined}/>
+     <ProblemRows items={items} solved={solved} attempted={stats?.attempted} labels={labels} labelTitle={numbered?tr("STT"):undefined}/>
    </div>
  </>
 }
@@ -96,5 +96,5 @@ export function Home({problems,stats,health,profile}){
  return <>
  <HomeBanner key={profile?.id} rank={profile?.banner_rank} isAdmin={profile?.is_admin} username={profile?.username}/>
  <div className="stat-grid">{[[problems.length,tr("Bài tập"),'book','violet'],[topics.length,tr("Chủ đề"),'layers','aqua'],[stats?solved.length:'—',tr("Bài đã giải"),'flag','gold']].map(([v,t,icon,c])=><div className="stat" key={t}><span className={'square '+c}><Icon name={icon}/></span><div><strong>{v}</strong><small>{t}</small></div></div>)}</div>
- <div className="split"><Section title={tr("Bài tập luyện")} link={tr("Xem tất cả")} to="problems"><ProblemRows items={problems.slice(0,6)} solved={solved}/></Section><div className="right-panels"><Section title={tr("Theo chủ đề")}><div className="topics">{topics.slice(0,5).map(([t,n])=><a key={t} href={href('problems?topic='+encodeURIComponent(t))}><span>{t}</span><span className="count">{n}</span></a>)}</div></Section><div className="panel judge-box"><span className="square aqua"><Icon name="pulse"/></span><div><h3>Judge Worker</h3><small>{health?.online?tr("Đang hoạt động"):health?tr("Đang ngoại tuyến"):tr("Chưa có tín hiệu")}</small></div></div></div></div></>
+ <div className="split"><Section title={tr("Bài tập luyện")} link={tr("Xem tất cả")} to="problems"><ProblemRows items={problems.slice(0,6)} solved={solved} attempted={stats?.attempted}/></Section><div className="right-panels"><Section title={tr("Theo chủ đề")}><div className="topics">{topics.slice(0,5).map(([t,n])=><a key={t} href={href('problems?topic='+encodeURIComponent(t))}><span>{t}</span><span className="count">{n}</span></a>)}</div></Section><div className="panel judge-box"><span className="square aqua"><Icon name="pulse"/></span><div><h3>Judge Worker</h3><small>{health?.online?tr("Đang hoạt động"):health?tr("Đang ngoại tuyến"):tr("Chưa có tín hiệu")}</small></div></div></div></div></>
 }

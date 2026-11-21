@@ -105,7 +105,11 @@ function App(){
  },[problems,statements,showFolderCatalog])
  const health=useLoad(()=>db?rpc('health'):null,[],30000,{keepData:true})
  const launcher=useJudgeLauncher({session,profile,health})
- const stats=useLoad(()=>profile?.enabled?rpc('stats',{p_user:userId}):null,[userId,profile?.enabled],20000)
+ const stats=useLoad(async()=>{
+   if(!profile?.enabled)return null
+   const {problems:activity={}}=await rpc('profile_activity',{p_user:userId})
+   return {attempted:Object.keys(activity),solved:Object.keys(activity).filter(slug=>activity[slug].solved)}
+ },[userId,profile?.enabled],20000)
  const judgeStatus=!db?tr('Chưa kết nối'):health.data?.online?'Judge Online':health.data?'Judge Offline':tr('Chưa có tín hiệu')
  const refreshLabel=tr('Làm mới trạng thái trình chấm')
  const shouldLoadDetail=!!db&&(page==='problems'||page==='submit')&&validId(id)

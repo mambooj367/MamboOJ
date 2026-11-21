@@ -7,11 +7,16 @@ import {Icon,Link,PageTitle,Rating,Section} from './ui'
 const folderPath='problems?folder=cses'
 const groupPath=id=>folderPath+'&group='+id
 
-export function CsesFolder({problems,groupId,solved,fromProblemset=false}){
+export function CsesFolder({problems,groupId,solved,attempted=[],fromProblemset=false}){
   const {tr,language}=useLanguage()
   const group=fromProblemset?csesCategories[0]:csesCategories.find(item=>item.id===groupId)
   const taskIds=new Set(group?.tasks.map(([,,id])=>id))
   const groupProblems=group?problems.filter(problem=>csesGroup(problem)===group.id&&!taskIds.has(problem.cses_id)):[]
+  function progress(slug){
+    if(solved.includes(slug))return {'data-progress':'solved',title:tr('Đã giải')}
+    if(attempted.includes(slug))return {'data-progress':'attempted',title:tr('Đã nộp')}
+    return {}
+  }
   const linked=new Map(problems.filter(problem=>problem.cses_id).map(problem=>[problem.cses_id,problem]))
 
   if(!group)return <>
@@ -31,7 +36,7 @@ export function CsesFolder({problems,groupId,solved,fromProblemset=false}){
     {groupProblems.length>0&&<Section title={tr('Bài trên MamboOJ')}>
       <div className="list">
         {groupProblems.map(problem=><Link key={problem.slug} to={'problems/'+problem.slug}>
-          <span>{problem.title}{solved.includes(problem.slug)&&<span className="passed" aria-label={tr('Đã giải')}> ✓</span>}</span>
+          <span className="problem-link" {...progress(problem.slug)}>{problem.title}</span>
           <Rating value={problem.rating}/>
         </Link>)}
       </div>
@@ -48,7 +53,7 @@ export function CsesFolder({problems,groupId,solved,fromProblemset=false}){
         const title=language==='en'?english:vietnamese
         const local=linked.get(id)
         return <div key={english}>
-          <Link to={'problems/'+(local?.slug||'CSES'+id)}>{local?.title||title}{local&&solved.includes(local.slug)&&<span className="passed" aria-label={tr('Đã giải')}> ✓</span>}</Link>
+          <Link className={local?'problem-link':undefined} {...progress(local?.slug)} to={'problems/'+(local?.slug||'CSES'+id)}>{local?.title||title}</Link>
           {local?<Rating value={local.rating}/>:<small>{tr('Chưa mở nộp')}</small>}
         </div>
       })}</div>
