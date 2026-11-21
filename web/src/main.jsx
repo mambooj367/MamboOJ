@@ -11,7 +11,7 @@ import {VisitCaptcha} from './VisitCaptcha'
 import {ContentMotion} from './ContentMotion'
 import {MotionProvider} from './motion'
 import {JudgeLauncherSetup,JudgePowerButton,useJudgeLauncher} from './JudgeLauncher'
-import {localizeProblem,tddlDongFolder,tddlNDungFolder,tddlProblemFolder,tddlRoot,tddlThuanFolder} from './problemMetadata'
+import {canonicalProblemSlug,localizeProblem,problemSlugAliases,tddlDongFolder,tddlNDungFolder,tddlProblemFolder,tddlRoot,tddlThuanFolder} from './problemMetadata'
 import './style.css'
 import './interface.css'
 
@@ -115,14 +115,19 @@ function App(){
  const shouldLoadDetail=!!db&&(page==='problems'||page==='submit')&&validId(id)
  const selected=useLoad(async()=>{
    if(!shouldLoadDetail)return null
-   const {data,error}=await rows('problems','info,published,archived').eq('slug',id).maybeSingle()
+   let selectedProblem
+   for(const slug of problemSlugAliases(id)){
+     selectedProblem=await rows('problems','info,published,archived').eq('slug',slug).maybeSingle()
+     if(selectedProblem.data||selectedProblem.error)break
+   }
+   const {data,error}=selectedProblem
    return {id,userId,info:data?.info,published:data?.published,archived:data?.archived,error:error?.message}
  },[userId,shouldLoadDetail,id])
  const detail=selected.data?.id===id&&selected.data?.userId===userId?selected.data:null
  const problemError=detail?.error||selected.error
  const loadingProblem=shouldLoadDetail&&!detail&&!problemError
- const localProblem=id?problems.find(p=>p.slug===id):null
- const problem=shouldLoadDetail?(detail?.info?.slug===id?localizeProblem(detail.info,language):problemError?localProblem:null):localProblem
+ const localProblem=id?problems.find(p=>canonicalProblemSlug(p.slug)===canonicalProblemSlug(id)):null
+ const problem=shouldLoadDetail?(detail?.info?.slug&&canonicalProblemSlug(detail.info.slug)===canonicalProblemSlug(id)?localizeProblem(detail.info,language):problemError?localProblem:null):localProblem
  const staticStatement=showFolderDetail?statements?.[id]:null
  const readOnlyFolder=showFolderDetail&&(!problem&&!!staticStatement||detail?.published===false||detail?.archived)
  const loadingFolder=showFolderDetail&&!problem&&!statements&&!catalog.error

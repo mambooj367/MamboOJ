@@ -12,11 +12,22 @@ export const tddlNDungFolder='TDDL_NDung'
 export const tddlFolders=[tddlFolder,tddlDongFolder,tddlThuanFolder,tddlNDungFolder]
 export const tddlRoot='TDDL26'
 
+const thaiProblemCode=/^(?:TDDL26|TDDL_THAI)_([A-Z0-9]+)$/
+
+export function canonicalProblemSlug(slug){
+  return typeof slug==='string'?slug.replace(thaiProblemCode,'TDDL_THAI_$1'):slug
+}
+
+export function problemSlugAliases(slug){
+  const code=thaiProblemCode.exec(slug)?.[1]
+  return code?['TDDL_THAI_'+code,'TDDL26_'+code]:[slug]
+}
+
 export function tddlProblemFolder(slug){
   if(/^TDDL26_NDUNG_[A-O]$/.test(slug))return tddlNDungFolder
   if(/^TDDL26_THUAN_[A-Z0-9]+$/.test(slug))return tddlThuanFolder
   if(/^TDDL26_DONG_[A-Z0-9]+$/.test(slug))return tddlDongFolder
-  if(/^TDDL26_[A-Z0-9]+$/.test(slug))return tddlFolder
+  if(thaiProblemCode.test(slug))return tddlFolder
   return null
 }
 

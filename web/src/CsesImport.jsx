@@ -2,7 +2,7 @@ import React,{useState} from 'react'
 import {db,rows,value} from './api'
 import {useLanguage} from './language'
 import {Alert} from './ui'
-import {tddlDongFolder,tddlFolder,tddlFolders,tddlNDungFolder,tddlProblemFolder,tddlThuanFolder} from './problemMetadata'
+import {canonicalProblemSlug,problemSlugAliases,tddlDongFolder,tddlFolder,tddlFolders,tddlNDungFolder,tddlProblemFolder,tddlThuanFolder} from './problemMetadata'
 
 const mib=1024*1024
 
@@ -91,13 +91,13 @@ function ProblemImport({reload,folder}){
         setProgress({file:file.name,done:0,total:0})
         try{
           const problems=await readPackage(file,folder)
-          const existing=isTddl?new Set((await value(rows('problems','slug').in('slug',problems.map(({info})=>info.slug)))).map(row=>row.slug)):null
+          const existing=isTddl?new Set((await value(rows('problems','slug').in('slug',problems.flatMap(({info})=>problemSlugAliases(info.slug))))).map(row=>canonicalProblemSlug(row.slug))):null
           setProgress({file:file.name,done:0,total:problems.length})
           for(const [index,{info,cases,weights,published}] of problems.entries()){
-            slug=info.slug
+            slug=canonicalProblemSlug(info.slug)
             if(existing?.has(slug)||imported.has(slug))skipped++
             else if(isTddl){
-              await value(db.rpc('mambo_save_rated_problem',{p_info:info,p_tests:cases,p_weights:weights,p_publish:published}))
+              await value(db.rpc('mambo_save_rated_problem',{p_info:{...info,slug},p_tests:cases,p_weights:weights,p_publish:published}))
               imported.add(slug)
               added++
             }else{

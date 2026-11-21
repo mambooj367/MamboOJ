@@ -3,7 +3,7 @@ import React,{useState} from 'react'
 import {href,rpc,useLoad} from './api'
 import {Icon,Link,Empty,Section,PageTitle,Rating} from './ui'
 import {CsesFolder} from './CsesFolder'
-import {tddlFolder,tddlFolders,tddlProblemFolder,tddlRoot,validRating} from './problemMetadata'
+import {canonicalProblemSlug,tddlFolder,tddlFolders,tddlProblemFolder,tddlRoot,validRating} from './problemMetadata'
 
 // The TDDL26 handout assigns these labels independently of search and filters.
 const tddlOrder=[
@@ -11,11 +11,11 @@ const tddlOrder=[
  'WORKORDER','TEAMROOM','CHARGESHIFT','EVENNET','LOOPLOG','FLIPJOIN','ERASEMARK','BLOCKTAKE','CUTGAIN',
  'SPAREHUB','EVENZONE','FARCOVER','GIFTCOUNT','FIELDGAPS','HILLPICKS','RINGPOST','HUMO',
 ]
-const tddlLabels=new Map(tddlOrder.map((name,index)=>['TDDL26_'+name,String.fromCharCode(65+index)]))
+const tddlLabels=new Map(tddlOrder.map((name,index)=>['TDDL_THAI_'+name,String.fromCharCode(65+index)]))
 
 export function ProblemRows({items,solved=[],attempted=[],labels,labelTitle="A–Z"}){
  const {tr}=useLanguage()
- return <div className="scroll"><table><thead><tr>{labels&&<th scope="col">{labelTitle}</th>}<th>{tr("Mã bài")}</th><th>{tr("Bài tập")}</th><th>Rating</th><th className="align-r">{tr("Điểm")}</th></tr></thead><tbody>{items.map(p=><tr key={p.slug}>{labels&&<td className="mono">{labels.get(p.slug)??'—'}</td>}<td className="mono id">{p.slug}</td><td><Link className="problem-link" data-progress={solved.includes(p.slug)?'solved':attempted.includes(p.slug)?'attempted':undefined} title={solved.includes(p.slug)?tr('Đã giải'):attempted.includes(p.slug)?tr('Đã nộp'):undefined} to={'problems/'+p.slug}>{p.title}</Link></td><td><Rating value={p.rating}/></td><td className="mono align-r">{p.points||100}</td></tr>)}</tbody></table>{!items.length&&<Empty>{tr("Không tìm thấy bài phù hợp.")}</Empty>}</div>
+ return <div className="scroll"><table><thead><tr>{labels&&<th scope="col">{labelTitle}</th>}<th>{tr("Mã bài")}</th><th>{tr("Bài tập")}</th><th>Rating</th><th className="align-r">{tr("Điểm")}</th></tr></thead><tbody>{items.map(p=><tr key={p.slug}>{labels&&<td className="mono">{labels.get(canonicalProblemSlug(p.slug))??'—'}</td>}<td className="mono id">{canonicalProblemSlug(p.slug)}</td><td><Link className="problem-link" data-progress={solved.includes(p.slug)?'solved':attempted.includes(p.slug)?'attempted':undefined} title={solved.includes(p.slug)?tr('Đã giải'):attempted.includes(p.slug)?tr('Đã nộp'):undefined} to={'problems/'+canonicalProblemSlug(p.slug)}>{p.title}</Link></td><td><Rating value={p.rating}/></td><td className="mono align-r">{p.points||100}</td></tr>)}</tbody></table>{!items.length&&<Empty>{tr("Không tìm thấy bài phù hợp.")}</Empty>}</div>
 }
 
 export function Problemset({problems:catalog,stats,params,loading}){
@@ -26,7 +26,7 @@ export function Problemset({problems:catalog,stats,params,loading}){
  const inTddl=tddlFolders.includes(folder)
  const numbered=inTddl&&folder!==tddlFolder
  const problems=inTddl?catalog.filter(problem=>tddlProblemFolder(problem.slug)===folder):catalog
- if(folder===tddlFolder)problems.sort((a,b)=>(tddlLabels.get(a.slug)??'ZZ').localeCompare(tddlLabels.get(b.slug)??'ZZ'))
+ if(folder===tddlFolder)problems.sort((a,b)=>(tddlLabels.get(canonicalProblemSlug(a.slug))??'ZZ').localeCompare(tddlLabels.get(canonicalProblemSlug(b.slug))??'ZZ'))
  const labels=numbered?new Map(problems.map((problem,index)=>[problem.slug,index+1])):folder===tddlFolder?tddlLabels:undefined
  if(folder==='cses')return <CsesFolder problems={problems} groupId={params.get('group')} solved={solved} attempted={stats?.attempted}/>
  if(loading)return <><PageTitle title={inTddl||folder===tddlRoot?folder:tr('Kho bài tập')}/><Empty>{tr('Đang tải…')}</Empty></>
@@ -44,7 +44,7 @@ export function Problemset({problems:catalog,stats,params,loading}){
  const ratings=[...new Set(problems.map(p=>p.rating).filter(validRating))].sort((a,b)=>a-b)
  const fold=s=>s.normalize('NFD').replace(/\p{Diacritic}/gu,'').replace(/[đĐ]/g,'d').toLowerCase()
  const query=fold(q.trim())
- const items=problems.filter(p=>(!query||fold([p.slug,p.title,...p.tags].join(' ')).includes(query))
+ const items=problems.filter(p=>(!query||fold([p.slug,canonicalProblemSlug(p.slug),p.title,...p.tags].join(' ')).includes(query))
    &&(!rating||Number(rating)===p.rating)&&(!tag||p.tags.includes(tag))&&(!status||(status==='ac')===solved.includes(p.slug)))
  return <>
    <PageTitle title={inTddl?folder:tr("Kho bài tập")} subtitle={problems.length+tr(" bài tập · ")+topics.length+tr(" chủ đề")}
