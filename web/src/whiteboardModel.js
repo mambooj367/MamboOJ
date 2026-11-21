@@ -1,0 +1,100 @@
+import {isCustomColor,toolColors} from './toolColors.js'
+
+const fileFormat='mambo-whiteboard'
+const colorCookie='mambo_whiteboard_colors'
+const presets=new Set(toolColors.map(([name])=>name))
+const imageType=/^image\/(png|jpeg|webp|gif)$/
+const imageSource=/^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/]+={0,2}$/
+export const boardFileLimit=40*1024*1024
+export const imageFileLimit=8*1024*1024
+export const slotCount=6
+export const blankHistory={past:[],items:[],future:[]}
+
+export function boardHistory(state,action){
+  const {items,past,future}=state
+  if(action.type==='undo'){
+    return past.length?{past:past.slice(0,-1),items:past.at(-1),future:[items,...future]}:state
+  }
+  if(action.type==='redo'){
+    return future.length?{past:[...past,items],items:future[0],future:future.slice(1)}:state
+  }
+  let next=items
+  if(action.type==='open')next=action.items
+  if(action.type==='add')next=[...items,action.item]
+  if(action.type==='remove')next=items.filter(item=>!action.ids.has(item.id))
+  if(action.type==='update')next=items.map(item=>item.id===action.item.id?action.item:item)
+  if(next===items)return state
+  return {past:[...past.slice(-39),items],items:next,future:[]}
+}
+
+export function encodeBoard(items){
+  return JSON.stringify({format:fileFormat,version:1,items})
+}
+
+export function decodeBoard(source){
+  const invalid=()=>new Error('Tệp Whiteboard không hợp lệ.')
+  let board
+  try {board=JSON.parse(source)}catch{throw invalid()}
+  if(board?.format!==fileFormat||board.version!==1||!Array.isArray(board.items))throw invalid()
+  const ids=new Set()
+  const coordinate=value=>Number.isFinite(value)&&Math.abs(value)<=1e8
+  const dimension=value=>Number.isFinite(value)&&value>0&&value<=16000
+  for(const item of board.items){
+    if(!item||typeof item.id!=='string'||!item.id||ids.has(item.id))throw invalid()
+    ids.add(item.id)
+    if(item.kind==='ink'){
+      if((!presets.has(item.color)&&!isCustomColor(item.color))||
+        !dimension(item.width)||!Array.isArray(item.points)||!item.points.length||
+        item.points.some(point=>!Array.isArray(point)||point.length!==2||!point.every(coordinate)))throw invalid()
+    }else if(item.kind!=='image'||typeof item.src!=='string'||!imageSource.test(item.src)||
+      !coordinate(item.x)||!coordinate(item.y)||!dimension(item.width)||!dimension(item.height)){
+      throw invalid()
+    }
+  }
+  return board.items
+}
+
+export function readColorSlots(){
+  const value=document.cookie.split('; ').find(cookie=>cookie.startsWith(colorCookie+'='))?.split('=')[1]
+  let slots
+  try {slots=JSON.parse(decodeURIComponent(value??''))}catch{slots=[]}
+  return Array.from({length:slotCount},(_,index)=>isCustomColor(slots?.[index])?slots[index]:null)
+}
+
+export function saveColorSlots(slots){
+  const secure=location.protocol==='https:'?'; Secure':''
+  document.cookie=colorCookie+'='+encodeURIComponent(JSON.stringify(slots))+'; Path=/; Max-Age=31536000; SameSite=Lax'+secure
+}
+
+export function strokePath(points){
+  const [[x,y]]=points
+  let path='M '+x+' '+y
+  if(points.length===1)return path+' l .001 0'
+  for(let index=1;index<points.length-1;index++){
+    const [x,y]=points[index], [nextX,nextY]=points[index+1]
+    path+=' Q '+x+' '+y+' '+(x+nextX)/2+' '+(y+nextY)/2
+  }
+  return path+' L '+points.at(-1).join(' ')
+}
+
+export function resizeImage(image,factor){
+  const maximum=16000/Math.max(image.width,image.height)
+  const minimum=Math.min(16/Math.min(image.width,image.height),maximum)
+  const scale=Math.max(minimum,Math.min(maximum,factor))
+  return {...image,width:image.width*scale,height:image.height*scale}
+}
+
+export async function readBoardImage(file){
+  if(!imageType.test(file.type))throw new Error('Dùng ảnh PNG, JPEG, WebP hoặc GIF.')
+  if(file.size>imageFileLimit)throw new Error('Ảnh vượt quá 8 MiB.')
+  const src=await new Promise((resolve,reject)=>{
+    const reader=new FileReader()
+    reader.onload=()=>resolve(reader.result)
+    reader.onerror=()=>reject(new Error('Không mở được ảnh.'))
+    reader.readAsDataURL(file)
+  })
+  const image=new Image()
+  image.src=src
+  try {await image.decode()}catch{throw new Error('Không mở được ảnh.')}
+  return {src,width:image.naturalWidth,height:image.naturalHeight}
+}

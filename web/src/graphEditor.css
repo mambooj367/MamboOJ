@@ -1,4 +1,4 @@
-.graph-tools{grid-template-columns:minmax(0,340px)}
+.graph-tools{grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),340px))}
 .graph-tool{display:grid;align-items:center;grid-template-columns:auto minmax(0,1fr) auto;gap:14px}
 .graph-tool h2{margin:0 0 4px}
 .graph-tool>svg{color:var(--primary)}
@@ -84,17 +84,6 @@
   background:conic-gradient(#ef829a,#f4c767,#86c695,#69b9de,#a68aec,#ef829a);
 }
 .graph-custom-color input[type=color]{position:absolute;inset:0;width:100%;height:100%;padding:0;border:0;opacity:0;cursor:pointer}
-
-.graph-editor [data-tone=gold]{color:#f3ca72}
-.graph-editor [data-tone=lime]{color:#d8e27c}
-.graph-editor [data-tone=sky]{color:#84c8f6}
-.graph-editor [data-tone=indigo]{color:#a99cf5}
-.graph-editor [data-tone=rose]{color:#f699b6}
-[data-theme=light] .graph-editor [data-tone=gold]{color:#8b6816}
-[data-theme=light] .graph-editor [data-tone=lime]{color:#62800c}
-[data-theme=light] .graph-editor [data-tone=sky]{color:#206e9c}
-[data-theme=light] .graph-editor [data-tone=indigo]{color:#5141a5}
-[data-theme=light] .graph-editor [data-tone=rose]{color:#a83b69}
 
 @container(max-width:710px){
   .graph-stage{--graph-palette-height:94px}

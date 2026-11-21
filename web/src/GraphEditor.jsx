@@ -3,6 +3,7 @@ import {useLanguage} from './language'
 import {Alert,Icon,Link,PageTitle} from './ui'
 import {exampleGraph,graphLimits,graphText,parseGraph,treeRoot} from './graphModel'
 import {GraphCanvas} from './GraphCanvas'
+import {toolColors} from './toolColors'
 import './graphEditor.css'
 
 const modes=[
@@ -12,21 +13,7 @@ const modes=[
   ['delete','Xóa','trash'],
 ]
 
-const graphPalette=[
-  [null,'Mặc định'],
-  ['newbie','Xám'],
-  ['grandmaster','Đỏ'],
-  ['master','Cam'],
-  ['gold','Vàng mật ong'],
-  ['lime','Xanh chanh'],
-  ['pupil','Xanh lá'],
-  ['specialist','Xanh ngọc'],
-  ['sky','Xanh da trời'],
-  ['expert','Xanh dương'],
-  ['indigo','Chàm'],
-  ['candidate','Tím'],
-  ['rose','Hồng phấn'],
-]
+const graphPalette=[[null,'Mặc định'],...toolColors]
 
 function ColorPalette({label,color,onColor}){
   const {tr}=useLanguage()
@@ -74,6 +61,11 @@ export function Utilities(){
       <Link className="panel tile graph-tool" to="tools/graph">
         <span className="square violet"><Icon name="graph" size={24}/></span>
         <div><h2>Graph Editor</h2><small>{tr('Vẽ và chỉnh sửa đồ thị với bố cục vật lý.')}</small></div>
+        <Icon name="arrow" size={17}/>
+      </Link>
+      <Link className="panel tile graph-tool" to="tools/whiteboard">
+        <span className="square violet"><Icon name="pen" size={24}/></span>
+        <div><h2>Whiteboard</h2><small>{tr('Vẽ, ghi chú và chèn ảnh trên bảng trắng.')}</small></div>
         <Icon name="arrow" size={17}/>
       </Link>
     </div>

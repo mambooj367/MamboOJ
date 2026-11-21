@@ -6,6 +6,9 @@ import {ratingAppearance} from './memberRating'
 const paths={
  home:'M3 11 12 3l9 8v10h-6v-7H9v7H3z',book:'M3 4h7l2 2 2-2h7v15h-7l-2 2-2-2H3zM12 6v14',
  folder:'M3 7V5h7l2 2h9v13H3z',
+ pen:'m4 16 12-12 4 4L8 20l-5 1 1-5Zm9-9 4 4',eraser:'m5 12 8-8 7 7-8 8H9l-4-4zM9 8l7 7M12 19h9',
+ select:'M4 3v16l4-4 3 6 3-2-3-6h6L4 3z',undo:'M8 5 3 10l5 5m-5-5h11a5 5 0 0 1 0 10h-3',redo:'m16 5 5 5-5 5m5-5H10a5 5 0 0 0 0 10h3',
+ image:'M3 4h18v16H3zM3 16l5-5 4 4 3-3 6 6M16 8h.01',download:'M12 3v12m-5-5 5 5 5-5M4 17v4h16v-4',minus:'M5 12h14',
  graph:'M9 6l6 3m-6 1-3 6m3 3 8-5M9 7a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm12 4a3 3 0 1 1-6 0 3 3 0 0 1 6 0ZM9 19a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z',
  move:'M12 2v20M2 12h20M9 5l3-3 3 3m-6 14 3 3 3-3M5 9l-3 3 3 3m14-6 3 3-3 3',
  plus:'M12 5v14M5 12h14',connect:'M8 16l8-8M8 19a3 3 0 1 1-6 0 3 3 0 0 1 6 0ZM22 5a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z',
