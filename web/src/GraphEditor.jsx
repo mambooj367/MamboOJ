@@ -87,7 +87,7 @@ export default function GraphEditor(){
   const [mode,setMode]=useState('move'),[selection,setSelection]=useState(null),[edgeFrom,setEdgeFrom]=useState(null)
   const [vertexColors,setVertexColors]=useState(()=>new Map())
   const [edgeColors,setEdgeColors]=useState(()=>new Map())
-  const [physics,setPhysics]=useState(()=>!window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+  const [lockCommand,setLockCommand]=useState(()=>window.matchMedia('(prefers-reduced-motion: reduce)').matches?{locked:true}:null)
   const [directed,setDirected]=useState(false)
   const [arrangement,setArrangement]=useState({kind:'free'}),[placement,setPlacement]=useState(null),[viewCommand,setViewCommand]=useState(null)
   const [root,setRoot]=useState(''),[rootError,setRootError]=useState(false)
@@ -206,16 +206,20 @@ export default function GraphEditor(){
               <Icon name={icon} size={16}/>{tr(label)}
             </button>)}
           </div>
-          <label className="graph-switch">
-            <input type="checkbox" checked={physics} onChange={event=>setPhysics(event.target.checked)}/>
-            {tr('Mô phỏng lực')}
-          </label>
+          <div className="graph-modes" role="group" aria-label={tr('Khóa đỉnh')}>
+            <button type="button" className="graph-mode-button" disabled={!graph.vertices.length} onClick={()=>setLockCommand({locked:true})}>
+              <Icon name="lock" size={16}/>{tr('Khóa tất cả')}
+            </button>
+            <button type="button" className="graph-mode-button" disabled={!graph.vertices.length} onClick={()=>setLockCommand({locked:false})}>
+              <Icon name="unlock" size={16}/>{tr('Mở khóa tất cả')}
+            </button>
+          </div>
         </div>
         <div className="graph-stage">
           {paletteLabel&&<ColorPalette label={paletteLabel} color={selectedColor}
             onColor={color=>setElementColor(selectedEdge?setEdgeColors:setVertexColors,selection.id,color)}/>}
-          <GraphCanvas graph={graph} directed={directed} physics={physics} mode={mode} selection={selection} vertexColors={vertexColors} edgeColors={edgeColors}
-            edgeFrom={edgeFrom} arrangement={arrangement} placement={placement} viewCommand={viewCommand}
+          <GraphCanvas graph={graph} directed={directed} mode={mode} selection={selection} vertexColors={vertexColors} edgeColors={edgeColors}
+            edgeFrom={edgeFrom} arrangement={arrangement} placement={placement} viewCommand={viewCommand} lockCommand={lockCommand}
             onVertex={vertexAction} onEdge={edgeAction} onAdd={addVertex} onClearSelection={()=>setSelection(null)}/>
           {!graph.vertices.length&&mode!=='vertex'&&<div className="graph-stage-empty">{tr('Chọn Thêm đỉnh hoặc nhập danh sách cạnh.')}</div>}
           <div className="graph-viewport-actions" role="group" aria-label={tr('Khung nhìn')}>

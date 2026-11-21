@@ -10,6 +10,7 @@ const paths={
  move:'M12 2v20M2 12h20M9 5l3-3 3 3m-6 14 3 3 3-3M5 9l-3 3 3 3m14-6 3 3-3 3',
  plus:'M12 5v14M5 12h14',connect:'M8 16l8-8M8 19a3 3 0 1 1-6 0 3 3 0 0 1 6 0ZM22 5a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z',
  trash:'M4 7h16m-14 0 1 14h10l1-14M9 7V4h6v3m-5 4v6m4-6v6',
+ lock:'M6 10h12v10H6zM8 10V7a4 4 0 0 1 8 0v3m-4 4v2',unlock:'M6 10h12v10H6zM8 10V7a4 4 0 0 1 7.5-2m-3.5 9v2',
  fit:'M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5M9 12h6m-3-3v6',arrow:'M4 12h15m-6-6 6 6-6 6',
  send:'m3 10 18-7-6 18-4-7-8-4Zm8 4 10-11',cup:'M7 3h10v5a5 5 0 0 1-10 0zM7 5H3v2a4 4 0 0 0 5 4m9-6h4v2a4 4 0 0 1-5 4m-4 3v6m-4 1h8',
  bars:'M4 20v-7h4v7zm6 0V4h4v16zm6 0v-11h4v11z',user:'M4 21v-2a7 7 0 0 1 7-6h2a7 7 0 0 1 7 6v2M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0',

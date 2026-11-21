@@ -33,7 +33,7 @@ function elementTone(kind,color){
 }
 
 export function GraphCanvas({
-  graph,physics,directed,mode,selection,vertexColors,edgeColors,edgeFrom,arrangement,placement,viewCommand,
+  graph,directed,mode,selection,vertexColors,edgeColors,edgeFrom,arrangement,placement,viewCommand,lockCommand,
   onVertex,onEdge,onAdd,onClearSelection,
 }){
   const {tr}=useLanguage()
@@ -79,10 +79,11 @@ export function GraphCanvas({
   },[graph,arrangement,placement,redraw])
 
   useLayoutEffect(()=>{
-    if(!physics){wake.current=noWake;return}
     let frame,quiet=0,steps=0,lastTime=0
+    const hasFreeVertex=()=>[...nodes.current.values()].some(node=>!node.locked)
     function tick(time){
       frame=undefined
+      if(!hasFreeVertex())return
       if(time-lastTime>=1000/65){
         lastTime=time
         const pinned=gesture.current?.vertex
@@ -94,7 +95,7 @@ export function GraphCanvas({
       if(quiet<20&&steps<520)frame=requestAnimationFrame(tick)
     }
     function start(){
-      if(frame!==undefined)return
+      if(frame!==undefined||!hasFreeVertex())return
       quiet=0
       steps=0
       frame=requestAnimationFrame(tick)
@@ -105,7 +106,17 @@ export function GraphCanvas({
       if(frame!==undefined)cancelAnimationFrame(frame)
       wake.current=noWake
     }
-  },[graph,physics,arrangement,redraw])
+  },[graph,arrangement,redraw])
+
+  useLayoutEffect(()=>{
+    if(!lockCommand)return
+    for(const node of nodes.current.values()){
+      node.locked=lockCommand.locked
+      node.vx=node.vy=0
+    }
+    redraw()
+    wake.current()
+  },[lockCommand,redraw])
 
   useLayoutEffect(()=>{
     if(!viewCommand)return
