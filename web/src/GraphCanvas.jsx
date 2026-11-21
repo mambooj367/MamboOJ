@@ -26,6 +26,12 @@ function keyboardActivate(event,action){
   action()
 }
 
+function elementTone(kind,color){
+  if(!color)return {className:kind}
+  if(color.startsWith('#'))return {className:kind,'data-tone':color,style:{color}}
+  return {className:`${kind} rating-${color}`,'data-tone':color}
+}
+
 export function GraphCanvas({
   graph,physics,directed,mode,selection,vertexColors,edgeColors,edgeFrom,arrangement,placement,viewCommand,
   onVertex,onEdge,onAdd,onClearSelection,
@@ -184,8 +190,8 @@ export function GraphCanvas({
         if(!a||!b)return null
         const shape=edgeShape(a,b,edge,directed)
         const active=selection?.kind==='edge'&&selection.id===edge.id
-        const color=edgeColors.get(edge.id)
-        return <g key={edge.id} data-edge={edge.id} data-tone={color} className={'graph-edge'+(color?' rating-'+color:'')+(active?' active':'')} role="button" tabIndex={0}
+        const {className,...tone}=elementTone('graph-edge',edgeColors.get(edge.id))
+        return <g key={edge.id} {...tone} data-edge={edge.id} className={className+(active?' active':'')} role="button" tabIndex={0}
           aria-pressed={active} aria-label={tr('Cạnh')+' '+edge.from+(directed?' → ':' — ')+edge.to}
           onClick={event=>{event.stopPropagation();onEdge(edge.id)}} onKeyDown={event=>keyboardActivate(event,()=>onEdge(edge.id))}>
           <path className="graph-edge-hit" d={shape.path}/>
@@ -197,8 +203,8 @@ export function GraphCanvas({
         const point=positions.get(label)
         if(!point)return null
         const active=selection?.kind==='vertex'&&selection.id===label
-        const color=vertexColors.get(label)
-        return <g key={label} data-vertex={label} data-tone={color} className={'graph-vertex'+(color?' rating-'+color:'')+(active?' active':'')+(edgeFrom===label?' pending':'')+(point.locked?' locked':'')}
+        const {className,...tone}=elementTone('graph-vertex',vertexColors.get(label))
+        return <g key={label} {...tone} data-vertex={label} className={className+(active?' active':'')+(edgeFrom===label?' pending':'')+(point.locked?' locked':'')}
           transform={`translate(${point.x} ${point.y})`} role="button" tabIndex={0} aria-pressed={active}
           aria-label={tr('Đỉnh')+' '+label+(point.locked?' · '+tr('Đã khóa'):'')}
           aria-keyshortcuts={mode==='move'?'L':undefined}

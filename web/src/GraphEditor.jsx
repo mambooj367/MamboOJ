@@ -15,13 +15,40 @@ const modes=[
 const graphPalette=[
   [null,'Mặc định'],
   ['newbie','Xám'],
+  ['grandmaster','Đỏ'],
+  ['master','Cam'],
+  ['gold','Vàng mật ong'],
+  ['lime','Xanh chanh'],
   ['pupil','Xanh lá'],
   ['specialist','Xanh ngọc'],
+  ['sky','Xanh da trời'],
   ['expert','Xanh dương'],
+  ['indigo','Chàm'],
   ['candidate','Tím'],
-  ['master','Cam'],
-  ['grandmaster','Đỏ'],
+  ['rose','Hồng phấn'],
 ]
+
+function ColorPalette({label,color,onColor}){
+  const {tr}=useLanguage()
+  const custom=color?.startsWith('#')?color:null
+  return <div className="graph-palette" role="group" aria-labelledby="graph-palette-label">
+    <span className="graph-palette-label" id="graph-palette-label" title={label}>{label}</span>
+    <div className="graph-swatches">
+      {graphPalette.map(([tone,name])=>{
+        const selected=(color??null)===tone
+        return <button key={name} type="button" className={'graph-swatch'+(tone?' rating-'+tone:'')}
+          data-tone={tone??undefined} aria-pressed={selected} aria-label={tr(name)} title={tr(name)} onClick={()=>onColor(tone)}>
+          <span className="graph-swatch-chip">{selected&&<Icon name="check" size={13}/>}</span>
+        </button>
+      })}
+    </div>
+    <label className={'graph-custom-color'+(custom?' active':'')} title={tr('Màu tùy chỉnh')}>
+      <span className="graph-custom-preview" style={custom?{background:custom}:undefined}/>
+      <span>{custom?custom.toUpperCase():tr('Tùy chỉnh')}</span>
+      <input type="color" value={custom??'#9b7fe4'} aria-label={tr('Màu tùy chỉnh')} onChange={event=>onColor(event.currentTarget.value)}/>
+    </label>
+  </div>
+}
 
 function retainEdgeColors(colors,previous,next){
   const key=({from,to,weight})=>JSON.stringify([from,to,weight])
@@ -174,17 +201,8 @@ export default function GraphEditor(){
           </label>
         </div>
         <div className="graph-stage">
-          {paletteLabel&&<div className="graph-palette" role="group" aria-labelledby="graph-palette-label">
-            <span id="graph-palette-label">{paletteLabel}</span>
-            {graphPalette.map(([color,label])=>{
-              const selected=(selectedColor??null)===color
-              return <button key={label} type="button" className={'graph-swatch'+(color?' rating-'+color:'')}
-                data-tone={color??undefined} aria-pressed={selected} aria-label={tr(label)} title={tr(label)}
-                onClick={()=>setElementColor(selectedEdge?setEdgeColors:setVertexColors,selection.id,color)}>
-                {selected&&<Icon name="check" size={15}/>}
-              </button>
-            })}
-          </div>}
+          {paletteLabel&&<ColorPalette label={paletteLabel} color={selectedColor}
+            onColor={color=>setElementColor(selectedEdge?setEdgeColors:setVertexColors,selection.id,color)}/>}
           <GraphCanvas graph={graph} directed={directed} physics={!isTree&&physics} mode={mode} selection={selection} vertexColors={vertexColors} edgeColors={edgeColors}
             edgeFrom={edgeFrom} arrangement={arrangement} placement={placement} viewCommand={viewCommand}
             onVertex={vertexAction} onEdge={edgeAction} onAdd={addVertex} onClearSelection={()=>setSelection(null)}/>
