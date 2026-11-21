@@ -44,18 +44,23 @@ function pointerPosition(event){
 const inside=position=>position>=0&&position<=1
 const clamp=position=>Math.max(0,Math.min(1,position))
 
-function selectedRange(range,start,end,size,minZoom){
-  const fraction=Math.abs(end-start)
-  if(fraction*size<10)return range
+function selectionAxis(range,start,end,minZoom){
   const currentSpan=range.end-range.start
-  const span=Math.max(minZoom,fraction*currentSpan)
-  const center=range.start+(start+end)/2*currentSpan
-  return boundedRange(center-span/2,span)
+  const span=Math.max(Math.abs(end-start),minZoom/currentSpan)
+  return boundedRange((start+end-span)/2,span)
 }
 
-function selectionAxis(start,end,size){
-  const span=Math.abs(end-start)
-  return span*size<10?{start:0,end:1}:{start:Math.min(start,end),end:Math.max(start,end)}
+function selectedRegion(start,end,view,minRatingZoom){
+  if(Math.hypot((start.horizontal-end.horizontal)*plotWidth,(start.vertical-end.vertical)*plotHeight)<10)return null
+  return {
+    horizontal:selectionAxis(view.horizontal,start.horizontal,end.horizontal,minTimeZoom),
+    vertical:selectionAxis(view.vertical,start.vertical,end.vertical,minRatingZoom),
+  }
+}
+
+function zoomToRegion(range,selection){
+  const span=range.end-range.start
+  return boundedRange(range.start+span*selection.start,span*(selection.end-selection.start))
 }
 
 function ratingScale(history){
@@ -168,11 +173,13 @@ export function RatingHistory({userId,currentRating=0,demoHistory=null}){
 
   function endDrag(event){
     if(drag?.pointerId!==event.pointerId)return
-    const end=pointerPosition(event)
-    setView(current=>({
-      horizontal:selectedRange(current.horizontal,drag.start.horizontal,clamp(end.horizontal),plotWidth,minTimeZoom),
-      vertical:selectedRange(current.vertical,drag.start.vertical,clamp(end.vertical),plotHeight,minRatingZoom),
-    }))
+    const point=pointerPosition(event)
+    const end={horizontal:clamp(point.horizontal),vertical:clamp(point.vertical)}
+    setView(current=>{
+      const region=selectedRegion(drag.start,end,current,minRatingZoom)
+      if(!region)return current
+      return {horizontal:zoomToRegion(current.horizontal,region.horizontal),vertical:zoomToRegion(current.vertical,region.vertical)}
+    })
     setDrag(null)
   }
 
@@ -184,11 +191,7 @@ export function RatingHistory({userId,currentRating=0,demoHistory=null}){
   const hasTooltip=inspected&&detail?.contest_id===inspected
   const tooltipX=hasTooltip?Math.min(plot.right-188,Math.max(plot.left,x(displayed.time)+12)):0
   const tooltipY=hasTooltip?Math.max(plot.top,Math.min(plot.bottom-49,y(detail.rating_after)-52)):0
-  const selection=drag&&(Math.abs(drag.start.horizontal-drag.end.horizontal)*plotWidth>=10||
-    Math.abs(drag.start.vertical-drag.end.vertical)*plotHeight>=10)?{
-      horizontal:selectionAxis(drag.start.horizontal,drag.end.horizontal,plotWidth),
-      vertical:selectionAxis(drag.start.vertical,drag.end.vertical,plotHeight),
-    }:null
+  const selection=drag?selectedRegion(drag.start,drag.end,view,minRatingZoom):null
 
   return <Section title={title}>
     <div className="rating-chart-body">
