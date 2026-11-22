@@ -174,7 +174,13 @@ export function useJudgeLauncher({session,profile,health}){
 
 export function JudgePowerButton({launcher}){
   const {tr}=useLanguage()
-  if(!launcher.visible)return null
+  if(!launcher.owner)return null
+  if(!launcher.visible){
+    const label=tr('Ghép nối trình chấm')
+    return <Link className="icon-btn judge-power" to="judge-launcher" title={label} aria-label={label}>
+      <Icon name="power" size={15}/>
+    </Link>
+  }
   const label=launcher.running?'Tắt trình chấm':'Bật trình chấm'
   return <button className="icon-btn judge-power" type="button" title={tr(label)} aria-label={tr(label)}
     aria-busy={launcher.working} aria-pressed={launcher.running} disabled={launcher.working}
