@@ -239,7 +239,7 @@ export function RatingHistory({userId,currentRating=0,demoHistory=null}){
           <Link to={'standings/'+detail.contest_id+'?member='+encodeURIComponent(userId)} className="textlink">{tr('Hạng')} #{detail.place}</Link>
           <MemberRating value={detail.rating_after}/>
           <span className={'badge '+(delta>0?'easy':delta<0?'hard':'subtle')}>{change}</span>
-          <small className={'rating-'+rank.color}>{rank.title}</small>
+          <small className={'rating-rank-title rating-'+rank.color}>{rank.title}</small>
         </div>:<p className="rating-chart-status">{tr(query.loading?'Đang tải…':'Không có điểm rating trong khoảng này.')}</p>}
       </div>}
     </div>
