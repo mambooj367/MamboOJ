@@ -213,7 +213,7 @@ select{appearance:none;padding-right:30px;background-image:linear-gradient(45deg
 [data-theme=light] .rating-unrated,[data-theme=light] .rating-newbie{color:#625b6d}
 [data-theme=light] .rating-pupil{color:#317046}
 [data-theme=light] .rating-specialist{color:#096d79}
-[data-theme=light] .rating-specialist:is(.member-handle,.rating-rank-title){color:#006caa}
+[data-theme=light] .rating-specialist:is(.member-handle,.member-rating,.rating-rank-title){color:#00758a}
 [data-theme=light] .rating-expert{color:#3458a6}
 [data-theme=light] .rating-candidate{color:#863b94}
 [data-theme=light] .rating-master{color:#925211}
