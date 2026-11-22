@@ -111,7 +111,7 @@ function WorkspaceView({title,subtitle,back,children,standalone,storage}){
       style={{'--problem-left':leftWidth+'fr','--problem-right':(100-leftWidth)+'fr'}}>
       <div className="problem-workspace-heading">
         {back}
-        <PageTitle title={title} subtitle={subtitle} action={toolPicker}/>
+        <PageTitle title={title} subtitle={subtitle} action={standalone?toolPicker:undefined}/>
       </div>
       {!standalone&&<div className="problem-workspace-content">{children}</div>}
       {!standalone&&shown>0&&<ResizeHandle orientation="vertical" value={leftWidth} min={splitColumns?28:33} max={splitColumns?48:66}
