@@ -1,10 +1,14 @@
 import React from 'react'
 import {useLanguage} from './language'
 import {Link,PageTitle} from './ui'
+import {Credits} from './Credits'
 
-export const policyTitles={privacy:'Quyền riêng tư',terms:'Quy tắc sử dụng'}
+export const policyTitles={about:'Giới thiệu MamboOJ',credits:'Ghi công và nguồn',privacy:'Quyền riêng tư',terms:'Quy tắc sử dụng'}
 
 const sections={
+  about:[
+    ['Mambo Online Judge','MamboOJ là dự án luyện lập trình độc lập, phi thương mại, được xây dựng cho một cộng đồng nhỏ. Khách có thể đọc đề CSES công khai. Thành viên đã được duyệt có thể nộp lời giải C++ hoặc Python và xem kết quả chấm.'],
+  ],
   privacy:[
     ['Dữ liệu tài khoản','MamboOJ dùng tên đăng nhập và mật khẩu để xác thực. Supabase Auth xử lý mật khẩu. Các tài khoản đã liên kết email có thể dùng địa chỉ đó để khôi phục.'],
     ['Hồ sơ và bài nộp','Thành viên đã được duyệt có thể xem hồ sơ, hoạt động và kết quả của nhau theo quyền truy cập của từng bài. Mã nguồn được lưu để chấm và có thể được xem bởi người nộp và quản trị viên đủ quyền.'],
@@ -27,6 +31,6 @@ export function PolicyLinks(){
 export function SitePolicy({page}){
   const {tr}=useLanguage()
   return <><PageTitle title={tr(policyTitles[page])}/><article className="panel article">
-    {sections[page].map(([title,text])=><section key={title}><h2>{tr(title)}</h2><p>{tr(text)}</p></section>)}
+    {page==='credits'?<Credits/>:sections[page].map(([title,text])=><section key={title}><h2>{tr(title)}</h2><p>{tr(text)}</p></section>)}
   </article></>
 }

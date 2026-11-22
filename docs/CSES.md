@@ -11,6 +11,7 @@ Gói giữ trọn các bộ input/output đã chọn và giới hạn thời gia
 
 ## Dữ liệu
 
-- Đề gốc thuộc [CSES Problem Set](https://cses.fi/problemset/list/) và các tác giả tương ứng. Bản dịch tiếng Việt và dữ liệu nhập lấy từ [ntanthedev/CSES-Problems-set, commit `dbc77ad`](https://github.com/ntanthedev/CSES-Problems-set/tree/dbc77ad8d2f7438379c46975f9ecc9dcb069c251). Nội dung đề được định dạng lại cho MamboOJ và ghi nguồn trên từng bài theo [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/).
+- MamboOJ định dạng lại nội dung từ bộ sưu tập của ntanthedev, gồm bản dịch tiếng Việt. Từng bài dẫn tới đề gốc trên CSES. [CSES Problem Set](https://cses.fi/problemset/) · [Bộ sưu tập tại commit đã nhập](https://github.com/ntanthedev/CSES-Problems-set/tree/dbc77ad8d2f7438379c46975f9ecc9dcb069c251)
+- README của bộ sưu tập ghi CC BY-SA 4.0 cho văn bản đề. Điều khoản từ CSES gốc và quyền sử dụng dữ liệu chấm, hình minh họa cần xác nhận riêng. MamboOJ hoạt động phi thương mại. [README tại commit đã nhập](https://github.com/ntanthedev/CSES-Problems-set/blob/dbc77ad8d2f7438379c46975f9ecc9dcb069c251/README.MD)
 - Gói test nằm ngoài `web/`. Supabase lưu các case trong `mambo_private.testsets` để worker nhận và chấm theo từng phiên bản đề.
 - Tạo lại gói với `python3 scripts/import_cses.py /duong/dan/toi/CSES-Problems-set /thu-muc-trong --memory-limit 256 --write-statements`. Lệnh tạo cả bộ SQL chia lô cho SQL Editor và báo cáo `report.json`.

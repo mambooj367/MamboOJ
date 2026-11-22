@@ -181,6 +181,11 @@ select{appearance:none;padding-right:30px;background-image:linear-gradient(45deg
 .site-policy-links{font-size:.875rem}
 .main footer .site-policy-links{margin-top:24px}
 .article>.site-policy-links{margin-bottom:16px}
+.credits-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:16px}
+.article .credits-grid>section{min-width:0;margin-top:0;padding:16px;border:1px solid var(--line);border-radius:10px}
+.credits-grid h2{font-size:1rem}
+.credits-grid p,.credits-grid ul{margin:8px 0 0}
+.credits-grid li+li{margin-top:5px}
 
 .language-select{width:auto;padding:5px 21px 5px 8px;font-size:12px;background-position:calc(100% - 12px) 53%,calc(100% - 8px) 53%;background-size:4px 4px}
 .visit-gate{min-height:100vh;display:grid;place-items:center;padding:16px}

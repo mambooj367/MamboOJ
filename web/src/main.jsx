@@ -16,7 +16,7 @@ import {canonicalProblemSlug,isTddlProblem,localizeProblem,problemSlugAliases,td
 import './style.css'
 import './interface.css'
 
-const nav=[['','Tổng quan','home'],['problems','Kho bài','book'],['submissions','Bài nộp','code'],['contests','Kỳ thi','cup'],['standings','Xếp hạng','bars'],['members','Thành viên','search'],['tools','Tiện ích','layers']]
+const nav=[['','Tổng quan','home'],['problems','Kho bài','book'],['submissions','Bài nộp','code'],['contests','Kỳ thi','cup'],['standings','Xếp hạng','bars'],['members','Thành viên','search'],['tools','Tiện ích','layers'],['credits',policyTitles.credits,'list']]
 const labels=Object.fromEntries(nav.map(([path,label])=>[path,label]))
 const validId=s=>/^[A-Za-z0-9_-]{1,48}$/.test(s||'')
 const loadProfile=()=>import('./Profile')
@@ -208,7 +208,7 @@ function App(){
        :<Utilities/>
      case 'profile':return <Profile key={String(id)+':'+userId} {...shared} identifier={id} params={route.params} problems={problems} refresh={member.refresh}/>
      case 'account':return <Account key={routeKey} {...shared} mode={id} params={route.params}/>
-     case 'privacy':case 'terms':return <SitePolicy page={page}/>
+     case 'about':case 'credits':case 'privacy':case 'terms':return <SitePolicy page={page}/>
      case 'judge-launcher':return <JudgeLauncherSetup launcher={launcher} loading={Boolean(userId&&member.loading&&!profile)}/>
      case 'admin':return <Admin key={userId} {...shared} health={health.data} reloadCatalog={list.refresh}/>
      default:return <><Empty>{tr("Trang không tồn tại.")}</Empty><Link className="button" to="">{tr("Về tổng quan")}</Link></>
