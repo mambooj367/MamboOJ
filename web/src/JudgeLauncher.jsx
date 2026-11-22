@@ -169,7 +169,7 @@ export function useJudgeLauncher({session,profile,health}){
     }
   }
 
-  return {owner,visible,running,working,note,toggle,pair}
+  return {owner,visible,running,working,note,dismissNote:()=>setNote(''),toggle,pair}
 }
 
 export function JudgePowerButton({launcher}){

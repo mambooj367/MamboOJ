@@ -245,9 +245,12 @@ function App(){
           aria-label={refreshLabel} title={health.loading&&db?tr('Đang tải…'):refreshLabel} aria-busy={health.loading&&Boolean(db)}><Icon name="refresh" size={15}/></button>
         <JudgePowerButton launcher={launcher}/>
       </div>
-      {(health.error||(launcher.visible&&launcher.note))&&<small role="status">
-        {health.error?tr('Không kiểm tra được trình chấm.'):tr(launcher.note)}
-      </small>}
+      {health.error?<small className="judge-note" role="status">{tr('Không kiểm tra được trình chấm.')}</small>:
+        launcher.visible&&launcher.note&&<div className="judge-note">
+          <small role="status">{tr(launcher.note)}</small>
+          <button type="button" className="icon-btn judge-note-close" onClick={launcher.dismissNote}
+            aria-label={tr('Đóng thông báo')} title={tr('Đóng thông báo')}><Icon name="close" size={14}/></button>
+        </div>}
     </div>
    </aside>
    {compact&&<button type="button" aria-label={tr("Đóng điều hướng")} inert={expanded?undefined:''} onClick={()=>setExpanded(false)} className="mobile-overlay"/>}
