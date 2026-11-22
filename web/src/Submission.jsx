@@ -11,6 +11,7 @@ import {db,value,rows,rpc,useLoad,dateText,langs,go,profilePath,resubmitPath} fr
 import {Alert,Empty,Gate,Icon,Link,MemberName,PageTitle,Rating,Verdict} from './ui'
 import {canonicalProblemSlug,csesGroup,tddlProblemFolder} from './problemMetadata'
 import ProblemWorkspace from './ProblemWorkspace'
+import {ProblemStatus} from './ProblemStatus'
 import {accountRequest} from './Account'
 import {captchaProtection,SignupCaptcha,signupSiteKey} from './SignupCaptcha'
 import {ContentMotion} from './ContentMotion'
@@ -74,14 +75,15 @@ function ProblemTags({tags}){
   </>
 }
 
-export function Detail({problem,contest,session,profile,health,readingOnly=false}){
+export function Detail({problem,contest,session,profile,health,stats,readingOnly=false}){
  const {tr,language}=useLanguage()
 
   if(!problem)return <><PageTitle title={tr("Đề bài")}/><Empty>{tr("Không tìm thấy bài hoặc bài chưa mở.")}</Empty></>
   const category=csesGroup(problem)
   const folder=tddlProblemFolder(problem.slug)
   const back=contest?'contests/'+contest:category?'problems?folder=cses&group='+category:folder?'problems?folder='+folder:'problems'
-  return <ProblemWorkspace key={JSON.stringify([problem.slug,contest])} title={problem.title} subtitle={canonicalProblemSlug(problem.slug)}
+  const title=<>{problem.title}<ProblemStatus slug={problem.slug} stats={stats}/></>
+  return <ProblemWorkspace key={JSON.stringify([problem.slug,contest])} title={title} subtitle={canonicalProblemSlug(problem.slug)}
     back={<Link to={back} className="textlink">‹ {contest?tr("Về kỳ thi"):category?tr('Thư mục CSES'):folder||tr("Kho bài tập")}</Link>}>
     {readingOnly&&<Alert>{tr('Bài này đang chờ nhập bộ test hoặc kiểu chấm phù hợp để mở nộp bài.')}</Alert>}
     <div className="detail-grid"><section className="panel facts">

@@ -21,7 +21,6 @@ export function ProblemRows({items,stats,labels,labelTitle="A–Z"}){
      <thead><tr>
        {labels&&<th scope="col">{labelTitle}</th>}
        <th scope="col">{tr('Mã bài')}</th><th scope="col">{tr('Bài tập')}</th>
-       <th scope="col" className="problem-status-cell">{tr('Trạng thái')}</th>
        <th scope="col">Rating</th><th scope="col" className="align-r">{tr('Điểm')}</th>
      </tr></thead>
      <tbody>{items.map(p=>{
@@ -29,8 +28,7 @@ export function ProblemRows({items,stats,labels,labelTitle="A–Z"}){
        return <tr key={p.slug}>
          {labels&&<td className="mono">{labels.get(slug)??'—'}</td>}
          <td className="mono id">{slug}</td>
-         <td><Link className="problem-link" to={'problems/'+slug}>{p.title}</Link></td>
-         <ProblemStatus slug={slug} stats={stats}/>
+         <td><Link className="problem-link" to={'problems/'+slug}>{p.title}</Link><ProblemStatus slug={slug} stats={stats}/></td>
          <td><Rating value={p.rating}/></td><td className="mono align-r">{p.points||100}</td>
        </tr>
      })}</tbody>

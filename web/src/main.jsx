@@ -125,7 +125,7 @@ function App(){
  },[problems,statements,showFolderCatalog])
  const health=useLoad(()=>db?rpc('health'):null,[],30000,{keepData:true})
  const launcher=useJudgeLauncher({session,profile,health})
- const progressUser=profile?.enabled&&(page===''||page==='problems'&&!id)?userId:null
+ const progressUser=profile?.enabled&&(!page||page==='problems'&&(!tddlRoute||canViewTddl)||showFolderDetail)?userId:null
  const progress=useLoad(async()=>{
    if(!progressUser)return null
    const [{problems:activity={}},active]=await Promise.all([
@@ -186,11 +186,11 @@ function App(){
        if(!id)return <><Alert>{statementFolder&&catalog.error}</Alert><Problemset key={routeKey} problems={problemset} stats={stats} params={route.params} canViewTddl={canViewTddl}
          loading={list.loading||(showFolderCatalog&&!statements&&!catalog.error)}/></>
        if(loadingProblem||loadingFolder)return <Empty>{tr('Đang tải đề bài…')}</Empty>
-       return <><Alert>{problemError}</Alert>{csesId?<CsesProblem id={csesId}/>:<Detail {...shared} problem={problem||staticStatement} contest={contestId} health={health.data} readingOnly={Boolean(readOnlyFolder)}/>}</>
+       return <><Alert>{problemError}</Alert>{csesId?<CsesProblem id={csesId} stats={stats}/>:<Detail {...shared} problem={problem||staticStatement} contest={contestId} health={health.data} stats={stats} readingOnly={Boolean(readOnlyFolder)}/>}</>
      }
      case 'submit': {
        if(loadingProblem||loadingFolder)return <Empty>{tr('Đang tải đề bài…')}</Empty>
-       if(readOnlyFolder)return <Detail {...shared} problem={problem||staticStatement} readingOnly/>
+       if(readOnlyFolder)return <Detail {...shared} problem={problem||staticStatement} stats={stats} readingOnly/>
        if(!problem)return <><Alert>{problemError}</Alert><Empty>{tr(id?'Không tìm thấy bài hoặc bài chưa mở.':'Mở đề bài để nộp code.')}</Empty><Link className="button secondary" to="problems">{tr('Kho bài tập')}</Link></>
        return <Submit key={routeKey+':'+userId} {...shared} problem={problem} contest={contestId} from={route.params.get('from')} health={health.data}/>
      }

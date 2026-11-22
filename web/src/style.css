@@ -71,10 +71,10 @@ th{font-size:12px;text-transform:uppercase;letter-spacing:.045em;color:var(--mut
 th,td{padding:11px 16px;border-bottom:1px solid var(--line);vertical-align:middle}
 tr:last-child td{border:0}td small{display:block;margin-top:2px}
 .problem-link{font-weight:680;color:var(--text)}.problem-link:hover{color:var(--primary)}
-:root{--problem-status-solved:#49c967;--problem-status-check:#121922;--problem-status-active:#eec65b;--problem-status-attempted:#ff7f8e;--problem-status-new:#a6a6b2}
-:root[data-theme=light]{--problem-status-solved:#21883e;--problem-status-check:#fff;--problem-status-active:#8e6100;--problem-status-attempted:#b32941;--problem-status-new:#696b76}
-.problem-status-cell{width:1%;text-align:center;white-space:nowrap}
-.problem-status{display:block;width:18px;height:18px;margin-inline:auto;color:var(--problem-status-new)}
+:root{--problem-status-solved:#49c967;--problem-status-check:#121922;--problem-status-active:#eec65b;--problem-status-attempted:#ff7f8e}
+:root[data-theme=light]{--problem-status-solved:#21883e;--problem-status-check:#fff;--problem-status-active:#8e6100;--problem-status-attempted:#b32941}
+.problem-status{display:inline-block;width:18px;height:18px;margin-inline-start:6px;vertical-align:middle}
+.page-title .problem-status{width:clamp(20px,.55em,32px);height:clamp(20px,.55em,32px);margin-inline-start:.22em;vertical-align:.1em}
 .problem-status[data-state=solved]{color:var(--problem-status-solved)}
 .problem-status[data-state=attempted]{color:var(--problem-status-attempted)}
 .problem-status[data-state=active]{color:var(--problem-status-active)}

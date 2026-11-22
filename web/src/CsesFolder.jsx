@@ -13,7 +13,6 @@ function CsesRows({children}){
   return <div className="scroll"><table>
     <thead><tr>
       <th scope="col">{tr('Bài tập')}</th>
-      <th scope="col" className="problem-status-cell">{tr('Trạng thái')}</th>
       <th scope="col">Rating</th>
     </tr></thead>
     <tbody>{children}</tbody>
@@ -44,8 +43,7 @@ export function CsesFolder({problems,groupId,stats,fromProblemset=false}){
     {groupProblems.length>0&&<Section title={tr('Bài trên MamboOJ')}>
       <CsesRows>
         {groupProblems.map(problem=><tr key={problem.slug}>
-          <td><Link className="problem-link" to={'problems/'+problem.slug}>{problem.title}</Link></td>
-          <ProblemStatus slug={problem.slug} stats={stats}/>
+          <td><Link className="problem-link" to={'problems/'+problem.slug}>{problem.title}</Link><ProblemStatus slug={problem.slug} stats={stats}/></td>
           <td><Rating value={problem.rating}/></td>
         </tr>)}
       </CsesRows>
@@ -63,8 +61,7 @@ export function CsesFolder({problems,groupId,stats,fromProblemset=false}){
         const local=linked.get(id)
         const slug=local?.slug||'CSES'+id
         return <tr key={id}>
-          <td><Link className="problem-link" to={'problems/'+slug}>{local?.title||title}</Link></td>
-          <ProblemStatus slug={slug} stats={stats}/>
+          <td><Link className="problem-link" to={'problems/'+slug}>{local?.title||title}</Link><ProblemStatus slug={slug} stats={stats}/></td>
           <td>{local?<Rating value={local.rating}/>:<small>{tr('Chưa mở nộp')}</small>}</td>
         </tr>
       })}</CsesRows>
