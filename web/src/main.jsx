@@ -76,7 +76,11 @@ function App(){
    return ()=>media.removeEventListener('change',resize)
  },[])
  useEffect(()=>{
-  function change(){setRoute(readRoute());window.scrollTo(0,0)}
+  function change(){
+    const next=readRoute()
+    if(next.parts.length!==1||next.parts[0]!=='problems'||!next.params.has('returnTo'))window.scrollTo(0,0)
+    setRoute(next)
+  }
   window.addEventListener('hashchange',change)
   window.addEventListener('popstate',change)
   return ()=>{

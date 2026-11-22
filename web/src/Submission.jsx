@@ -85,7 +85,11 @@ export function Detail({problem,contest,session,profile,health,stats,readingOnly
   const back=contest?'contests/'+contest:backList+(backList.includes('?')?'&':'?')+'returnTo='+encodeURIComponent(canonicalProblemSlug(problem.slug))
   const title=<>{problem.title}<ProblemStatus slug={problem.slug} stats={stats}/></>
   return <ProblemWorkspace key={JSON.stringify([problem.slug,contest])} title={title} subtitle={canonicalProblemSlug(problem.slug)}
-    back={<Link to={back} className="textlink">‹ {contest?tr("Về kỳ thi"):category?tr('Thư mục CSES'):folder||tr("Kho bài tập")}</Link>}>
+    back={<Link to={back} className="textlink" onClick={event=>{
+      if(contest||event.button!==0||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return
+      event.preventDefault()
+      go(back)
+    }}>‹ {contest?tr("Về kỳ thi"):category?tr('Thư mục CSES'):folder||tr("Kho bài tập")}</Link>}>
     {readingOnly&&<Alert>{tr('Bài này đang chờ nhập bộ test hoặc kiểu chấm phù hợp để mở nộp bài.')}</Alert>}
     <div className="detail-grid"><section className="panel facts">
       <h2>{tr("Thông tin bài")}</h2>
