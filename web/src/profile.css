@@ -67,8 +67,8 @@
 [data-theme=light] .rating-band{opacity:1}
 [data-theme=light] .rating-band.rating-newbie{fill:#e6e3ec}
 [data-theme=light] .rating-band.rating-pupil{fill:#cce9c5}
-[data-theme=light] .rating-band.rating-specialist{fill:#c2e0ef}
-[data-theme=light] .rating-band.rating-expert{fill:#cdddf6}
+[data-theme=light] .rating-band.rating-specialist{fill:#afe4ea}
+[data-theme=light] .rating-band.rating-expert{fill:#bdc8ef}
 [data-theme=light] .rating-band.rating-candidate{fill:#e7d1f0}
 [data-theme=light] .rating-band.rating-master{fill:#f7e0bc}
 [data-theme=light] .rating-band.rating-grandmaster{fill:#f2ccd5}
