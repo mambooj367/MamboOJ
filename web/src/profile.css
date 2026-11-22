@@ -64,10 +64,11 @@
 [data-theme=light] .profile-header{background-image:radial-gradient(ellipse at 0 0,#eee6f8,transparent 72%)}
 [data-theme=light] .profile-avatar{background:linear-gradient(140deg,#825bbc,#56378f) padding-box,linear-gradient(145deg,#c3a9e8,#8767b7) border-box}
 [data-theme=light] .rating-chart{--rating-series:#6042a2}
+[data-theme=light] .rating-point.rating-specialist{--rating-series:currentColor}
 [data-theme=light] .rating-band{opacity:1}
 [data-theme=light] .rating-band.rating-newbie{fill:#e6e3ec}
 [data-theme=light] .rating-band.rating-pupil{fill:#cce8d0}
-[data-theme=light] .rating-band.rating-specialist{fill:#c6e8e7}
+[data-theme=light] .rating-band.rating-specialist{fill:#c4e7ed}
 [data-theme=light] .rating-band.rating-expert{fill:#cdddf6}
 [data-theme=light] .rating-band.rating-candidate{fill:#e7d1f0}
 [data-theme=light] .rating-band.rating-master{fill:#f7e0bc}

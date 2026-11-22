@@ -214,7 +214,7 @@ export function RatingHistory({userId,currentRating=0,demoHistory=null}){
           {visible.map(({entry,time})=>{
             const select=()=>{setSelected(entry.contest_id);setInspected(entry.contest_id)}
             return <g key={entry.contest_id} tabIndex={0} role="button" aria-pressed={entry===detail}
-              className="rating-point"
+              className={'rating-point rating-'+ratingAppearance(entry.rating_after).color}
               aria-label={(entry.contest?.title||tr('Kỳ thi'))+' · '+tr('Hạng')+' #'+entry.place+' · '+entry.rating_after+' · '+dateText(entry.recorded_at,language)}
               onPointerEnter={select} onPointerLeave={()=>setInspected(null)}
               onDoubleClick={()=>go(contestPath(entry))}
