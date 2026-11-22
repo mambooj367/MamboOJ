@@ -2,7 +2,7 @@ import {useLanguage} from './language'
 import React,{useState} from 'react'
 import {db,go,rpc,useLoad,value} from './api'
 import {Alert,Link,MemberName,PageTitle} from './ui'
-import {captchaProtection,readVisitProof,SignupCaptcha,signupSiteKey,visitProofKey} from './SignupCaptcha'
+import {SignupCaptcha,signupSiteKey} from './SignupCaptcha'
 
 const titles={
   login:'Đăng nhập', signup:'Đăng ký', activate:'Xác nhận tài khoản',
@@ -23,7 +23,6 @@ const errors={
   invalid_password:'Mật khẩu cần ít nhất 8 ký tự và tối đa 72 byte khi mã hóa UTF-8.',
   activation_failed:'Không thể tạo tài khoản. Hãy thử lại sau.',
   captcha_failed:'Xác minh CAPTCHA chưa thành công. Hãy thử lại.',
-  visit_expired:'Vui lòng tải lại trang để xác minh CAPTCHA khi vào web.',
   submit_signin:'Hãy đăng nhập lại để nộp bài.',
   reset_failed:'Không thể đặt lại mật khẩu. Hãy yêu cầu liên kết mới và thử mật khẩu khác.',
   mail_unavailable:'MamboOJ hiện chưa gửi được email. Hãy thử lại sau.',
@@ -46,8 +45,8 @@ export function Account({session,profile,mode,params}){
   const current=knownModes.has(mode)?mode:'login'
   const finish=modesWithToken.has(current)
   const signup=current==='signup'
-  const showSignupCaptcha=signup&&!captchaProtection&&Boolean(signupSiteKey)
   const login=current==='login'
+  const requiresCaptcha=login||signup
   const next=params.get('next')
   const safeNext=/^(submit|problems|submissions|contests|profile)(\/[A-Za-z0-9_-]+)?(\?[^#\r\n]*)?$/.test(next||'')?next:'profile'
   const accountPath=target=>'account'+(target==='login'?'':'/'+target)+(next?'?next='+encodeURIComponent(safeNext):'')
@@ -60,14 +59,12 @@ export function Account({session,profile,mode,params}){
 
   async function submit(event){
     event.preventDefault()
-    if(pending||(showSignupCaptcha&&!captcha))return
+    if(pending||(requiresCaptcha&&!captcha))return
     const form=new FormData(event.currentTarget)
     if((finish||signup)&&form.get('password')!==form.get('repeatPassword')){
       setNote(tr("Hai mật khẩu chưa khớp."))
       return
     }
-    const visitProof=signup&&captchaProtection?readVisitProof():null
-    if(signup&&captchaProtection&&!visitProof){setNote(errors.visit_expired);return}
     setPending(true)
     setNote('')
     const body={action:current}
@@ -75,8 +72,7 @@ export function Account({session,profile,mode,params}){
       if(form.has(field))body[field]=form.get(field)
     }
     if(finish)body.token=token
-    if(visitProof)body.visitProof=visitProof
-    if(showSignupCaptcha)body.captcha=captcha
+    if(requiresCaptcha)body.captcha=captcha
     try{
       const result=await accountRequest(body)
       if(login){
@@ -91,8 +87,7 @@ export function Account({session,profile,mode,params}){
       }
     }catch(error){
       setNote(error.message)
-      if(error.message===errors.visit_expired)sessionStorage.removeItem(visitProofKey)
-      if(showSignupCaptcha){setCaptcha('');setCaptchaAttempt(n=>n+1)}
+      if(requiresCaptcha){setCaptcha('');setCaptchaAttempt(n=>n+1)}
     }finally{setPending(false)}
   }
 
@@ -125,8 +120,8 @@ export function Account({session,profile,mode,params}){
             <input name="password" type="password" minLength={finish||signup?8:undefined} required autoComplete={login?'current-password':'new-password'}/>
           </label>}
           {(finish||signup)&&<label>{tr("Nhập lại mật khẩu")}<input name="repeatPassword" type="password" required autoComplete="new-password"/></label>}
-          {showSignupCaptcha&&<SignupCaptcha onToken={setCaptcha} attempt={captchaAttempt}/>}
-          <button disabled={pending||(showSignupCaptcha&&!captcha)} className="button">{pending?tr("Đang xử lý…"):login?tr("Đăng nhập"):finish?tr("Lưu mật khẩu"):signup?tr("Tạo tài khoản"):tr("Gửi email")}</button>
+          {requiresCaptcha&&(signupSiteKey?<SignupCaptcha action={current} onToken={setCaptcha} attempt={captchaAttempt}/>:<Alert>{tr('CAPTCHA chưa được cấu hình.')}</Alert>)}
+          <button disabled={pending||(requiresCaptcha&&!captcha)} className="button">{pending?tr("Đang xử lý…"):login?tr("Đăng nhập"):finish?tr("Lưu mật khẩu"):signup?tr("Tạo tài khoản"):tr("Gửi email")}</button>
         </form>:<Alert>{tr(errors.invalid_link)}</Alert>}
         <div className="inline account-links">
           {login?<><Link className="textlink" to={accountPath('forgot-password')}>{tr("Quên mật khẩu")}</Link><Link className="textlink" to={accountPath('forgot-username')}>{tr("Quên tên đăng nhập")}</Link></>:
