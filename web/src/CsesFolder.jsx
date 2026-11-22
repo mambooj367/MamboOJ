@@ -4,6 +4,7 @@ import {useLanguage} from './language'
 import {go} from './api'
 import {Icon,Link,PageTitle,Rating,Section} from './ui'
 import {ProblemStatus} from './ProblemStatus'
+import {useProblemReturn} from './problemReturn'
 
 const folderPath='problems?folder=cses'
 const groupPath=id=>folderPath+'&group='+id
@@ -19,8 +20,9 @@ function CsesRows({children}){
   </table></div>
 }
 
-export function CsesFolder({problems,groupId,stats,fromProblemset=false}){
+export function CsesFolder({problems,groupId,stats,returnTo,fromProblemset=false}){
   const {tr,language}=useLanguage()
+  const returnedRow=useProblemReturn(returnTo)
   const group=fromProblemset?csesCategories[0]:csesCategories.find(item=>item.id===groupId)
   const taskIds=new Set(group?.tasks.map(([,,id])=>id))
   const groupProblems=group?problems.filter(problem=>csesGroup(problem)===group.id&&!taskIds.has(problem.cses_id)):[]
@@ -42,7 +44,7 @@ export function CsesFolder({problems,groupId,stats,fromProblemset=false}){
       subtitle={fromProblemset?tr('Thư mục CSES'):'CSES'}/>
     {groupProblems.length>0&&<Section title={tr('Bài trên MamboOJ')}>
       <CsesRows>
-        {groupProblems.map(problem=><tr key={problem.slug}>
+        {groupProblems.map(problem=><tr key={problem.slug} {...returnedRow(problem.slug)}>
           <td><Link className="problem-link" to={'problems/'+problem.slug}>{problem.title}</Link><ProblemStatus slug={problem.slug} stats={stats}/></td>
           <td><Rating value={problem.rating}/></td>
         </tr>)}
@@ -60,7 +62,7 @@ export function CsesFolder({problems,groupId,stats,fromProblemset=false}){
         const title=language==='en'?english:vietnamese
         const local=linked.get(id)
         const slug=local?.slug||'CSES'+id
-        return <tr key={id}>
+        return <tr key={id} {...returnedRow(slug)}>
           <td><Link className="problem-link" to={'problems/'+slug}>{local?.title||title}</Link><ProblemStatus slug={slug} stats={stats}/></td>
           <td>{local?<Rating value={local.rating}/>:<small>{tr('Chưa mở nộp')}</small>}</td>
         </tr>

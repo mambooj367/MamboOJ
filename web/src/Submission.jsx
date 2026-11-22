@@ -81,7 +81,8 @@ export function Detail({problem,contest,session,profile,health,stats,readingOnly
   if(!problem)return <><PageTitle title={tr("Đề bài")}/><Empty>{tr("Không tìm thấy bài hoặc bài chưa mở.")}</Empty></>
   const category=csesGroup(problem)
   const folder=tddlProblemFolder(problem.slug)
-  const back=contest?'contests/'+contest:category?'problems?folder=cses&group='+category:folder?'problems?folder='+folder:'problems'
+  const backList=category?'problems?folder=cses&group='+category:folder?'problems?folder='+folder:'problems'
+  const back=contest?'contests/'+contest:backList+(backList.includes('?')?'&':'?')+'returnTo='+encodeURIComponent(canonicalProblemSlug(problem.slug))
   const title=<>{problem.title}<ProblemStatus slug={problem.slug} stats={stats}/></>
   return <ProblemWorkspace key={JSON.stringify([problem.slug,contest])} title={title} subtitle={canonicalProblemSlug(problem.slug)}
     back={<Link to={back} className="textlink">‹ {contest?tr("Về kỳ thi"):category?tr('Thư mục CSES'):folder||tr("Kho bài tập")}</Link>}>

@@ -71,6 +71,7 @@ th{font-size:12px;text-transform:uppercase;letter-spacing:.045em;color:var(--mut
 th,td{padding:11px 16px;border-bottom:1px solid var(--line);vertical-align:middle}
 tr:last-child td{border:0}td small{display:block;margin-top:2px}
 .problem-link{font-weight:680;color:var(--text)}.problem-link:hover{color:var(--primary)}
+tr[data-returned-problem]>td{background:color-mix(in srgb,#f6c343 27%,var(--panel))}
 :root{--problem-status-solved:#49c967;--problem-status-mark:#121922;--problem-status-active:#eec65b;--problem-status-attempted:#f26b7b}
 :root[data-theme=light]{--problem-status-solved:#21883e;--problem-status-mark:#fff;--problem-status-active:#8e6100;--problem-status-attempted:#b32941}
 .problem-status{display:inline-block;width:18px;height:18px;margin-inline-start:6px;vertical-align:middle}
