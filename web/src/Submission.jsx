@@ -6,6 +6,7 @@ import 'prismjs/components/prism-cpp'
 import 'prismjs/components/prism-python'
 import markdownIt from 'markdown-it'
 import katex from 'katex'
+import DOMPurify from 'dompurify'
 import 'katex/dist/katex.min.css'
 import {db,value,rows,rpc,useLoad,dateText,langs,go,profilePath,resubmitPath} from './api'
 import {Alert,Empty,Gate,Icon,Link,MemberName,PageTitle,Rating,Verdict} from './ui'
@@ -18,6 +19,11 @@ import {ContentMotion} from './ContentMotion'
 
 const renderMath=(source,displayMode)=>katex.renderToString(source,{displayMode,throwOnError:false,trust:false,maxExpand:200,maxSize:12})
 const md=markdownIt({html:false,linkify:false})
+const statementSanitizer={
+  USE_PROFILES:{html:true,mathMl:true,svg:true},
+  FORBID_TAGS:['style','form','input','textarea','select','option','iframe','object','embed','foreignObject','base'],
+  ALLOW_DATA_ATTR:false,
+}
 md.inline.ruler.after('escape','dollar_math',(state,silent)=>{
   const match=/^(\$\$|\$)([^\n]+?)\1(?!\$)/.exec(state.src.slice(state.pos))
   if(!match)return false
@@ -49,10 +55,12 @@ for(const type of ['fence','code_block']){
 }
 function Text({text}){
   const {tr}=useLanguage()
+  const html=DOMPurify.sanitize(md.render(String(text||''),{copyLabel:tr('Sao chép')}),statementSanitizer)
   return <div className="statement" onClick={event=>{
     const button=event.target.closest('button.sample-copy')
-    if(button)copy(button.parentElement.querySelector('code').textContent,button,tr)
-  }} dangerouslySetInnerHTML={{__html:md.render(String(text||''),{copyLabel:tr('Sao chép')})}}/>
+    const sample=button?.parentElement.querySelector('code')
+    if(sample)copy(sample.textContent,button,tr)
+  }} dangerouslySetInnerHTML={{__html:html}}/>
 }
 
 const CPP_TEMPLATE='#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n\n    return 0;\n}\n'
@@ -100,9 +108,9 @@ export function Detail({problem,contest,session,profile,health,stats,readingOnly
         <div><dt>{tr("Điểm")}</dt><dd>{problem.points||100}</dd></div>
         <div><dt>{tr('Người đăng')}</dt><dd className="attribution">Mambo367</dd></div>
         {problem.author&&<div><dt>{tr('Tác giả')}</dt><dd className="attribution">{problem.author}</dd></div>}
-        <div><dt>{tr('Nguồn')}</dt><dd className="attribution">{category&&problem.cses_id?<a className="textlink" href={'https://cses.fi/problemset/task/'+problem.cses_id} target="_blank" rel="noreferrer">CSES</a>:problem.source}</dd></div>
+        <div><dt>{tr('Nguồn')}</dt><dd className="attribution">{category&&problem.cses_id?<a className="textlink" href={'https://cses.fi/problemset/task/'+problem.cses_id} target="_blank" rel="noreferrer">CSES Problem Set</a>:problem.source}</dd></div>
       </dl>
-      {category&&problem.cses_id&&<p className="cses-credit"><small>{tr('Đề CSES được định dạng lại và dịch sang tiếng Việt.')} <a className="textlink" href="https://github.com/ntanthedev/CSES-Problems-set" target="_blank" rel="noreferrer">ntanthedev</a> · <a className="textlink" href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noreferrer">CC BY-SA 4.0</a></small></p>}
+      {category&&problem.cses_id&&<p className="cses-credit"><small>{tr('Bản dịch tiếng Việt của')} <a className="textlink" href="https://github.com/ntanthedev/CSES-Problems-set" target="_blank" rel="noreferrer">ntanthedev</a> · <a className="textlink" href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noreferrer">CC BY-SA 4.0</a>. {tr('MamboOJ định dạng lại nội dung đề.')}</small></p>}
       <ProblemTags key={problem.slug} tags={problem.tags}/>
     </section><article className="panel article">
       <Text text={problem.statement}/>

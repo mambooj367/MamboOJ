@@ -160,7 +160,7 @@ async function setup() {
 
 async function exercise() {
   await setup();
-  await test('seed, Auth trigger/backfill, RLS on all 15 Mambo tables', async () => {
+  await test('seed, Auth trigger/backfill, RLS on all 16 Mambo tables', async () => {
     await asOwner();
     assert.equal(await value('SELECT count(*)::int FROM public.mambo_profiles'), 5);
     assert.equal(await value('SELECT count(*)::int FROM public.mambo_problems WHERE published'), 24);
@@ -168,7 +168,7 @@ async function exercise() {
       WHERE revision=1 AND info->>'author'='Mambo367' AND info->>'source'=''`), 24);
     assert.equal(await value('SELECT sum(jsonb_array_length(cases))::int FROM mambo_private.testsets'), 168);
     assert.equal(await value(`SELECT count(*)::int FROM pg_class c JOIN pg_namespace n ON c.relnamespace=n.oid
-      WHERE c.relkind='r' AND c.relrowsecurity AND ((n.nspname='public' AND c.relname LIKE 'mambo_%') OR n.nspname='mambo_private')`), 15);
+      WHERE c.relkind='r' AND c.relrowsecurity AND ((n.nspname='public' AND c.relname LIKE 'mambo_%') OR n.nspname='mambo_private')`), 16);
     await role('anon');
     assert.equal(await value('SELECT count(*)::int FROM public.mambo_problems'), 0);
     await rejectsPermission(() => rows('SELECT * FROM public.mambo_problem_catalogs'));
@@ -601,7 +601,8 @@ async function exercise() {
       assert.equal(await submit(rateUser, 'MBO001', source, request), last);
       await assert.rejects(() => submit(rateUser), /giới hạn/);
       await asOwner();
-      await db.query("UPDATE public.mambo_submissions SET created_at=now()-interval '5 minutes' WHERE user_id=$1", [rateUser]);
+      // Finish the previous batch to test hourly rate independently of backlog.
+      await db.query("UPDATE public.mambo_submissions SET state='Finished',verdict='AC',score=100,finished_at=now(),created_at=now()-interval '5 minutes' WHERE user_id=$1", [rateUser]);
     }
     await assert.rejects(() => submit(rateUser), /giới hạn/);
     await asOwner();
@@ -656,6 +657,43 @@ async function exercise() {
     const id = await submit(bob, cses.slug);
     const submission = await getSubmission(id);
     assert.deepEqual([submission.slug, submission.revision, submission.state], [cses.slug, 1, 'Pending']);
+  });
+  await test('TDDL submission permission follows both restricted prefixes', async () => {
+    for (const slug of ['TDDL_THAI_QA', 'tddl26_QA']) {
+      await asMember(admin);
+      await saveProblem({...info, slug}, privateCases, weights, true);
+      await rejectsPermission(() => submit(bob, slug));
+      assert.ok(await submit(admin, slug));
+    }
+    await rejectsPermission(() => submit(bob, 'TDDL_NOT_FOUND_QA'));
+  });
+  await test('8 outstanding per member, 64 overall, including running jobs and rejudges', async () => {
+    await asOwner();
+    await db.exec("UPDATE public.mambo_submissions SET state='Finished' WHERE state IN ('Pending','Running')");
+    const users = Array.from({length:9}, () => randomUUID());
+    for (const id of users) {
+      await db.query('INSERT INTO auth.users(id) VALUES ($1)', [id]);
+      await db.query('UPDATE public.mambo_profiles SET enabled=true WHERE id=$1', [id]);
+    }
+    async function seedPending(user, count) {
+      await db.query(`INSERT INTO public.mambo_submissions(user_id,slug,revision,language,created_at)
+        SELECT $1,'MBO001',1,'cpp17',now()-interval '2 hours' FROM generate_series(1,$2::int)`, [user,count]);
+    }
+    await seedPending(users[0], 7);
+    const request = randomUUID();
+    const eighth = await submit(users[0], 'MBO001', source, request);
+    await asOwner();
+    await db.query("UPDATE public.mambo_submissions SET state='Running' WHERE id=$1", [eighth]);
+    await assert.rejects(() => submit(users[0]), /8 bài/);
+    await asOwner();
+    for (const user of users.slice(1,8)) await seedPending(user, 8);
+    assert.equal(await submit(users[0], 'MBO001', source, request), eighth);
+    await assert.rejects(() => submit(users[8]), /64 bài/);
+    await asOwner();
+    await db.query("UPDATE public.mambo_submissions SET state='Finished' WHERE id=$1", [eighth]);
+    assert.ok(await submit(users[8]));
+    await asMember(admin);
+    await assert.rejects(() => value('SELECT public.mambo_rejudge($1)', [eighth]), /64 bài/);
   });
 }
 

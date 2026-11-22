@@ -11,4 +11,4 @@
 4. Chạy [`021_submit_captcha.sql`](../db/021_submit_captcha.sql) trong Supabase SQL Editor. Migration cho phép Edge Function nộp bài đã xác minh và đóng quyền gọi RPC nộp bài cũ từ trình duyệt.
 5. Mở một tab mới để kiểm tra xác minh khi vào web. Đăng nhập tài khoản đã duyệt, mở một đề đang nhận bài và kiểm tra xác minh trước khi gửi code.
 
-Xác minh khi vào web được ghi nhớ trong tab tối đa 24 giờ. Trang đăng ký gửi lại xác nhận đã ký từ lần vào web. Trang đăng nhập và đăng ký không hiển thị thêm CAPTCHA khi chế độ này được bật. API đọc dữ liệu công khai vẫn dùng chính sách Supabase hiện có. Mỗi lượt gửi bài xác minh riêng ở Edge Function và cần phiên đăng nhập hợp lệ.
+Xác minh khi vào web được ghi nhớ trong tab tối đa 24 giờ. Đăng nhập, đăng ký, yêu cầu email khôi phục và nộp bài có lượt xác minh riêng ở Edge Function. Nộp bài còn cần phiên đăng nhập hợp lệ. API đọc dữ liệu công khai dùng chính sách Supabase. Khi cập nhật CAPTCHA cho khôi phục tài khoản, triển khai Edge Function cùng phiên bản frontend.

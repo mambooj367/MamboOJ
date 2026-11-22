@@ -8,8 +8,10 @@ export function validVisitProof(proof){
   return typeof proof==='string'&&/^\d{13}\.[0-9a-f-]{36}\.[a-f0-9]{64}$/.test(proof)&&Number(proof.split('.')[0])>Date.now()
 }
 export function readVisitProof(){
-  const proof=sessionStorage.getItem(visitProofKey)
-  return validVisitProof(proof)?proof:null
+  try{
+    const proof=sessionStorage.getItem(visitProofKey)
+    return validVisitProof(proof)?proof:null
+  }catch{return null}
 }
 let scriptPromise
 

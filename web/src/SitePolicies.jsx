@@ -1,0 +1,32 @@
+import React from 'react'
+import {useLanguage} from './language'
+import {Link,PageTitle} from './ui'
+
+export const policyTitles={privacy:'Quyền riêng tư',terms:'Quy tắc sử dụng'}
+
+const sections={
+  privacy:[
+    ['Dữ liệu tài khoản','MamboOJ dùng tên đăng nhập và mật khẩu để xác thực. Supabase Auth xử lý mật khẩu. Các tài khoản đã liên kết email có thể dùng địa chỉ đó để khôi phục.'],
+    ['Hồ sơ và bài nộp','Thành viên đã được duyệt có thể xem hồ sơ, hoạt động và kết quả của nhau theo quyền truy cập của từng bài. Mã nguồn được lưu để chấm và có thể được xem bởi người nộp và quản trị viên đủ quyền.'],
+    ['Dịch vụ xử lý dữ liệu','Supabase xác thực và lưu dữ liệu. Cloudflare phục vụ website và xác minh CAPTCHA. Resend gửi email khôi phục khi dịch vụ email được cấu hình.'],
+    ['Lưu trữ và yêu cầu về dữ liệu','Đăng ký mới bằng mật khẩu được lên lịch xóa nếu chưa qua duyệt sau 7 ngày. Bạn có thể xem và sửa thông tin được hỗ trợ trong Hồ sơ. Với yêu cầu truy cập hoặc xóa dữ liệu, hãy liên hệ riêng với quản trị viên MamboOJ.'],
+  ],
+  terms:[
+    ['Sử dụng MamboOJ','MamboOJ là môi trường luyện tập lập trình. Chỉ nộp nội dung bạn có quyền sử dụng và tuân thủ giới hạn nộp bài. Cấm tấn công hệ thống, tìm cách vượt cơ chế cách ly hoặc truy cập dữ liệu riêng tư.'],
+    ['Quyền đối với mã nguồn','Bạn giữ quyền đối với phần mã nguồn thuộc sở hữu của mình. MamboOJ lưu và chạy mã được nộp để chấm bài và hiển thị kết quả.'],
+  ],
+}
+
+export function PolicyLinks(){
+  const {tr}=useLanguage()
+  return <nav className="inline site-policy-links" aria-label={tr('Thông tin trang web')}>
+    {Object.entries(policyTitles).map(([page,title])=><Link key={page} className="textlink" to={page}>{tr(title)}</Link>)}
+  </nav>
+}
+
+export function SitePolicy({page}){
+  const {tr}=useLanguage()
+  return <><PageTitle title={tr(policyTitles[page])}/><article className="panel article">
+    {sections[page].map(([title,text])=><section key={title}><h2>{tr(title)}</h2><p>{tr(text)}</p></section>)}
+  </article></>
+}

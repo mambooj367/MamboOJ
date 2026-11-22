@@ -95,6 +95,8 @@ Thay `Ubuntu-24.04` bằng tên distro chấm bài thực tế trong `wsl -l -v`
 
 Bộ khởi động chỉ lắng nghe ở `127.0.0.1:38947`. Trang web xác minh phản hồi có chữ ký của bộ khởi động, và bộ khởi động kiểm tra lại phiên quản trị Mambo367 trước khi chạy dịch vụ. Việc ghép nối dùng khóa cục bộ thay vì địa chỉ IP mạng. Máy Windows cần bật và tài khoản Windows cần đang đăng nhập.
 
+Trình duyệt lưu ghép nối dưới dạng khóa HMAC không xuất được qua Web Crypto. Bản cập nhật xóa mã ghép nối dạng chữ từng lưu trên trình duyệt. Để ghép lại sau khi cập nhật, lấy mã bằng `node .\scripts\judge-launcher.cjs pair-code` trên Windows rồi dán vào trang ghép nối.
+
 **Rủi ro bảo mật.** Giữ mã ghép nối trong máy và chỉ dán vào trang MamboOJ chính thức. Mã độc trên Windows, tiện ích trình duyệt có quyền đọc dữ liệu MamboOJ hoặc mã chạy được trong trang có thể lợi dụng phiên quản trị và khóa ghép nối để yêu cầu hiện hộp thoại bật hoặc tắt worker. Hộp thoại ngăn thao tác âm thầm từ trình duyệt. Nếu chính tài khoản Windows đã bị kiểm soát, phần mềm trên máy có thể giả lập thao tác hoặc gọi WSL trực tiếp. Nếu nghi máy đã nhiễm mã độc, tạm hoãn cài đặt. Nếu nghi lộ mã, chạy `node .\scripts\judge-launcher.cjs rotate-key` trên Windows. Khóa cũ mất hiệu lực và trình duyệt cần ghép lại bằng mã mới.
 
 ## 5. Chuyển sang VPS

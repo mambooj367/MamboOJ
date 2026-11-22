@@ -108,7 +108,7 @@ class Sandbox:
             args = ["--silent","--chdir=/box","--dir=/tmp=","--dir=/dev/shm=",
                     "--dir=/dev="+str(self.devices)+":dev:norec","--dir=/usr:norec",
                     "--env=PATH=/usr/bin:/bin","--env=LANG=C","--env=TMPDIR=/box",
-                    f"--cg-mem={ram*1024}",f"--time={cpu:.3f}",f"--wall-time={wall:.3f}",
+                    f"--cg-mem={ram*1024}",f"--stack={ram*1024}",f"--time={cpu:.3f}",f"--wall-time={wall:.3f}",
                     f"--processes={processes}","--open-files=64","--core=0",f"--fsize={file_kb}",
                     "--meta="+str(meta_file),"--run","--",*argv]
             answer = None

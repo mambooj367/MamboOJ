@@ -1,2 +1,25 @@
+import { readFileSync, writeFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { defineConfig } from 'vite'
-export default defineConfig({ root: 'web', envDir: '..', build: { outDir: '../dist', emptyOutDir: true }, server: {host:'0.0.0.0'} })
+
+function siteSecurityHeaders(){
+  let headersFile, supabaseOrigin
+  return {
+    name:'mambo-security-headers',
+    apply:'build',
+    configResolved({root,build,env}){
+      headersFile=resolve(root,build.outDir,'_headers')
+      try{
+        const url=new URL(env.VITE_SUPABASE_URL)
+        if(url.protocol==='https:')supabaseOrigin=url.origin
+      }catch{}
+    },
+    writeBundle(){
+      if(!supabaseOrigin)return
+      const headers=readFileSync(headersFile,'utf8')
+      writeFileSync(headersFile,headers.replace('https://*.supabase.co',supabaseOrigin))
+    },
+  }
+}
+
+export default defineConfig({ root: 'web', envDir: '..', plugins:[siteSecurityHeaders()], build: { outDir: '../dist', emptyOutDir: true }, server: {host:'0.0.0.0'} })

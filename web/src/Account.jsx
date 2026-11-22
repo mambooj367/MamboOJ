@@ -3,6 +3,7 @@ import React,{useState} from 'react'
 import {db,go,rpc,useLoad,value} from './api'
 import {Alert,Link,MemberName,PageTitle} from './ui'
 import {SignupCaptcha,signupSiteKey} from './SignupCaptcha'
+import {PolicyLinks} from './SitePolicies'
 
 const titles={
   login:'Đăng nhập', signup:'Đăng ký', activate:'Xác nhận tài khoản',
@@ -20,7 +21,8 @@ const errors={
   invalid_input:'Hãy kiểm tra lại thông tin đã nhập.',
   username_taken:'Tên đăng nhập đã được sử dụng.',
   invalid_link:'Liên kết đã hết hạn hoặc đã được sử dụng. Hãy yêu cầu liên kết mới.',
-  invalid_password:'Mật khẩu cần ít nhất 8 ký tự và tối đa 72 byte khi mã hóa UTF-8.',
+  invalid_password:'Mật khẩu cần ít nhất 15 ký tự và tối đa 72 byte khi mã hóa UTF-8.',
+  weak_password:'Mật khẩu này dễ đoán. Hãy chọn một mật khẩu khác.',
   activation_failed:'Không thể tạo tài khoản. Hãy thử lại sau.',
   captcha_failed:'Xác minh CAPTCHA chưa thành công. Hãy thử lại.',
   submit_signin:'Hãy đăng nhập lại để nộp bài.',
@@ -46,7 +48,7 @@ export function Account({session,profile,mode,params}){
   const finish=modesWithToken.has(current)
   const signup=current==='signup'
   const login=current==='login'
-  const requiresCaptcha=login||signup
+  const requiresCaptcha=!finish
   const next=params.get('next')
   const safeNext=/^(submit|problems|submissions|contests|profile)(\/[A-Za-z0-9_-]+)?(\?[^#\r\n]*)?$/.test(next||'')?next:'profile'
   const accountPath=target=>'account'+(target==='login'?'':'/'+target)+(next?'?next='+encodeURIComponent(safeNext):'')
@@ -109,7 +111,7 @@ export function Account({session,profile,mode,params}){
           <Link className={signup?'active':undefined} to={accountPath('signup')}>{tr("Đăng ký")}</Link>
         </div>:<h2>{tr(titles[current])}</h2>}
         {(result==='registered'||result==='activated'||result==='reset')&&<Alert>{tr(notices[result])}</Alert>}
-        {signup&&<p>{tr("Tài khoản cần được quản trị viên duyệt trong 7 ngày. Hãy lưu mật khẩu vì tài khoản này không có email khôi phục.")}</p>}
+        {signup&&<><p>{tr("Tài khoản cần được quản trị viên duyệt trong 7 ngày. Hãy lưu mật khẩu vì tài khoản này không có email khôi phục.")}</p><PolicyLinks/></>}
         {hasToken?<form className="form-stack" onSubmit={submit}>
           {showUsername&&<label>{tr("Tên đăng nhập ")}<input name="username" required maxLength={signup?32:48} autoComplete="username" autoCapitalize="none" spellCheck={false}
               pattern={signup?'[A-Za-z0-9][A-Za-z0-9_\\-]{2,31}':undefined} aria-describedby={signup?'username-help':undefined}/>
@@ -117,7 +119,8 @@ export function Account({session,profile,mode,params}){
           </label>}
           {!login&&!finish&&!signup&&<label>Email<input name="email" type="email" maxLength={254} required autoComplete="email"/></label>}
           {(login||finish||signup)&&<label>{finish?tr("Mật khẩu mới"):tr("Mật khẩu")}
-            <input name="password" type="password" minLength={finish||signup?8:undefined} required autoComplete={login?'current-password':'new-password'}/>
+            <input name="password" type="password" minLength={login?undefined:15} required autoComplete={login?'current-password':'new-password'} aria-describedby={login?undefined:'password-help'}/>
+            {!login&&<small id="password-help">{tr(errors.invalid_password)}</small>}
           </label>}
           {(finish||signup)&&<label>{tr("Nhập lại mật khẩu")}<input name="repeatPassword" type="password" required autoComplete="new-password"/></label>}
           {requiresCaptcha&&(signupSiteKey?<SignupCaptcha action={current} onToken={setCaptcha} attempt={captchaAttempt}/>:<Alert>{tr('CAPTCHA chưa được cấu hình.')}</Alert>)}

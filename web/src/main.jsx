@@ -8,6 +8,7 @@ import {Contest,Members,Standings} from './Community'
 import {Account} from './Account'
 import {Admin} from './Admin'
 import {VisitCaptcha} from './VisitCaptcha'
+import {PolicyLinks,SitePolicy,policyTitles} from './SitePolicies'
 import {ContentMotion} from './ContentMotion'
 import {MotionProvider} from './motion'
 import {JudgeLauncherSetup,JudgePowerButton,useJudgeLauncher} from './JudgeLauncher'
@@ -167,7 +168,7 @@ function App(){
  const loadingProblemset=page==='problems'&&!id&&route.params.get('folder')!=='cses'&&list.loading
  const csesId=page==='problems'&&!problem&&!contestId?/^CSES([1-9][0-9]{0,6})$/.exec(id)?.[1]:null
  const shared={session,profile}
- const title=page==='tools'&&id==='whiteboard'?'Whiteboard':page==='tools'&&id==='graph'?'Graph Editor':tr(labels[page]??({account:"Tài khoản",profile:"Hồ sơ",admin:"Quản trị",submit:"Nộp bài","judge-launcher":"Ghép nối trình chấm"}[page]||'MamboOJ'))
+ const title=page==='tools'&&id==='whiteboard'?'Whiteboard':page==='tools'&&id==='graph'?'Graph Editor':tr(labels[page]??({account:"Tài khoản",profile:"Hồ sơ",admin:"Quản trị",submit:"Nộp bài","judge-launcher":"Ghép nối trình chấm",...policyTitles}[page]||'MamboOJ'))
  useEffect(()=>{document.title=page?title+' · MamboOJ':'Mambo Online Judge'},[page,title])
  const routeKey=route.parts.join('/')+route.params.toString()
  const motionRevision=JSON.stringify([route.parts,page==='profile'?'':route.params.toString()])
@@ -207,6 +208,7 @@ function App(){
        :<Utilities/>
      case 'profile':return <Profile key={String(id)+':'+userId} {...shared} identifier={id} params={route.params} problems={problems} refresh={member.refresh}/>
      case 'account':return <Account key={routeKey} {...shared} mode={id} params={route.params}/>
+     case 'privacy':case 'terms':return <SitePolicy page={page}/>
      case 'judge-launcher':return <JudgeLauncherSetup launcher={launcher} loading={Boolean(userId&&member.loading&&!profile)}/>
      case 'admin':return <Admin key={userId} {...shared} health={health.data} reloadCatalog={list.refresh}/>
      default:return <><Empty>{tr("Trang không tồn tại.")}</Empty><Link className="button" to="">{tr("Về tổng quan")}</Link></>
@@ -255,6 +257,7 @@ function App(){
      <Suspense fallback={<Empty>{tr("Đang tải…")}</Empty>}>
       <ContentMotion revision={motionRevision} ready={!loadingProblem&&!loadingProblemset&&!csesId} className="route-content">{content()}</ContentMotion>
      </Suspense>
+     <footer><PolicyLinks/></footer>
     </main>
    </div>
  </div>

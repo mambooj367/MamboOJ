@@ -16,12 +16,28 @@ const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const tokenPattern = /^[a-f0-9]{64}$/
 const recoveryTokenPattern = /^[a-f0-9]{40,128}$/
 const accepted = { ok: true }
+const passwordEncoder = new TextEncoder()
+const predictablePasswords = new Set([
+  '123456789012345', '1234567890123456', '12345678901234567890',
+  'qwertyuiopasdfgh', 'qwertyuiopasdfghjkl', 'abcdefghijklmnopqrstuvwxyz',
+  'password123456789', 'password12345678', 'iloveyou12345678',
+])
 
 type Identity = { username: string; auth_email: string; contact_email: string | null }
 type Signup = { username: string; email: string }
 
 class AccountError extends Error {
   constructor(readonly code: string, readonly status: number) { super(code) }
+}
+
+function validateNewPassword(password: string, username = '') {
+  if (Array.from(password.trim()).length < 15 || passwordEncoder.encode(password).length > 72) {
+    throw new AccountError('invalid_password', 400)
+  }
+  const normalized = password.trim().normalize('NFKC').toLowerCase()
+  if (normalized === username.toLowerCase() || predictablePasswords.has(normalized) || /^(.{1,4})\1+$/su.test(normalized)) {
+    throw new AccountError('weak_password', 400)
+  }
 }
 
 async function rpc<T>(name: string, args: Record<string, unknown>): Promise<T> {
@@ -153,10 +169,8 @@ async function handle(body: Record<string, unknown>, origin: string | null, auth
   const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : ''
   const password = typeof body.password === 'string' ? body.password : ''
   const token = typeof body.token === 'string' ? body.token : ''
-  const passwordBytes = new TextEncoder().encode(password).length
-
   if (action === 'login') {
-    if (!usernamePattern.test(username) || !password || passwordBytes > 4096) {
+    if (!usernamePattern.test(username) || !password || passwordEncoder.encode(password).length > 4096) {
       throw new AccountError('invalid_login', 401)
     }
     await verifyCaptcha(body.captcha, origin, action)
@@ -175,7 +189,7 @@ async function handle(body: Record<string, unknown>, origin: string | null, auth
     if (!usernamePattern.test(username) || username.length > 32 || username.toLowerCase().startsWith('mambo-legacy-')) {
       throw new AccountError('invalid_input', 400)
     }
-    if (password.length < 8 || passwordBytes > 72) throw new AccountError('invalid_password', 400)
+    validateNewPassword(password, username)
     await verifyCaptcha(body.captcha, origin, action)
     await throttle('signup_global', '*', 3600, 40)
     await throttle('signup_username', username.toLowerCase(), 600, 4)
@@ -188,6 +202,7 @@ async function handle(body: Record<string, unknown>, origin: string | null, auth
     if (action === 'forgot-password' && !usernamePattern.test(username)) {
       throw new AccountError('invalid_input', 400)
     }
+    await verifyCaptcha(body.captcha, origin, action)
     const send = mailer()
     await throttle('mail_global', '*', 3600, 40)
     await throttle('mail_address', email, 600, 4)
@@ -216,7 +231,7 @@ async function handle(body: Record<string, unknown>, origin: string | null, auth
 
   if (action !== 'activate' && action !== 'reset') throw new AccountError('invalid_input', 400)
   if (!(action === 'activate' ? tokenPattern : recoveryTokenPattern).test(token)) throw new AccountError('invalid_link', 400)
-  if (password.length < 8 || passwordBytes > 72) throw new AccountError('invalid_password', 400)
+  validateNewPassword(password)
   await throttle('finish_global', '*', 300, 150)
   await throttle('finish_token', token, 300, 8)
 

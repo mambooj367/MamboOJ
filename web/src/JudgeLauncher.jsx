@@ -3,17 +3,29 @@ import {useLanguage} from './language'
 import {Alert,Icon,Link,PageTitle} from './ui'
 
 const endpoint='http://127.0.0.1:38947'
-const storageKey='mambo.judge-launcher-key'
 const keyPattern=/^[a-f0-9]{64}$/
 const encoder=new TextEncoder()
 const disconnect='Không kết nối được bộ khởi động cục bộ.'
 const actionError='Bộ khởi động không đổi được trạng thái Judge Worker.'
 
-function storedKey(){
+// Remove the legacy plaintext copy. Pair again to save a non-extractable key.
+try{localStorage.removeItem('mambo.judge-launcher-key')}catch{}
+
+async function pairingStore(mode,operation){
+  const database=await new Promise((resolve,reject)=>{
+    const request=indexedDB.open('mambo-judge-launcher',1)
+    request.onupgradeneeded=()=>request.result.createObjectStore('pairing')
+    request.onsuccess=()=>resolve(request.result)
+    request.onerror=()=>reject(request.error)
+  })
   try{
-    const value=localStorage.getItem(storageKey)
-    return keyPattern.test(value||'')?value:''
-  }catch{return ''}
+    return await new Promise((resolve,reject)=>{
+      const transaction=database.transaction('pairing',mode)
+      const request=operation(transaction.objectStore('pairing'))
+      transaction.oncomplete=()=>resolve(request.result)
+      transaction.onabort=()=>reject(transaction.error)
+    })
+  }finally{database.close()}
 }
 function fromHex(hex){
   return Uint8Array.from(hex.match(/.{2}/g),byte=>parseInt(byte,16))
@@ -26,10 +38,9 @@ function message(...fields){
 }
 
 async function launcherRequest(key,path,credentials){
-  const secret=await crypto.subtle.importKey('raw',fromHex(key),{name:'HMAC',hash:'SHA-256'},false,['sign','verify'])
   const time=String(Date.now())
   const nonce=toHex(crypto.getRandomValues(new Uint8Array(16)))
-  const signature=await crypto.subtle.sign('HMAC',secret,message('request',path,time,nonce))
+  const signature=await crypto.subtle.sign('HMAC',key,message('request',path,time,nonce))
   const response=await fetch(endpoint+path,{
     method:'POST',cache:'no-store',credentials:'omit',redirect:'error',
     targetAddressSpace:'loopback',signal:AbortSignal.timeout(credentials?100000:3000),
@@ -38,7 +49,7 @@ async function launcherRequest(key,path,credentials){
   const text=await response.text()
   const proof=response.headers.get('X-Mambo-Proof')
   if(!proof||!keyPattern.test(proof)||!await crypto.subtle.verify(
-    'HMAC',secret,fromHex(proof),message('response',nonce,String(response.status),text)
+    'HMAC',key,fromHex(proof),message('response',nonce,String(response.status),text)
   ))throw new Error(disconnect)
   if(response.status===403)throw new Error('Tài khoản chưa được phép điều khiển trình chấm.')
   if(response.status===429)throw new Error('Chờ vài giây trước khi thử lại.')
@@ -49,11 +60,22 @@ async function launcherRequest(key,path,credentials){
 export function useJudgeLauncher({session,profile,health}){
   const owner=Boolean(session?.user.id&&profile?.id===session.user.id&&profile?.enabled&&profile?.is_admin&&
     profile?.username?.toLowerCase()==='mambo367')
-  const [key,setKey]=useState(storedKey),[device,setDevice]=useState(null)
+  const [key,setKey]=useState(null),[device,setDevice]=useState(null)
   const [action,setAction]=useState(''),[pending,setPending]=useState(0),[note,setNote]=useState('')
   const activeRequest=useRef(false)
   const visible=Boolean(owner&&key&&device?.key===key)
   const online=Boolean(health.data?.online)
+
+  useEffect(()=>{
+    if(!owner){setKey(null);setDevice(null);return}
+    let live=true
+    pairingStore('readonly',store=>store.get('device')).then(stored=>{
+      if(live&&stored instanceof CryptoKey&&!stored.extractable&&stored.algorithm.name==='HMAC'){
+        setKey(current=>current||stored)
+      }
+    }).catch(()=>{})
+    return ()=>{live=false}
+  },[owner])
 
   useEffect(()=>{
     if(!owner||!key)return
@@ -107,13 +129,14 @@ export function useJudgeLauncher({session,profile,health}){
   async function pair(code){
     if(!owner)throw new Error('Tài khoản chưa được phép điều khiển trình chấm.')
     if(!keyPattern.test(code))throw new Error('Mã ghép nối phải có 64 ký tự hệ thập lục phân.')
+    const imported=await crypto.subtle.importKey('raw',fromHex(code),{name:'HMAC',hash:'SHA-256'},false,['sign','verify'])
     let state
-    try{state=await launcherRequest(code,'/status')}catch{throw new Error(disconnect)}
-    try{localStorage.setItem(storageKey,code)}catch{
+    try{state=await launcherRequest(imported,'/status')}catch{throw new Error(disconnect)}
+    try{await pairingStore('readwrite',store=>store.put(imported,'device'))}catch{
       throw new Error('Trình duyệt không lưu được ghép nối.')
     }
-    setDevice({key:code,state})
-    setKey(code)
+    setDevice({key:imported,state})
+    setKey(imported)
   }
 
   const running=device?.state==='running'
