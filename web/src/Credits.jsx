@@ -12,8 +12,6 @@ export function Credits(){
       <h2 id="visual-credits">{tr('Nhận diện và hình ảnh')}</h2>
       <p>{tr('Một số chi tiết nhận diện lấy cảm hứng từ Uma Musume: Pretty Derby. MamboOJ hoạt động độc lập với Cygames, Inc. và dự án Uma Musume: Pretty Derby. Tên gọi, nhân vật, logo và thiết kế liên quan thuộc về các chủ sở hữu tương ứng.')}</p>
       <p>{tr('Công cụ tạo chữ dùng cho logo MamboOJ.')} <CreditLink href="https://pixelframe.design/umamusume-font-generator/">PixelFrame · Uma Musume Font Generator</CreditLink></p>
-      <p>{tr('MamboEZ là biểu tượng của trang. Bộ sticker Chibi, Meme và Pose được đối chiếu với ảnh tạo bằng ChatGPT. Nền Sân chạy hoàng hôn được chuyển từ bản ảnh tạo cho dự án.')}</p>
-      <p>{tr('Nền hoàng hôn tím, ảnh cúp và chân dung banner Orz chưa có thông tin đầy đủ về tác giả hoặc giấy phép trong hồ sơ dự án.')}</p>
     </section>
     <section aria-labelledby="problem-credits">
       <h2 id="problem-credits">{tr('Đề bài và bản dịch')}</h2>
