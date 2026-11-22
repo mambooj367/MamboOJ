@@ -110,7 +110,7 @@ export function Detail({problem,contest,session,profile,health,stats,readingOnly
         {problem.author&&<div><dt>{tr('Tác giả')}</dt><dd className="attribution">{problem.author}</dd></div>}
         <div><dt>{tr('Nguồn')}</dt><dd className="attribution">{category&&problem.cses_id?<a className="textlink" href={'https://cses.fi/problemset/task/'+problem.cses_id} target="_blank" rel="noreferrer">CSES Problem Set</a>:problem.source}</dd></div>
       </dl>
-      {category&&problem.cses_id&&<p className="cses-credit"><small>{tr('Bản dịch tiếng Việt của')} <a className="textlink" href="https://github.com/ntanthedev/CSES-Problems-set" target="_blank" rel="noreferrer">ntanthedev</a> · <a className="textlink" href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noreferrer">CC BY-SA 4.0</a>. {tr('MamboOJ định dạng lại nội dung đề.')}</small></p>}
+      {category&&problem.cses_id&&<p className="cses-credit"><small>{tr('Bản dịch tiếng Việt của')} <a className="textlink" href="https://github.com/ntanthedev/CSES-Problems-set" target="_blank" rel="noreferrer">ntanthedev</a> · <a className="textlink" href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noreferrer">CC BY-NC-SA 4.0</a>. {tr('MamboOJ định dạng lại nội dung đề.')}</small></p>}
       <ProblemTags key={problem.slug} tags={problem.tags}/>
     </section><article className="panel article">
       <Text text={problem.statement}/>

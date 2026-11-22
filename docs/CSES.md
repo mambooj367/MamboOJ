@@ -11,6 +11,6 @@ Gói giữ trọn các bộ input/output đã chọn và giới hạn thời gia
 
 ## Dữ liệu
 
-- Đề gốc thuộc [CSES Problem Set](https://cses.fi/problemset/list/) và các tác giả tương ứng. Bản dịch tiếng Việt và dữ liệu nhập lấy từ [ntanthedev/CSES-Problems-set, commit `dbc77ad`](https://github.com/ntanthedev/CSES-Problems-set/tree/dbc77ad8d2f7438379c46975f9ecc9dcb069c251). Nội dung đề được định dạng lại cho MamboOJ và ghi nguồn trên từng bài theo [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
+- Đề gốc thuộc [CSES Problem Set](https://cses.fi/problemset/list/) và các tác giả tương ứng. Bản dịch tiếng Việt và dữ liệu nhập lấy từ [ntanthedev/CSES-Problems-set, commit `dbc77ad`](https://github.com/ntanthedev/CSES-Problems-set/tree/dbc77ad8d2f7438379c46975f9ecc9dcb069c251). Nội dung đề được định dạng lại cho MamboOJ và ghi nguồn trên từng bài theo [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/).
 - Gói test nằm ngoài `web/`. Supabase lưu các case trong `mambo_private.testsets` để worker nhận và chấm theo từng phiên bản đề.
 - Tạo lại gói với `python3 scripts/import_cses.py /duong/dan/toi/CSES-Problems-set /thu-muc-trong --memory-limit 256 --write-statements`. Lệnh tạo cả bộ SQL chia lô cho SQL Editor và báo cáo `report.json`.
