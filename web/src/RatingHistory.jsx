@@ -214,7 +214,7 @@ export function RatingHistory({userId,currentRating=0,demoHistory=null}){
           {visible.map(({entry,time})=>{
             const select=()=>{setSelected(entry.contest_id);setInspected(entry.contest_id)}
             return <g key={entry.contest_id} tabIndex={0} role="button" aria-pressed={entry===detail}
-              className={'rating-point rating-'+ratingAppearance(entry.rating_after).color}
+              className="rating-point"
               aria-label={(entry.contest?.title||tr('Kỳ thi'))+' · '+tr('Hạng')+' #'+entry.place+' · '+entry.rating_after+' · '+dateText(entry.recorded_at,language)}
               onPointerEnter={select} onPointerLeave={()=>setInspected(null)}
               onDoubleClick={()=>go(contestPath(entry))}
@@ -222,7 +222,7 @@ export function RatingHistory({userId,currentRating=0,demoHistory=null}){
                 if(event.key==='Enter'||event.key===' '){event.preventDefault();select()}
               }}>
               <circle className="rating-point-target" cx={x(time)} cy={y(entry.rating_after)} r={12}/>
-              <circle className="rating-point-dot" cx={x(time)} cy={y(entry.rating_after)} r={entry===detail?6:4}/>
+              <circle className="rating-point-dot" cx={x(time)} cy={y(entry.rating_after)} r={entry===detail?5:3.5}/>
             </g>
           })}
           {hasTooltip&&<g className="rating-tooltip" transform={`translate(${tooltipX} ${tooltipY})`} aria-hidden="true">
