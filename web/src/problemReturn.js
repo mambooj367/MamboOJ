@@ -14,7 +14,7 @@ export function useProblemReturn(returnTo){
       lastReturned.current=slug
       row.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'})
       setHighlighted(row)
-      timer=setTimeout(()=>setHighlighted(null),1800)
+      timer=setTimeout(()=>setHighlighted(null),1000)
     })
     return ()=>{cancelAnimationFrame(frame);clearTimeout(timer)}
   },[row,slug])
