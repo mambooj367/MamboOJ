@@ -170,16 +170,31 @@ async function exercise() {
     assert.equal(await value(`SELECT count(*)::int FROM pg_class c JOIN pg_namespace n ON c.relnamespace=n.oid
       WHERE c.relkind='r' AND c.relrowsecurity AND ((n.nspname='public' AND c.relname LIKE 'mambo_%') OR n.nspname='mambo_private')`), 15);
     await role('anon');
-    await rejectsPermission(() => rows('SELECT * FROM public.mambo_problems'));
+    assert.equal(await value('SELECT count(*)::int FROM public.mambo_problems'), 0);
     await rejectsPermission(() => rows('SELECT * FROM public.mambo_problem_catalogs'));
     await rejectsPermission(() => value("SELECT public.mambo_visible('MBO001')"));
     await asMember(alice);
     assert.equal(await value('SELECT count(*)::int FROM public.mambo_problems'), 24);
+    assert.equal(await value('SELECT count(*)::int FROM public.mambo_problem_catalogs'), 0);
+    await asMember(admin);
     assert.equal(await value("SELECT entries->0->>'slug' FROM public.mambo_problem_catalogs WHERE folder='TDDL26_Dong'"), 'TDDL26_DONG_D13LINE2');
     await role('anon');
     assert.equal((await value('SELECT public.mambo_health()')).online, false);
     await rejectsPermission(() => rows('SELECT cases FROM mambo_private.testsets LIMIT 1'));
     await rejectsPermission(() => rows('SELECT * FROM public.mambo_submissions'));
+  });
+  await test('only admins can see TDDL and guests can see published CSES', async () => {
+    await asOwner();
+    await rows("INSERT INTO public.mambo_problems(slug,info,published) VALUES ('TDDL_THAI_TEST','{}',true),('CSES9000001','{}',true),('CSES9000002','{}',false)");
+    await role('anon');
+    assert.deepEqual(await rows("SELECT slug FROM public.mambo_problems"), [{slug:'CSES9000001'}]);
+    await asMember(alice);
+    assert.equal(await value("SELECT public.mambo_visible('TDDL_THAI_TEST')"), false);
+    assert.deepEqual(await rows("SELECT slug FROM public.mambo_problems WHERE slug='TDDL_THAI_TEST'"), []);
+    await asMember(admin);
+    assert.equal(await value("SELECT public.mambo_visible('TDDL_THAI_TEST')"), true);
+    await asOwner();
+    await rows("DELETE FROM public.mambo_problems WHERE slug IN ('TDDL_THAI_TEST','CSES9000001','CSES9000002')");
   });
   await test('unapproved member and ordinary members cannot elevate privileges', async () => {
     await rejectsPermission(() => submit(waitingMember));
@@ -529,7 +544,7 @@ async function exercise() {
     assert.equal(await value('SELECT count(*)::int FROM public.mambo_contest_problems WHERE contest_id=$1', [icpc]), 1);
     await assert.rejects(() => submit(alice, groupSlug), /kỳ thi/);
     await role('anon');
-    await rejectsPermission(() => value('SELECT count(*)::int FROM public.mambo_problems WHERE slug=$1', [groupSlug]));
+    assert.equal(await value('SELECT count(*)::int FROM public.mambo_problems WHERE slug=$1', [groupSlug]), 0);
   });
   async function contestAttempt(user, contest, minute, verdict, score) {
     const id = await submit(user, groupSlug, source, randomUUID(), contest);

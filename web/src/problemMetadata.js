@@ -13,6 +13,7 @@ export const tddlFolders=[tddlFolder,tddlDongFolder,tddlThuanFolder,tddlNDungFol
 export const tddlRoot='TDDL26'
 
 const thaiProblemCode=/^(?:TDDL26|TDDL_THAI)_([A-Z0-9]+)$/
+export const isTddlProblem=slug=>/^TDDL(?:26)?_/i.test(slug??'')
 
 export function canonicalProblemSlug(slug){
   return typeof slug==='string'?slug.replace(thaiProblemCode,'TDDL_THAI_$1'):slug

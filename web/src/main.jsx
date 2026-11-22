@@ -11,7 +11,7 @@ import {VisitCaptcha} from './VisitCaptcha'
 import {ContentMotion} from './ContentMotion'
 import {MotionProvider} from './motion'
 import {JudgeLauncherSetup,JudgePowerButton,useJudgeLauncher} from './JudgeLauncher'
-import {canonicalProblemSlug,localizeProblem,problemSlugAliases,tddlDongFolder,tddlNDungFolder,tddlProblemFolder,tddlRoot,tddlThuanFolder} from './problemMetadata'
+import {canonicalProblemSlug,isTddlProblem,localizeProblem,problemSlugAliases,tddlDongFolder,tddlFolders,tddlNDungFolder,tddlProblemFolder,tddlRoot,tddlThuanFolder} from './problemMetadata'
 import './style.css'
 import './interface.css'
 
@@ -60,9 +60,14 @@ function App(){
  const [page='',id]=route.parts, contestId=route.params.get('contest')
  const folder=route.params.get('folder')
  const userId=session?.user.id
- const showFolderCatalog=!!userId&&page==='problems'&&!id&&(folder===tddlRoot||catalogFolders.includes(folder))
+ const member=useLoad(()=>userId?value(rows('profiles').eq('id',userId).maybeSingle()):null,[userId])
+ const profile=member.data?.id===userId?member.data:null
+ const canViewTddl=Boolean(profile?.enabled&&profile.is_admin)
+ const tddlRoute=folder===tddlRoot||tddlFolders.includes(folder)||isTddlProblem(id)
+ const isCses=/^CSES[1-9][0-9]{0,6}$/.test(id??'')
+ const showFolderCatalog=canViewTddl&&page==='problems'&&!id&&(folder===tddlRoot||catalogFolders.includes(folder))
  const detailFolder=tddlProblemFolder(id)
- const showFolderDetail=!!userId&&(page==='problems'||page==='submit')&&!contestId&&catalogFolders.includes(detailFolder)
+ const showFolderDetail=canViewTddl&&(page==='problems'||page==='submit')&&!contestId&&catalogFolders.includes(detailFolder)
  const statementFolder=showFolderCatalog?folder:showFolderDetail?detailFolder:null
  useEffect(()=>{
    const media=window.matchMedia('(max-width:825px)')
@@ -95,14 +100,15 @@ function App(){
    })
    return ()=>{alive=false;subscription.unsubscribe()}
  },[])
- const member=useLoad(()=>userId?value(rows('profiles').eq('id',userId).maybeSingle()):null,[userId])
- const profile=member.data?.id===userId?member.data:null
  const list=useLoad(async()=>{
-   if(!userId)return []
-   const results=await value(rows('problems','slug,info').eq('published',true).eq('archived',false).order('slug'))
+   if(!db||!authReady)return []
+   let query=rows('problems','slug,info').eq('published',true).eq('archived',false).order('slug')
+   if(!userId)query=query.like('slug','CSES%')
+   const results=await value(query)
    return results.map(row=>row.info)
- },[userId])
- const problems=useMemo(()=>(list.data??[]).map(problem=>localizeProblem(problem,language)),[list.data,language])
+ },[authReady,userId,canViewTddl])
+ const problems=useMemo(()=>(list.data??[]).filter(problem=>canViewTddl||(!isTddlProblem(problem.slug)&&(userId||/^CSES[1-9][0-9]{0,6}$/.test(problem.slug))))
+   .map(problem=>localizeProblem(problem,language)),[list.data,language,canViewTddl,userId])
  const catalog=useLoad(async()=>{
    if(!statementFolder)return null
    const folders=statementFolder===tddlRoot?catalogFolders:[statementFolder]
@@ -134,7 +140,8 @@ function App(){
  const stats=progress.data?.userId===progressUser?progress.data:null
  const judgeStatus=!db?tr('Chưa kết nối'):health.data?.online?'Judge Online':health.data?'Judge Offline':tr('Chưa có tín hiệu')
  const refreshLabel=tr('Làm mới trạng thái trình chấm')
- const shouldLoadDetail=!!userId&&(page==='problems'||page==='submit')&&validId(id)
+ const shouldLoadDetail=!!db&&authReady&&(page==='problems'||page==='submit')&&validId(id)
+   &&(!tddlRoute||canViewTddl)&&(!!userId||page==='problems'&&isCses)
  const selected=useLoad(async()=>{
    if(!shouldLoadDetail)return null
    let selectedProblem
@@ -162,17 +169,21 @@ function App(){
  const motionRevision=JSON.stringify([route.parts,page==='profile'?'':route.params.toString()])
  const accountTarget=session?'account':'account?next='+encodeURIComponent(route.parts.join('/')+(route.params.toString()?'?'+route.params:''))
  function content(){
-   if(!userId&&(!page||page==='problems'||page==='submit')){
+   if((page==='problems'||page==='submit')&&tddlRoute&&!canViewTddl){
+     if(!authReady||userId&&member.loading)return <Empty>{tr('Đang tải…')}</Empty>
+     return <Empty>{tr('Không tìm thấy bài hoặc bài chưa mở.')}</Empty>
+   }
+   if(!userId&&(page==='submit'||page==='problems'&&id&&!isCses)){
      if(!authReady)return <Empty>{tr('Đang tải…')}</Empty>
      return <div className="panel callout">
        <h2>{tr('Đăng nhập để xem kho bài')}</h2>
-       <Link className="button" to={page?accountTarget:'account?next=problems'}>{tr('Đăng nhập')}</Link>
+       <Link className="button" to={accountTarget}>{tr('Đăng nhập')}</Link>
      </div>
    }
    switch(page){
      case '':return <Home profile={profile} problems={problems} stats={stats} health={health.data}/>
      case 'problems': {
-       if(!id)return <><Alert>{statementFolder&&catalog.error}</Alert><Problemset key={routeKey} problems={problemset} stats={stats} params={route.params}
+       if(!id)return <><Alert>{statementFolder&&catalog.error}</Alert><Problemset key={routeKey} problems={problemset} stats={stats} params={route.params} canViewTddl={canViewTddl}
          loading={list.loading||(showFolderCatalog&&!statements&&!catalog.error)}/></>
        if(loadingProblem||loadingFolder)return <Empty>{tr('Đang tải đề bài…')}</Empty>
        return <><Alert>{problemError}</Alert>{csesId?<CsesProblem id={csesId}/>:<Detail {...shared} problem={problem||staticStatement} contest={contestId} health={health.data} readingOnly={Boolean(readOnlyFolder)}/>}</>

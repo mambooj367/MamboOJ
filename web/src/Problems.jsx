@@ -39,7 +39,7 @@ export function ProblemRows({items,stats,labels,labelTitle="A–Z"}){
  </div>
 }
 
-export function Problemset({problems:catalog,stats,params,loading}){
+export function Problemset({problems:catalog,stats,params,loading,canViewTddl}){
  const {tr,language}=useLanguage()
  const [q,setQ]=useState(''),[rating,setRating]=useState(''),[tag,setTag]=useState(params.get('topic')||''),[status,setStatus]=useState('')
  const folder=params.get('folder')
@@ -50,7 +50,7 @@ export function Problemset({problems:catalog,stats,params,loading}){
  const labels=numbered?new Map(problems.map((problem,index)=>[problem.slug,index+1])):folder===tddlFolder?tddlLabels:undefined
  if(folder==='cses')return <CsesFolder problems={problems} groupId={params.get('group')} stats={stats}/>
  if(loading)return <><PageTitle title={inTddl||folder===tddlRoot?folder:tr('Kho bài tập')}/><Empty>{tr('Đang tải…')}</Empty></>
- const tddlLink=<Link className="button secondary" to={'problems?folder='+tddlRoot}><Icon name="folder"/>{tddlRoot}</Link>
+ const tddlLink=canViewTddl&&<Link className="button secondary" to={'problems?folder='+tddlRoot}><Icon name="folder"/>{tddlRoot}</Link>
  if(folder===tddlRoot)return <>
    <PageTitle title={tddlRoot} action={<Link className="button secondary" to="problems">{tr('Kho bài tập')}</Link>}/>
    <div className="tiles">{tddlFolders.map(child=><Link className="panel tile cses-folder" key={child} to={'problems?folder='+child}>
