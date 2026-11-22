@@ -22,7 +22,7 @@ hr{border:0;border-top:1px solid var(--line)}
 .nav-link.selected{color:var(--primary);background:color-mix(in srgb,var(--accent) 18%,var(--sidebar));border-color:color-mix(in srgb,var(--accent) 48%,var(--line));font-weight:720}
 .sidebar-bottom{margin:auto 16px 20px;padding:12px 10px;border-top:1px solid var(--line);display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;column-gap:9px;row-gap:4px;color:var(--muted);font-size:12px}
 .sidebar-bottom .judge-note{grid-column:2/-1}
-.judge-note{display:flex;align-items:flex-start;justify-content:space-between;gap:6px}
+.judge-note{display:flex;align-items:center;justify-content:space-between;gap:6px}
 .judge-note,.judge-note small{color:var(--rose);line-height:1.25}
 .judge-note .judge-note-close{width:22px;height:22px}
 .judge-actions{display:flex;align-items:center;gap:6px}
