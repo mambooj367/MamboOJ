@@ -49,7 +49,7 @@ export function Account({session,profile,mode,params}){
   const showSignupCaptcha=signup&&!captchaProtection&&Boolean(signupSiteKey)
   const login=current==='login'
   const next=params.get('next')
-  const safeNext=/^(submit|problems|submissions|contests|profile)(\/[A-Za-z0-9_-]+)?(\?contest=[A-Za-z0-9_-]+)?$/.test(next||'')?next:'profile'
+  const safeNext=/^(submit|problems|submissions|contests|profile)(\/[A-Za-z0-9_-]+)?(\?[^#\r\n]*)?$/.test(next||'')?next:'profile'
   const accountPath=target=>'account'+(target==='login'?'':'/'+target)+(next?'?next='+encodeURIComponent(safeNext):'')
   const [note,setNote]=useState(''),[pending,setPending]=useState(false)
   const [captcha,setCaptcha]=useState(''),[captchaAttempt,setCaptchaAttempt]=useState(0)

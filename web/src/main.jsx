@@ -23,11 +23,7 @@ const loadSubmission=()=>import('./Submission')
 const loadGraph=()=>import('./GraphEditor')
 const loadWhiteboard=()=>import('./Whiteboard')
 const loadWorkspace=()=>import('./ProblemWorkspace')
-const catalogLoaders={
- [tddlDongFolder]:()=>import('./dong-statements.json').then(module=>module.default),
- [tddlThuanFolder]:()=>import('./thuan-statements.json').then(module=>module.default),
- [tddlNDungFolder]:()=>import('./ndung-statements.json').then(module=>module.default),
-}
+const catalogFolders=[tddlDongFolder,tddlThuanFolder,tddlNDungFolder]
 const Profile=lazy(()=>loadProfile().then(module=>({default:module.Profile})))
 const Detail=lazy(()=>loadSubmission().then(module=>({default:module.Detail})))
 const Submit=lazy(()=>loadSubmission().then(module=>({default:module.Submit})))
@@ -60,13 +56,14 @@ function App(){
  const [sidebarOpen,setSidebarOpen]=useState(true)
  const navigationOpen=compact?expanded:sidebarOpen
  const [authError,setAuthError]=useState('')
+ const [authReady,setAuthReady]=useState(!db)
  const [page='',id]=route.parts, contestId=route.params.get('contest')
  const folder=route.params.get('folder')
- const showFolderCatalog=page==='problems'&&!id&&(folder===tddlRoot||Object.hasOwn(catalogLoaders,folder))
- const detailFolder=tddlProblemFolder(id)
- const showFolderDetail=(page==='problems'||page==='submit')&&!contestId&&Object.hasOwn(catalogLoaders,detailFolder)
- const statementFolder=showFolderCatalog?folder:showFolderDetail?detailFolder:null
  const userId=session?.user.id
+ const showFolderCatalog=!!userId&&page==='problems'&&!id&&(folder===tddlRoot||catalogFolders.includes(folder))
+ const detailFolder=tddlProblemFolder(id)
+ const showFolderDetail=!!userId&&(page==='problems'||page==='submit')&&!contestId&&catalogFolders.includes(detailFolder)
+ const statementFolder=showFolderCatalog?folder:showFolderDetail?detailFolder:null
  useEffect(()=>{
    const media=window.matchMedia('(max-width:825px)')
    function resize(){setCompact(media.matches);setExpanded(false)}
@@ -91,27 +88,29 @@ function App(){
    db.auth.getSession().then(({data,error})=>{
      if(!alive)return
      if(error)setAuthError(error.message);else setSession(data.session)
+     setAuthReady(true)
    })
    const {data:{subscription}}=db.auth.onAuthStateChange((event,next)=>{
-     if(alive){setSession(next);if(event==='SIGNED_OUT')setAuthError('')}
+     if(alive){setSession(next);setAuthReady(true);if(event==='SIGNED_OUT')setAuthError('')}
    })
    return ()=>{alive=false;subscription.unsubscribe()}
  },[])
  const member=useLoad(()=>userId?value(rows('profiles').eq('id',userId).maybeSingle()):null,[userId])
  const profile=member.data?.id===userId?member.data:null
  const list=useLoad(async()=>{
-   if(!db)return []
+   if(!userId)return []
    const results=await value(rows('problems','slug,info').eq('published',true).eq('archived',false).order('slug'))
    return results.map(row=>row.info)
  },[userId])
  const problems=useMemo(()=>(list.data??[]).map(problem=>localizeProblem(problem,language)),[list.data,language])
  const catalog=useLoad(async()=>{
    if(!statementFolder)return null
-   const loaders=statementFolder===tddlRoot?Object.values(catalogLoaders):[catalogLoaders[statementFolder]]
-   const entries=await Promise.all(loaders.map(load=>load()))
-   return {folder:statementFolder,entries:Object.assign({},...entries)}
- },[statementFolder])
- const statements=catalog.data?.folder===statementFolder?catalog.data?.entries:null
+   const folders=statementFolder===tddlRoot?catalogFolders:[statementFolder]
+   const records=await value(rows('problem_catalogs','folder,entries').in('folder',folders).order('folder'))
+   const entries=Object.fromEntries(records.flatMap(row=>row.entries.map(problem=>[problem.slug,problem])))
+   return {folder:statementFolder,userId,entries}
+ },[statementFolder,userId])
+ const statements=catalog.data?.folder===statementFolder&&catalog.data?.userId===userId?catalog.data.entries:null
  const problemset=useMemo(()=>{
    if(!showFolderCatalog||!statements)return problems
    const listed=new Map(problems.map(problem=>[problem.slug,problem]))
@@ -135,7 +134,7 @@ function App(){
  const stats=progress.data?.userId===progressUser?progress.data:null
  const judgeStatus=!db?tr('Chưa kết nối'):health.data?.online?'Judge Online':health.data?'Judge Offline':tr('Chưa có tín hiệu')
  const refreshLabel=tr('Làm mới trạng thái trình chấm')
- const shouldLoadDetail=!!db&&(page==='problems'||page==='submit')&&validId(id)
+ const shouldLoadDetail=!!userId&&(page==='problems'||page==='submit')&&validId(id)
  const selected=useLoad(async()=>{
    if(!shouldLoadDetail)return null
    let selectedProblem
@@ -161,12 +160,20 @@ function App(){
  useEffect(()=>{document.title=page?title+' · MamboOJ':'Mambo Online Judge'},[page,title])
  const routeKey=route.parts.join('/')+route.params.toString()
  const motionRevision=JSON.stringify([route.parts,page==='profile'?'':route.params.toString()])
+ const accountTarget=session?'account':'account?next='+encodeURIComponent(route.parts.join('/')+(route.params.toString()?'?'+route.params:''))
  function content(){
+   if(!userId&&(!page||page==='problems'||page==='submit')){
+     if(!authReady)return <Empty>{tr('Đang tải…')}</Empty>
+     return <div className="panel callout">
+       <h2>{tr('Đăng nhập để xem kho bài')}</h2>
+       <Link className="button" to={page?accountTarget:'account?next=problems'}>{tr('Đăng nhập')}</Link>
+     </div>
+   }
    switch(page){
      case '':return <Home profile={profile} problems={problems} stats={stats} health={health.data}/>
      case 'problems': {
-       if(!id)return <Problemset key={routeKey} problems={problemset} stats={stats} params={route.params}
-         loading={list.loading||(showFolderCatalog&&!statements&&!catalog.error)}/>
+       if(!id)return <><Alert>{statementFolder&&catalog.error}</Alert><Problemset key={routeKey} problems={problemset} stats={stats} params={route.params}
+         loading={list.loading||(showFolderCatalog&&!statements&&!catalog.error)}/></>
        if(loadingProblem||loadingFolder)return <Empty>{tr('Đang tải đề bài…')}</Empty>
        return <><Alert>{problemError}</Alert>{csesId?<CsesProblem id={csesId}/>:<Detail {...shared} problem={problem||staticStatement} contest={contestId} health={health.data} readingOnly={Boolean(readOnlyFolder)}/>}</>
      }
@@ -191,7 +198,6 @@ function App(){
    }
  }
  const links=[...nav,[profilePath(profile),'Hồ sơ','user'],...(profile?.is_admin?[['admin','Quản trị','gear']]:[])]
- const accountTarget=session?'account':'account?next='+encodeURIComponent(route.parts.join('/')+(route.params.toString()?'?'+route.params:''))
  return <div className={'shell'+(navigationOpen?'':' navigation-closed')}>
    <a className="skip" href="#main-content" onClick={e=>{e.preventDefault();document.getElementById('main-content').focus()}}>{tr("Chuyển đến nội dung")}</a>
    <header className="topbar">

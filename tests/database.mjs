@@ -160,7 +160,7 @@ async function setup() {
 
 async function exercise() {
   await setup();
-  await test('seed, Auth trigger/backfill, RLS on all 14 Mambo tables', async () => {
+  await test('seed, Auth trigger/backfill, RLS on all 15 Mambo tables', async () => {
     await asOwner();
     assert.equal(await value('SELECT count(*)::int FROM public.mambo_profiles'), 5);
     assert.equal(await value('SELECT count(*)::int FROM public.mambo_problems WHERE published'), 24);
@@ -168,9 +168,15 @@ async function exercise() {
       WHERE revision=1 AND info->>'author'='Mambo367' AND info->>'source'=''`), 24);
     assert.equal(await value('SELECT sum(jsonb_array_length(cases))::int FROM mambo_private.testsets'), 168);
     assert.equal(await value(`SELECT count(*)::int FROM pg_class c JOIN pg_namespace n ON c.relnamespace=n.oid
-      WHERE c.relkind='r' AND c.relrowsecurity AND ((n.nspname='public' AND c.relname LIKE 'mambo_%') OR n.nspname='mambo_private')`), 14);
+      WHERE c.relkind='r' AND c.relrowsecurity AND ((n.nspname='public' AND c.relname LIKE 'mambo_%') OR n.nspname='mambo_private')`), 15);
     await role('anon');
+    await rejectsPermission(() => rows('SELECT * FROM public.mambo_problems'));
+    await rejectsPermission(() => rows('SELECT * FROM public.mambo_problem_catalogs'));
+    await rejectsPermission(() => value("SELECT public.mambo_visible('MBO001')"));
+    await asMember(alice);
     assert.equal(await value('SELECT count(*)::int FROM public.mambo_problems'), 24);
+    assert.equal(await value("SELECT entries->0->>'slug' FROM public.mambo_problem_catalogs WHERE folder='TDDL26_Dong'"), 'TDDL26_DONG_D13LINE2');
+    await role('anon');
     assert.equal((await value('SELECT public.mambo_health()')).online, false);
     await rejectsPermission(() => rows('SELECT cases FROM mambo_private.testsets LIMIT 1'));
     await rejectsPermission(() => rows('SELECT * FROM public.mambo_submissions'));
@@ -523,7 +529,7 @@ async function exercise() {
     assert.equal(await value('SELECT count(*)::int FROM public.mambo_contest_problems WHERE contest_id=$1', [icpc]), 1);
     await assert.rejects(() => submit(alice, groupSlug), /kỳ thi/);
     await role('anon');
-    assert.equal(await value('SELECT count(*)::int FROM public.mambo_problems WHERE slug=$1', [groupSlug]), 0);
+    await rejectsPermission(() => value('SELECT count(*)::int FROM public.mambo_problems WHERE slug=$1', [groupSlug]));
   });
   async function contestAttempt(user, contest, minute, verdict, score) {
     const id = await submit(user, groupSlug, source, randomUUID(), contest);
