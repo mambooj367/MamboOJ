@@ -87,7 +87,7 @@ export function placeTree({vertices,edges},root){
   const sorted=vertices.slice().sort(compareVertices)
   const roots=[treeRoot(vertices,root),...sorted].filter(label=>label!=null)
   const visited=new Set(),nodes=new Map()
-  const xGap=72,yGap=82,padding=66
+  const xGap=112,yGap=114,padding=66
   let nextLeaf=0,maxDepth=0
   for(const label of roots){
     if(visited.has(label))continue
@@ -188,7 +188,7 @@ export function edgeShape(a,b,edge,directed){
     const end=`${a.x+16+(directed?2:0)} ${a.y-16}`
     return {
       path:`M ${start} C ${a.x-reach} ${a.y-reach} ${a.x+reach} ${a.y-reach} ${end}`,
-      x:a.x,y:a.y-reach*.78-5,
+      x:a.x,y:a.y-reach*.78-11,
     }
   }
 
@@ -203,9 +203,12 @@ export function edgeShape(a,b,edge,directed){
     return {x:node.x+vx*offset,y:node.y+vy*offset}
   }
   const start=trim(a,nodeRadius+1),end=trim(b,nodeRadius+(directed?6:1))
+  // Put the weight beside the curve, independent of the direction in which it was entered.
+  const labelSide=edge.bend?Math.sign(edge.bend):(dy>0||dy===0&&dx>0?-1:1)
+  const labelOffset=14*labelSide/distance
   return {
     path:`M ${start.x} ${start.y} Q ${cx} ${cy} ${end.x} ${end.y}`,
-    x:(start.x+2*cx+end.x)/4,
-    y:(start.y+2*cy+end.y)/4-8,
+    x:(start.x+2*cx+end.x)/4-dy*labelOffset,
+    y:(start.y+2*cy+end.y)/4+dx*labelOffset,
   }
 }

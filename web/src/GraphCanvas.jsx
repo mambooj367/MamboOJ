@@ -228,7 +228,7 @@ export function GraphCanvas({
           onClick={event=>{event.stopPropagation();onEdge(edge.id)}} onKeyDown={event=>keyboardActivate(event,()=>onEdge(edge.id))}>
           <path className="graph-edge-hit" d={shape.path}/>
           <path className="graph-edge-line" d={shape.path} markerEnd={directed?`url(#${arrow})`:undefined}/>
-          {edge.weight&&<text className="graph-weight" x={shape.x} y={shape.y}>{edge.weight}</text>}
+          {edge.weight&&<text className="graph-weight" x={shape.x} y={shape.y} dominantBaseline="central">{edge.weight}</text>}
         </g>
       })}
       {graph.vertices.map(label=>{
