@@ -1,6 +1,20 @@
 .problem-workspace{container-type:inline-size}
 .problem-workspace-heading,.problem-workspace-content{min-width:0}
 .problem-workspace-heading{position:relative;z-index:2}
+.problem-submissions-toggle{flex:none}
+.problem-statement-content,.problem-submissions{min-width:0}
+.problem-submissions-layout{display:grid;grid-template-columns:minmax(0,1fr) clamp(320px,32%,430px);gap:18px;align-items:start}
+.problem-submissions-layout>.problem-submissions{grid-area:1/2}
+.problem-submissions-layout>.problem-statement-content{grid-area:1/1}
+.problem-submissions .tabs{gap:6px}
+.problem-submissions .tabs button{font-size:13px}
+.problem-submissions .scroll{max-height: min(64dvh, 38rem);overflow:auto}
+.problem-submissions :is(th,td){padding:9px 10px}
+@container(max-width:850px){
+  .problem-submissions-layout{grid-template-columns:minmax(0,1fr)}
+  .problem-submissions-layout>.problem-submissions{grid-area:1/1}
+  .problem-submissions-layout>.problem-statement-content{grid-area:2/1}
+}
 .problem-workspace-layout.has-tools{
   display:grid;align-items:start;
   grid-template-columns:minmax(0,var(--problem-left)) 17px minmax(0,var(--problem-right));

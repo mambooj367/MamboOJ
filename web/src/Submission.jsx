@@ -1,5 +1,5 @@
 import {useLanguage} from './language'
-import React, {useRef, useState} from 'react'
+import React, {useId, useRef, useState} from 'react'
 import Prism from 'prismjs'
 import 'prismjs/components/prism-c'
 import 'prismjs/components/prism-cpp'
@@ -10,7 +10,7 @@ import DOMPurify from 'dompurify'
 import 'katex/dist/katex.min.css'
 import {db,value,rows,rpc,useLoad,dateText,langs,go,profilePath,resubmitPath} from './api'
 import {Alert,Empty,Gate,Icon,Link,MemberName,PageTitle,Rating,Verdict} from './ui'
-import {canonicalProblemSlug,csesGroup,tddlDongFolder,tddlFolder,tddlNDungFolder,tddlProblemFolder,tddlThuanFolder} from './problemMetadata'
+import {canonicalProblemSlug,csesGroup,problemSlugAliases,tddlDongFolder,tddlFolder,tddlNDungFolder,tddlProblemFolder,tddlThuanFolder} from './problemMetadata'
 import ProblemWorkspace from './ProblemWorkspace'
 import {ProblemStatus} from './ProblemStatus'
 import {accountRequest} from './Account'
@@ -91,6 +91,8 @@ function ProblemTags({tags}){
 
 export function Detail({problem,contest,session,profile,health,stats,readingOnly=false}){
  const {tr,language}=useLanguage()
+  const [showSubmissions,setShowSubmissions]=useState(false)
+  const submissionsId=useId()
 
   if(!problem)return <><PageTitle title={tr("Đề bài")}/><Empty>{tr("Không tìm thấy bài hoặc bài chưa mở.")}</Empty></>
   const category=csesGroup(problem)
@@ -101,32 +103,42 @@ export function Detail({problem,contest,session,profile,health,stats,readingOnly
   const back=contest?'contests/'+contest:backList+(backList.includes('?')?'&':'?')+'returnTo='+encodeURIComponent(canonicalProblemSlug(problem.slug))
   const title=<>{problem.title}<ProblemStatus slug={problem.slug} stats={stats}/></>
   return <ProblemWorkspace key={JSON.stringify([problem.slug,contest])} title={title} subtitle={canonicalProblemSlug(problem.slug)}
+    action={<button type="button" className="button secondary problem-submissions-toggle" aria-expanded={showSubmissions}
+      aria-controls={submissionsId} onClick={()=>setShowSubmissions(value=>!value)}><Icon name="list" size={18}/>{tr('Bài nộp')}</button>}
     back={<Link to={back} className="textlink" onClick={event=>{
       if(contest||event.button!==0||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return
       event.preventDefault()
       go(back)
     }}>‹ {contest?tr("Về kỳ thi"):category?tr('Thư mục CSES'):folder||tr("Kho bài tập")}</Link>}>
-    {readingOnly&&<Alert>{tr('Bài này đang chờ nhập bộ test hoặc kiểu chấm phù hợp để mở nộp bài.')}</Alert>}
-    <div className="detail-grid"><section className="panel facts">
-      <h2>{tr("Thông tin bài")}</h2>
-      <dl>
-        <div><dt>Rating</dt><dd><Rating value={problem.rating}/></dd></div>
-        <div><dt>{tr("Thời gian")}</dt><dd>{(problem.time_ms/1000).toLocaleString(language==='en'?'en-US':'vi-VN')}{tr(" giây")}</dd></div>
-        <div><dt>{tr("Bộ nhớ")}</dt><dd>{problem.memory_mb} MiB</dd></div>
-        <div><dt>{tr("Điểm")}</dt><dd>{problem.points||100}</dd></div>
-        <div><dt>{tr('Người đăng')}</dt><dd className="attribution">Mambo367</dd></div>
-        {problem.author&&<div><dt>{tr('Tác giả')}</dt><dd className="attribution">{problem.author}</dd></div>}
-        <div><dt>{tr('Nguồn')}</dt><dd className="attribution">{category&&problem.cses_id?<a className="textlink" href={'https://cses.fi/problemset/task/'+problem.cses_id} target="_blank" rel="noreferrer">CSES Problem Set</a>:tr(source||'Chưa ghi nguồn')}</dd></div>
-      </dl>
-      {category&&problem.cses_id&&<p className="cses-credit"><small>{tr('Bản dịch tiếng Việt lấy từ bộ sưu tập của')} <a className="textlink" href="https://github.com/ntanthedev/CSES-Problems-set/tree/dbc77ad8d2f7438379c46975f9ecc9dcb069c251" target="_blank" rel="noreferrer">ntanthedev</a>. {tr('MamboOJ định dạng lại nội dung đề.')} <Link className="textlink" to="credits">{tr('Ghi công và nguồn')}</Link></small></p>}
-      <ProblemTags key={problem.slug} tags={problem.tags}/>
-    </section><article className="panel article">
-      <Text text={problem.statement}/>
-      {[[problem.input_format,tr("Dữ liệu vào")],[problem.output_format,tr("Dữ liệu ra")],[problem.constraints,tr("Ràng buộc")]].map(([body,title])=>body&&<section key={title}><h2>{title}</h2><Text text={body}/></section>)}
-      {problem.samples?.length>0&&<section><h2>{tr("Ví dụ")}</h2>{problem.samples.map((sample,i)=><div className="sample" key={i}>{[['Input',sample.input],['Output',sample.output]].map(([label,content])=><div className="sample-box" key={label}><div><strong>{label}</strong></div><div className="sample-copy-box"><pre>{content}</pre><button className="textlink sample-copy" type="button" onClick={e=>copy(content,e.currentTarget,tr)}>{tr("Sao chép")}</button></div></div>)}</div>)}</section>}
-    </article></div>
-    {!readingOnly&&<SubmitForm key={JSON.stringify([problem.slug,contest,session?.user.id])} embedded
-      problem={problem} contest={contest} session={session} profile={profile} health={health}/>}
+    <div className={showSubmissions?'problem-submissions-layout':undefined}>
+      <aside id={submissionsId} className="problem-submissions" hidden={!showSubmissions} aria-label={tr('Bài nộp')}>
+        {showSubmissions&&<Submissions key={JSON.stringify([problem.slug,session?.user.id])} session={session}
+          profile={profile} problemSlug={problem.slug}/>}
+      </aside>
+      <div className="problem-statement-content">
+        {readingOnly&&<Alert>{tr('Bài này đang chờ nhập bộ test hoặc kiểu chấm phù hợp để mở nộp bài.')}</Alert>}
+        <div className="detail-grid"><section className="panel facts">
+          <h2>{tr("Thông tin bài")}</h2>
+          <dl>
+            <div><dt>Rating</dt><dd><Rating value={problem.rating}/></dd></div>
+            <div><dt>{tr("Thời gian")}</dt><dd>{(problem.time_ms/1000).toLocaleString(language==='en'?'en-US':'vi-VN')}{tr(" giây")}</dd></div>
+            <div><dt>{tr("Bộ nhớ")}</dt><dd>{problem.memory_mb} MiB</dd></div>
+            <div><dt>{tr("Điểm")}</dt><dd>{problem.points||100}</dd></div>
+            <div><dt>{tr('Người đăng')}</dt><dd className="attribution">Mambo367</dd></div>
+            {problem.author&&<div><dt>{tr('Tác giả')}</dt><dd className="attribution">{problem.author}</dd></div>}
+            <div><dt>{tr('Nguồn')}</dt><dd className="attribution">{category&&problem.cses_id?<a className="textlink" href={'https://cses.fi/problemset/task/'+problem.cses_id} target="_blank" rel="noreferrer">CSES Problem Set</a>:tr(source||'Chưa ghi nguồn')}</dd></div>
+          </dl>
+          {category&&problem.cses_id&&<p className="cses-credit"><small>{tr('Bản dịch tiếng Việt lấy từ bộ sưu tập của')} <a className="textlink" href="https://github.com/ntanthedev/CSES-Problems-set/tree/dbc77ad8d2f7438379c46975f9ecc9dcb069c251" target="_blank" rel="noreferrer">ntanthedev</a>. {tr('MamboOJ định dạng lại nội dung đề.')} <Link className="textlink" to="credits">{tr('Ghi công và nguồn')}</Link></small></p>}
+          <ProblemTags key={problem.slug} tags={problem.tags}/>
+        </section><article className="panel article">
+          <Text text={problem.statement}/>
+          {[[problem.input_format,tr("Dữ liệu vào")],[problem.output_format,tr("Dữ liệu ra")],[problem.constraints,tr("Ràng buộc")]].map(([body,title])=>body&&<section key={title}><h2>{title}</h2><Text text={body}/></section>)}
+          {problem.samples?.length>0&&<section><h2>{tr("Ví dụ")}</h2>{problem.samples.map((sample,i)=><div className="sample" key={i}>{[['Input',sample.input],['Output',sample.output]].map(([label,content])=><div className="sample-box" key={label}><div><strong>{label}</strong></div><div className="sample-copy-box"><pre>{content}</pre><button className="textlink sample-copy" type="button" onClick={e=>copy(content,e.currentTarget,tr)}>{tr("Sao chép")}</button></div></div>)}</div>)}</section>}
+        </article></div>
+        {!readingOnly&&<SubmitForm key={JSON.stringify([problem.slug,contest,session?.user.id])} embedded
+          problem={problem} contest={contest} session={session} profile={profile} health={health}/>}
+      </div>
+    </div>
   </ProblemWorkspace>
 }
 function CodeEditor({language,code,change}){
@@ -258,26 +270,41 @@ function Submitter({row}){
   </>
 }
 
-export function Submissions({session,profile,id,problems}){
+export function Submissions({session,profile,id,problems,problemSlug}){
  const {tr,language}=useLanguage()
 
+  const compact=Boolean(problemSlug)
+  const userId=session?.user.id
+  const isAdmin=Boolean(profile?.is_admin)
+  const listLimit=100
   const [all,setAll]=useState(false),[error,setError]=useState(''),[busy,setBusy]=useState(false),[showSource,setShowSource]=useState(false),[source,setSource]=useState(null)
   const query=useLoad(async()=>{
-    if(!profile?.enabled)return {all,entries:[]}
-    function submissions(extra){
-      const fields=id?'*':'id,slug,user_id,contest_id,language,state,verdict,time_ms,score,created_at'
-      const join=all&&!id?'!inner':''
-      const query=rows('submissions',fields+',submitter:mambo_profiles'+join+'(handle,username,is_admin'+extra+')')
-      if(id)return query.eq('id',id).limit(1)
-      const list=query.order('created_at',{ascending:false}).limit(100)
-      return all?list.eq('submitter.is_admin',false):list.eq('user_id',session.user.id)
+    if(!userId||!profile?.enabled)return {all,entries:[]}
+    async function read(allMembers){
+      function submissions(extra){
+        const fields=id?'*':'id,slug,user_id,contest_id,language,state,verdict,time_ms,score,created_at'
+        const join=allMembers?'!inner':''
+        const query=rows('submissions',fields+',submitter:mambo_profiles'+join+'(handle,username,is_admin'+extra+')')
+        if(id)return query.eq('id',id).limit(1)
+        if(problemSlug)query.in('slug',problemSlugAliases(problemSlug))
+        const list=query.order('created_at',{ascending:false}).limit(listLimit)
+        return allMembers?list.eq('submitter.is_admin',false):list.eq('user_id',userId)
+      }
+      let result=await submissions(',banner_rank,rating')
+      if(result.error?.code==='42703')result=await submissions(',banner_rank')
+      return value(result.error?.code==='42703'?submissions(''):result)
     }
-    let result=await submissions(',banner_rank,rating')
-    if(result.error?.code==='42703')result=await submissions(',banner_rank')
-    const entries=await value(result.error?.code==='42703'?submissions(''):result)
-    return {all,entries:id?entries.filter(row=>!row.submitter?.is_admin||row.user_id===session.user.id):entries}
-  },[session?.user.id,profile?.enabled,id,all],id?1800:6000)
-  if(!profile?.enabled)return <><PageTitle title={tr("Bài nộp")}/><Gate session={session} profile={profile}/></>
+    if(compact&&all&&isAdmin){
+      // Keep admin submissions private to their submitter, including in the problem history.
+      const [members,own]=await Promise.all([read(true),read(false)])
+      const distinct=new Map([...members,...own].map(row=>[row.id,row]))
+      const entries=[...distinct.values()].sort((a,b)=>Date.parse(b.created_at)-Date.parse(a.created_at)).slice(0,listLimit)
+      return {all,entries}
+    }
+    const entries=await read(all&&!id)
+    return {all,entries:id?entries.filter(row=>!row.submitter?.is_admin||row.user_id===userId):entries}
+  },[userId,profile?.enabled,id,all,problemSlug,isAdmin],id?1800:6000)
+  if(!userId||!profile?.enabled)return <>{!compact&&<PageTitle title={tr("Bài nộp")}/>}<Gate session={session} profile={profile}/></>
   const entries=query.data?.all===all?query.data.entries:null
   const loading=query.loading||(!entries&&!query.error)
   const row=entries?.[0]
@@ -301,16 +328,16 @@ export function Submissions({session,profile,id,problems}){
       {showSource&&source&&<><pre className="source">{source.source}</pre>{source.diagnostic&&<pre className="source diagnostic">{source.diagnostic}</pre>}</>}
     </section>}
   </>
-  return <><PageTitle title={tr("Bài nộp")}/>
+  return <>{!compact&&<PageTitle title={tr("Bài nộp")}/>}
     <Alert>{query.error}</Alert><section className="panel">
-    <div className="tabs"><button type="button" aria-pressed={!all} className={!all?'active':''} onClick={()=>setAll(false)}>{tr("Của tôi")}</button><button type="button" aria-pressed={all} className={all?'active':''} onClick={()=>setAll(true)}>{tr("Tất cả")}</button></div>
+    <div className="tabs"><button type="button" aria-pressed={!all} className={!all?'active':''} onClick={()=>setAll(false)}>{tr(compact?"Bài nộp của tôi":"Của tôi")}</button><button type="button" aria-pressed={all} className={all?'active':''} onClick={()=>setAll(true)}>{tr(compact?"Tất cả bài nộp":"Tất cả")}</button></div>
     <ContentMotion revision={all} ready={Boolean(entries)} className="tab-content">
     <div className="scroll"><table>
-      <thead><tr><th scope="col">{tr("Mã bài nộp")}</th><th>{tr("Bài tập")}</th><th>{tr("Người nộp")}</th><th>{tr("Ngôn ngữ")}</th><th>{tr("Kết quả")}</th><th>{tr("Thời gian")}</th><th>{tr("Điểm")}</th><th>{tr("Đã nộp")}</th></tr></thead>
+      <thead><tr><th scope="col">{tr("Mã bài nộp")}</th>{!compact&&<th>{tr("Bài tập")}</th>}<th>{tr("Người nộp")}</th>{!compact&&<th>{tr("Ngôn ngữ")}</th>}<th>{tr("Kết quả")}</th>{!compact&&<th>{tr("Thời gian")}</th>}<th>{tr("Điểm")}</th>{!compact&&<th>{tr("Đã nộp")}</th>}</tr></thead>
       <tbody>{entries?.map(s=><tr key={s.id}>
         <td><Link className="textlink mono" to={'submissions/'+s.id} title={s.id}>{s.id.slice(0,8)}</Link></td>
-        <td><Link className="problem-link" to={'problems/'+s.slug+(s.contest_id?'?contest='+encodeURIComponent(s.contest_id):'')}>{titleFor(s.slug)}</Link></td>
-        <td><Submitter row={s}/></td><td>{langs[s.language]}</td><td><Verdict row={s}/></td><td>{usage(s.time_ms,'ms')}</td><td>{s.score??'—'}</td><td>{dateText(s.created_at,language)}</td>
+        {!compact&&<td><Link className="problem-link" to={'problems/'+s.slug+(s.contest_id?'?contest='+encodeURIComponent(s.contest_id):'')}>{titleFor(s.slug)}</Link></td>}
+        <td><Submitter row={s}/></td>{!compact&&<td>{langs[s.language]}</td>}<td><Verdict row={s}/></td>{!compact&&<td>{usage(s.time_ms,'ms')}</td>}<td>{s.score??'—'}</td>{!compact&&<td>{dateText(s.created_at,language)}</td>}
       </tr>)}</tbody>
     </table></div>
     {!entries?.length&&<Empty>{loading?tr("Đang tải…"):tr("Chưa có bài nộp nào.")}</Empty>}

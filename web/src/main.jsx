@@ -191,7 +191,7 @@ function App(){
        if(!id)return <><Alert>{statementFolder&&catalog.error}</Alert><Problemset key={routeKey} problems={problemset} stats={stats} params={route.params} canViewTddl={canViewTddl}
          loading={list.loading||(showFolderCatalog&&!statements&&!catalog.error)}/></>
        if(loadingProblem||loadingFolder)return <Empty>{tr('Đang tải đề bài…')}</Empty>
-       return <><Alert>{problemError}</Alert>{csesId?<CsesProblem id={csesId} stats={stats}/>:<Detail {...shared} problem={problem||staticStatement} contest={contestId} health={health.data} stats={stats} readingOnly={Boolean(readOnlyFolder)}/>}</>
+       return <><Alert>{problemError}</Alert>{csesId?<CsesProblem {...shared} id={csesId} stats={stats}/>:<Detail {...shared} problem={problem||staticStatement} contest={contestId} health={health.data} stats={stats} readingOnly={Boolean(readOnlyFolder)}/>}</>
      }
      case 'submit': {
        if(loadingProblem||loadingFolder)return <Empty>{tr('Đang tải đề bài…')}</Empty>
