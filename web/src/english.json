@@ -302,7 +302,7 @@
   "Ví dụ": "Example",
   "Thêm ví dụ": "Add example",
   "Tệp test riêng tư": "Private test file",
-  "Định dạng trong docs/DEPLOY.md. Khi sửa bài, để trống để dùng bộ test hiện có.": "See docs/DEPLOY.md for the format. Leave this blank when editing to keep the current tests.",
+  "Chọn .json hoặc .json.gz. Khi sửa bài, để trống để dùng bộ test hiện có.": "Choose .json or .json.gz. Leave this blank when editing to keep the current tests.",
   "Công bố trong kho bài": "Publish in the problemset",
   "Lưu bài": "Save problem",
   "Đóng": "Close",

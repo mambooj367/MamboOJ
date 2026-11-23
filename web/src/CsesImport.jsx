@@ -2,6 +2,7 @@ import React,{useState} from 'react'
 import {db,rows,value} from './api'
 import {useLanguage} from './language'
 import {Alert} from './ui'
+import {readGzipJson} from './readGzipJson'
 import {canonicalProblemSlug,problemSlugAliases,tddlDongFolder,tddlFolder,tddlFolders,tddlNDungFolder,tddlProblemFolder,tddlThuanFolder} from './problemMetadata'
 
 const mib=1024*1024
@@ -18,21 +19,8 @@ async function readPackage(file,folder){
   const isTddl=Boolean(folder)
   const {format,maxProblems,maxGroups}=isTddl?packageLimits[folder]:csesLimits
   if(file.size>(isTddl?24:8)*mib)throw new Error(isTddl?'Gói đề và test vượt quá 24 MiB.':'Gói CSES vượt quá 8 MiB.')
-  const reader=file.stream().pipeThrough(new DecompressionStream('gzip')).getReader()
-  const chunks=[]
-  let bytes=0
-  try{
-    while(true){
-      const {value:chunk,done}=await reader.read()
-      if(done)break
-      bytes+=chunk.byteLength
-      if(bytes>(isTddl?64:32)*mib)throw new Error(isTddl?'Nội dung giải nén vượt quá 64 MiB.':'Nội dung giải nén vượt quá 32 MiB.')
-      chunks.push(chunk)
-    }
-  }finally{
-    await reader.cancel()
-  }
-  const bundle=JSON.parse(await new Blob(chunks).text())
+  const bundle=await readGzipJson(file,(isTddl?64:32)*mib,
+    isTddl?'Nội dung giải nén vượt quá 64 MiB.':'Nội dung giải nén vượt quá 32 MiB.')
   const invalid=new Error(isTddl?'Gói đề và test không hợp lệ.':'Gói CSES không hợp lệ.')
   if(bundle?.format!==format||!Array.isArray(bundle.problems)||!bundle.problems.length||bundle.problems.length>maxProblems){
     throw invalid

@@ -5,6 +5,7 @@ import {Alert,Empty,Gate,Link,MemberName,PageTitle,Section,Verdict} from './ui'
 import {csesCategories,csesGroup,problemTextFields,tddlFolders,validRating} from './problemMetadata'
 import {CsesImport,TddlImport} from './CsesImport'
 import {ContentMotion} from './ContentMotion'
+import {readGzipJson} from './readGzipJson'
 
 const emptyProblem={slug:'',title:'',tags:[],statement:'',input_format:'',output_format:'',constraints:'',samples:[],time_ms:2000,memory_mb:256,output_kb:1024,points:100,editorial:'',complexity:'',source:'',author:''}
 function ProblemForm({item,save,cancel}){
@@ -38,8 +39,13 @@ function ProblemForm({item,save,cancel}){
     if(csesCategory)info.cses_group=csesCategory
     if(Object.keys(en).length)info.en=en
     if(!item&&!file)throw new Error(tr("Chọn tệp JSON chứa test cho bài mới."))
-    if(file?.size>2*1024*1024)throw new Error(tr("Giới hạn tệp test 2 MiB."))
-    const data=file?JSON.parse(await file.text()):null
+    const testLimit=2*1024*1024
+    const limitMessage=tr("Giới hạn tệp test 2 MiB.")
+    if(file?.size>testLimit)throw new Error(limitMessage)
+    let data=null
+    if(file){
+      data=/\.gz$/i.test(file.name)?await readGzipJson(file,testLimit,limitMessage):JSON.parse(await file.text())
+    }
     const tests=Array.isArray(data)?data:data?.cases||null
     if(file&&!Array.isArray(tests))throw new Error(tr("Tệp test cần danh sách cases."))
     const args={p_info:info,p_tests:tests,p_weights:data?.weights||null,p_publish:form.has('published')}
@@ -80,7 +86,7 @@ function ProblemForm({item,save,cancel}){
    <div className="form-row four">{[['time_ms',tr("Thời gian (ms)"),100,15000],['memory_mb',tr("Bộ nhớ (MiB)"),32,4096],['output_kb',tr("Đầu ra (KiB)"),16,8192],['points',tr("Điểm"),1,10000]].map(([k,v,min,max])=><label key={k}>{v}<input name={k} type="number" min={min} max={max} defaultValue={problem[k]||emptyProblem[k]} required/></label>)}</div>
    {samples.map((s,i)=><div className="form-row" key={i}>{[['input','Input'],['output','Output']].map(([k,label])=><label key={k}>{tr("Ví dụ ")}{i+1} · {label}<textarea value={s[k]} rows={2} onChange={e=>setSamples(samples.map((p,n)=>n===i?{...p,[k]:e.target.value}:p))}/></label>)}</div>)}
    <button className="button secondary" type="button" onClick={()=>setSamples([...samples,{input:'',output:''}])}>{tr("Thêm ví dụ")}</button>
-   <label>{tr("Tệp test riêng tư")}<input type="file" accept=".json,application/json" onChange={e=>setFile(e.target.files[0]||null)}/><small>{tr("Định dạng trong docs/DEPLOY.md. Khi sửa bài, để trống để dùng bộ test hiện có.")}</small></label>
+   <label>{tr("Tệp test riêng tư")}<input type="file" accept=".json,.gz,application/json,application/gzip" onChange={e=>setFile(e.target.files[0]||null)}/><small>{tr("Chọn .json hoặc .json.gz. Khi sửa bài, để trống để dùng bộ test hiện có.")}</small></label>
    <label className="inline"><input type="checkbox" name="published" defaultChecked={item?.published??true}/>{tr(" Công bố trong kho bài")}</label>
    <div className="inline"><button className="button">{tr("Lưu bài")}</button><button className="button secondary" type="button" onClick={cancel}>{tr("Đóng")}</button></div>
  </form>
