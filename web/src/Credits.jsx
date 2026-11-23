@@ -18,7 +18,6 @@ export function Credits(){
       <p>{tr('Đề gốc và tên tác giả, nếu có, nằm trên từng trang CSES. MamboOJ định dạng lại nội dung lấy từ bộ sưu tập của ntanthedev, gồm bản dịch tiếng Việt.')} <CreditLink href="https://cses.fi/problemset/">CSES Problem Set</CreditLink> · <CreditLink href="https://github.com/ntanthedev/CSES-Problems-set/tree/dbc77ad8d2f7438379c46975f9ecc9dcb069c251">ntanthedev</CreditLink></p>
       <p>{tr('README của bộ sưu tập ghi CC BY-SA 4.0 cho văn bản đề. Điều khoản của CSES gốc và giấy phép của dữ liệu chấm, hình minh họa vẫn cần được xác nhận từ nguồn phát hành.')} <CreditLink href="https://github.com/ntanthedev/CSES-Problems-set/blob/dbc77ad8d2f7438379c46975f9ecc9dcb069c251/README.MD">README · CC BY-SA 4.0</CreditLink></p>
       <p>{tr('Dự án MamboOJ hoạt động độc lập với CSES.')}</p>
-      <p>{tr('Kho MBO001–MBO024 ghi tác giả Mambo367. Các bộ Trại đông Đà Lạt 2026 dẫn theo tài liệu đề tương ứng. Một số bài thuộc bộ Đông có liên kết đến PDF trên HNOJ.')} <CreditLink href="https://hnoj.edu.vn/">HNOJ</CreditLink></p>
     </section>
     <section aria-labelledby="font-credits">
       <h2 id="font-credits">{tr('Font chữ')}</h2>
