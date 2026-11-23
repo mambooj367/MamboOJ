@@ -16,17 +16,19 @@ export function parseGraph(source){
   const vertices=new Set(),edges=[]
   const lines=source.split(/\r?\n/)
   for(const [index,line] of lines.entries()){
-    if(!line.trim())continue
-    const [from,to,weight,...extra]=line.trim().split(/\s+/)
+    const text=line.trim()
+    if(!text)continue
+    const [,from,to,label='']=text.match(/^(\S+)(?:\s+(\S+)(?:\s+(.+))?)?$/s)
+    const weight=label.length>=2&&label.startsWith('"')&&label.endsWith('"')?label.slice(1,-1):label
     const validLabel=label=>/^[\p{L}\p{N}_-]{1,12}$/u.test(label)
-    if(extra.length||!validLabel(from)||(to&&!validLabel(to))||
-      (weight&&(weight.length>18||!Number.isFinite(Number(weight))))){
-      return {error:'Dòng phải có dạng u, u v hoặc u v w với trọng số là số.',line:index+1}
+    if(!validLabel(from)||(to&&!validLabel(to))){
+      return {error:'Dòng phải có dạng u, u v hoặc u v w.',line:index+1}
     }
+    if([...weight].length>18)return {error:'Trọng số dài tối đa 18 ký tự.',line:index+1}
     vertices.add(from)
     if(to){
       vertices.add(to)
-      edges.push({id:'line-'+index,from,to,weight:weight??''})
+      edges.push({id:'line-'+index,from,to,weight})
     }
     if(vertices.size>graphLimits.vertices||edges.length>graphLimits.edges){
       return {error:'Giới hạn 100 đỉnh và 400 cạnh.',line:index+1}
@@ -38,7 +40,12 @@ export function parseGraph(source){
 export function graphText({vertices,edges}){
   const connected=new Set(edges.flatMap(({from,to})=>[from,to]))
   return [
-    ...edges.map(({from,to,weight})=>weight?`${from} ${to} ${weight}`:`${from} ${to}`),
+    ...edges.map(({from,to,weight})=>{
+      const edge=`${from} ${to}`
+      if(!weight)return edge
+      const quote=/\s/.test(weight)||(weight.startsWith('"')&&weight.endsWith('"'))
+      return edge+' '+(quote?`"${weight}"`:weight)
+    }),
     ...vertices.filter(node=>!connected.has(node)),
   ].join('\n')
 }

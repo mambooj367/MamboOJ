@@ -267,6 +267,7 @@ function GraphEditorView({embedded,startBlank,storage}){
             <span>{tr('Dữ liệu đồ thị')}</span>
             <textarea className="graph-input mono" spellCheck={false} autoCapitalize="off" maxLength={20000} rows={11}
               value={draft??graphText(graph)} aria-invalid={Boolean(error)} onChange={event=>editGraph(event.target.value)}/>
+            <small>{tr('Ví dụ nhập 1 2 "1 2" để đặt trọng số 1 2 cho cạnh nối đỉnh 1 và 2.')}</small>
           </label>
           <Alert>{error?tr('Dòng')+' '+error.line+' · '+tr(error.error):''}</Alert>
           <div className="graph-tree-controls">

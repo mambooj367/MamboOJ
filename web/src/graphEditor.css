@@ -122,7 +122,7 @@
 .graph-edge:is(.active,:hover,:focus-visible:not(:where([data-pointer-focus] *))) .graph-edge-line{stroke:var(--graph-tone,var(--primary));stroke-width:3}
 .graph-edge:focus,.graph-vertex:focus{outline:none}
 .graph-weight,.graph-vertex-label{pointer-events:none;text-anchor:middle;fill:var(--text);font-weight:700}
-.graph-weight{font:700 13px Inter,system-ui,sans-serif;stroke:var(--input);stroke-width:5px;paint-order:stroke}
+.graph-weight{font:700 13px Inter,system-ui,sans-serif;stroke:var(--input);stroke-width:5px;paint-order:stroke;white-space:pre}
 .graph-vertex-target{fill:transparent}
 .graph-vertex-ring{fill:none;stroke:transparent;stroke-width:2}
 .graph-vertex-body{fill:var(--vertex-fill,var(--graph-node));stroke:var(--graph-tone,var(--graph-edge));stroke-width:2px}
