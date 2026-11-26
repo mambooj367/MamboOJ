@@ -24,6 +24,7 @@ export const nctFolder='nct-2627-lan-i'
 export const nctTitle='NCT - 2627 - Lần I'
 export const examFolders=[examFolder,schoolTeamFolder,nctFolder]
 export const nctSlugs=['NCT2627I_BTSTR','NCT2627I_VANCHUYEN','NCT2627I_MATRAN','NCT2627I_TPTMDT']
+export const isNctProblem=slug=>/^NCT2627I_/i.test(slug??'')
 
 const sourceLabels=new Map([
   ['cses.fi','CSES Problem Set'],

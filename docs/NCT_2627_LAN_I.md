@@ -2,6 +2,8 @@
 
 Bộ luyện tập ghi nguồn đề thi chọn đội tuyển cấp trường môn Tin học, lần I năm học 2026–2027, Trường THPT Chuyên Nguyễn Chí Thanh, Lâm Đồng. Sau khi đăng nhập, mở **Kho bài → Đề thi → Chọn Đội Tuyển Cấp Trường → NCT - 2627 - Lần I**.
 
+Bộ đề dành cho quản trị viên và tài khoản đã duyệt có rank **Orz**. Quản trị viên có thể gán rank trong **Quản trị → Thành viên → Rank banner**.
+
 | Thứ tự | Bài | Điểm trong đề | Số test từng nhóm | Tỉ trọng từng nhóm |
 | ---: | --- | ---: | --- | --- |
 | 1 | BTSTR · Chuỗi đẹp | 6 | 35 / 15 | 70% / 30% |
@@ -13,6 +15,6 @@ Mỗi nhóm được điểm khi qua toàn bộ test của nhóm. Đề trên Ma
 
 ## Nhập bộ đề
 
-1. Chạy migration 029 trong Supabase SQL Editor. [029_exam_test_inputs.sql](../db/029_exam_test_inputs.sql)
+1. Chạy migration 029 và 030 theo thứ tự trong Supabase SQL Editor. [029_exam_test_inputs.sql](../db/029_exam_test_inputs.sql) · [030_nct_orz_access.sql](../db/030_nct_orz_access.sql)
 2. Cập nhật Judge Worker và khởi động lại. Worker cũ bỏ qua các bài nộp có test nén cho đến khi worker mới nhận chấm. [Cập nhật worker](WORKER.md#cập-nhật-checker-trên-máy-chấm)
 3. Tải gói `.json.gz` trong kho Git riêng. Mở **Quản trị → Bài tập → Nhập bộ đề NCT - 2627 - Lần I**, chọn gói rồi bấm **Nhập và công bố**. Có thể nhập lại nếu bị gián đoạn. Các bài đã có được giữ nguyên. [Tải gói NCT](https://github.com/mambooj367/MamboOJ/blob/testsets/nct-2627-lan-i/db/imports/NCT-2627-Lan-I.json.gz)

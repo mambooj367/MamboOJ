@@ -12,7 +12,7 @@ import {PolicyLinks,SitePolicy,policyTitles} from './SitePolicies'
 import {ContentMotion} from './ContentMotion'
 import {MotionProvider} from './motion'
 import {JudgeLauncherSetup,JudgePowerButton,useJudgeLauncher} from './JudgeLauncher'
-import {canonicalProblemSlug,examFolders,isTddlProblem,localizeProblem,meetInMiddleFolder,problemSlugAliases,tddlDongFolder,tddlFolders,tddlNDungFolder,tddlProblemFolder,tddlRoot,tddlThuanFolder} from './problemMetadata'
+import {canonicalProblemSlug,examFolders,isNctProblem,isTddlProblem,localizeProblem,meetInMiddleFolder,nctFolder,problemSlugAliases,tddlDongFolder,tddlFolders,tddlNDungFolder,tddlProblemFolder,tddlRoot,tddlThuanFolder} from './problemMetadata'
 import './style.css'
 import './interface.css'
 
@@ -64,7 +64,9 @@ function App(){
  const member=useLoad(()=>userId?value(rows('profiles').eq('id',userId).maybeSingle()):null,[userId])
  const profile=member.data?.id===userId?member.data:null
  const canViewTddl=Boolean(profile?.enabled&&profile.is_admin)
+ const canViewNct=Boolean(profile?.enabled&&(profile.is_admin||profile.banner_rank==='orz'))
  const tddlRoute=folder===tddlRoot||tddlFolders.includes(folder)||isTddlProblem(id)
+ const nctRoute=(!id&&folder===nctFolder)||isNctProblem(id)
  const isCses=/^CSES[1-9][0-9]{0,6}$/.test(id??'')
  const showFolderCatalog=canViewTddl&&page==='problems'&&!id&&(folder===tddlRoot||catalogFolders.includes(folder))
  const detailFolder=tddlProblemFolder(id)
@@ -111,9 +113,10 @@ function App(){
    if(!userId)query=query.like('slug','CSES%')
    const results=await value(query)
    return results.map(row=>row.info)
- },[authReady,userId,canViewTddl])
- const problems=useMemo(()=>(list.data??[]).filter(problem=>canViewTddl||(!isTddlProblem(problem.slug)&&(userId||/^CSES[1-9][0-9]{0,6}$/.test(problem.slug))))
-   .map(problem=>localizeProblem(problem,language)),[list.data,language,canViewTddl,userId])
+ },[authReady,userId,canViewTddl,canViewNct])
+ const problems=useMemo(()=>(list.data??[]).filter(problem=>(canViewNct||!isNctProblem(problem.slug))&&
+   (canViewTddl||(!isTddlProblem(problem.slug)&&(userId||/^CSES[1-9][0-9]{0,6}$/.test(problem.slug)))))
+   .map(problem=>localizeProblem(problem,language)),[list.data,language,canViewTddl,canViewNct,userId])
  const catalog=useLoad(async()=>{
    if(!statementFolder)return null
    const folders=statementFolder===tddlRoot?catalogFolders:[statementFolder]
@@ -146,7 +149,7 @@ function App(){
  const judgeStatus=!db?tr('Chưa kết nối'):health.data?.online?'Judge Online':health.data?'Judge Offline':tr('Chưa có tín hiệu')
  const refreshLabel=tr('Làm mới trạng thái trình chấm')
  const shouldLoadDetail=!!db&&authReady&&(page==='problems'||page==='submit')&&validId(id)
-   &&(!tddlRoute||canViewTddl)&&(!!userId||page==='problems'&&isCses)
+   &&(!tddlRoute||canViewTddl)&&(!nctRoute||canViewNct)&&(!!userId||page==='problems'&&isCses)
  const selected=useLoad(async()=>{
    if(!shouldLoadDetail)return null
    let selectedProblem
@@ -185,10 +188,14 @@ function App(){
        <Link className="button" to={accountTarget}>{tr('Đăng nhập')}</Link>
      </div>
    }
+   if((page==='problems'||page==='submit')&&nctRoute&&!canViewNct){
+     if(member.loading)return <Empty>{tr('Đang tải…')}</Empty>
+     return <Empty>{tr('Bộ đề này dành cho quản trị viên và thành viên rank Orz.')}</Empty>
+   }
    switch(page){
      case '':return <Home profile={profile} problems={problems} stats={stats} health={health.data}/>
      case 'problems': {
-       if(!id)return <><Alert>{statementFolder&&catalog.error}</Alert><Problemset key={routeKey} problems={problemset} stats={stats} params={route.params} canViewTddl={canViewTddl} signedIn={Boolean(userId)}
+       if(!id)return <><Alert>{statementFolder&&catalog.error}</Alert><Problemset key={routeKey} problems={problemset} stats={stats} params={route.params} canViewTddl={canViewTddl} canViewNct={canViewNct} signedIn={Boolean(userId)}
          loading={list.loading||(showFolderCatalog&&!statements&&!catalog.error)}/></>
        if(loadingProblem||loadingFolder)return <Empty>{tr('Đang tải đề bài…')}</Empty>
        return <><Alert>{problemError}</Alert>{csesId?<CsesProblem {...shared} id={csesId} stats={stats} fromFolder={folder}/>:<Detail {...shared} problem={problem||staticStatement} contest={contestId} health={health.data} stats={stats} fromFolder={folder} readingOnly={Boolean(readOnlyFolder)}/>}</>

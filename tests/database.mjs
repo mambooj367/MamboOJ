@@ -684,7 +684,7 @@ async function exercise() {
     await db.exec("UPDATE public.mambo_submissions SET state='Finished' WHERE state IN ('Pending','Running')");
     const tester = randomUUID();
     await db.query('INSERT INTO auth.users(id) VALUES ($1)', [tester]);
-    await db.query('UPDATE public.mambo_profiles SET enabled=true WHERE id=$1', [tester]);
+    await db.query("UPDATE public.mambo_profiles SET enabled=true,banner_rank='orz' WHERE id=$1", [tester]);
     const packedId = await submit(tester, slug);
     const regularId = await submit(tester);
     const older = await claim();
@@ -699,6 +699,55 @@ async function exercise() {
     assert.deepEqual(newer.cases, cases);
     assert.equal(await claim(claimId), null);
     assert.equal(await finish(newer.id, newer.lease), true);
+  });
+  await test('only admins and approved Orz members can read and submit NCT problems', async () => {
+    const slug = 'NCT2627I_BTSTR';
+    const orzMember = randomUUID(), unapprovedOrz = randomUUID(), tester = randomUUID();
+    await asOwner();
+    for (const id of [orzMember, unapprovedOrz, tester]) {
+      await db.query('INSERT INTO auth.users(id) VALUES ($1)', [id]);
+    }
+    await db.query('UPDATE public.mambo_profiles SET enabled=true WHERE id IN ($1,$2)', [orzMember,tester]);
+
+    await asMember(admin);
+    const setRank = (id, rank) => value('SELECT public.mambo_set_banner_rank($1,$2)', [id,rank]);
+    await setRank(orzMember,'orz');
+    await setRank(unapprovedOrz,'orz');
+    await setRank(tester,'tester');
+    await saveProblem({...info,slug}, privateCases, weights, true);
+    const contest = await value("SELECT public.mambo_save_contest(NULL,'Ranked practice',now()-interval '1 hour',now()+interval '1 hour','IOI',ARRAY[$1]::text[])", [slug]);
+    const visible = () => value('SELECT count(*)::int FROM public.mambo_problems WHERE slug=$1', [slug]);
+    const lineup = () => value('SELECT count(*)::int FROM public.mambo_contest_problems WHERE contest_id=$1', [contest]);
+    assert.equal(await visible(), 1);
+    assert.equal(await lineup(), 1);
+    assert.ok(await submit(admin, slug));
+    await role('anon');
+    assert.equal(await visible(), 0);
+
+    for (const id of [tester, unapprovedOrz]) {
+      await asMember(id);
+      assert.equal(await visible(), 0);
+      assert.equal(await lineup(), 0);
+      assert.equal(await value("SELECT count(*)::int FROM public.mambo_problems WHERE slug='MBO001'"), 1);
+      await rejectsPermission(() => submit(id, slug, source, randomUUID(), contest));
+    }
+
+    await asMember(orzMember);
+    assert.equal(await visible(), 1);
+    assert.equal(await lineup(), 1);
+    const request = randomUUID();
+    const id = await submit(orzMember, slug, source, request, contest);
+    assert.equal(await submit(orzMember, slug, source, request, contest), id);
+    await asMember(tester);
+    assert.deepEqual(await rows('SELECT id FROM public.mambo_submissions WHERE slug=$1', [slug]), []);
+
+    await asMember(admin);
+    await setRank(orzMember,null);
+    await asMember(orzMember);
+    assert.equal(await visible(), 0);
+    assert.equal(await lineup(), 0);
+    assert.deepEqual(await rows('SELECT id FROM public.mambo_submissions WHERE slug=$1', [slug]), [{id}]);
+    await rejectsPermission(() => submit(orzMember, slug, source, request, contest));
   });
   await test('8 outstanding per member, 64 overall, including running jobs and rejudges', async () => {
     await asOwner();

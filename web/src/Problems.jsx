@@ -39,7 +39,7 @@ export function ProblemRows({items,stats,labels,labelTitle="A–Z",returnTo,from
  </div>
 }
 
-export function Problemset({problems:catalog,stats,params,loading,canViewTddl,signedIn}){
+export function Problemset({problems:catalog,stats,params,loading,canViewTddl,canViewNct,signedIn}){
  const {tr,language}=useLanguage()
  const [q,setQ]=useState(''),[rating,setRating]=useState(''),[tag,setTag]=useState(params.get('topic')||''),[status,setStatus]=useState('')
  const folder=params.get('folder')
@@ -67,10 +67,10 @@ export function Problemset({problems:catalog,stats,params,loading,canViewTddl,si
    return <>
      <Link className="textlink" to={atRoot?'problems':'problems?folder='+examFolder}>‹ {tr(atRoot?'Kho bài tập':'Đề thi')}</Link>
      <PageTitle title={tr(atRoot?'Đề thi':'Chọn Đội Tuyển Cấp Trường')}/>
-     <div className="tiles"><Link className="panel tile cses-folder" to={'problems?folder='+child}>
+     {atRoot||canViewNct?<div className="tiles"><Link className="panel tile cses-folder" to={'problems?folder='+child}>
        <span className="square violet"><Icon name="folder"/></span>
        <div><h2>{childTitle}</h2>{!atRoot&&<small>{catalog.filter(problem=>nctSlugs.includes(problem.slug)).length} {tr('Bài tập')}</small>}</div>
-     </Link></div>
+     </Link></div>:<Empty>{tr('Chưa có đề thi khả dụng.')}</Empty>}
    </>
  }
  if(folder===tddlRoot)return <>
