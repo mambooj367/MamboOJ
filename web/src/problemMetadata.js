@@ -13,9 +13,10 @@ export const tddlFolders=[tddlFolder,tddlDongFolder,tddlThuanFolder,tddlNDungFol
 export const tddlRoot='TDDL26'
 export const meetInMiddleFolder='meet-in-the-middle'
 export const meetInMiddleTitle='Meet In The Middle'
+export const increasingTriplesSlug='MITM_INCTRIPLE'
 export const meetInMiddleSlugs=[
   'CSES1628','MITM_DTTUI1','CSES1642','MITM_PLAYLIST','MITM_DGOLD','MITM_LQDDIV','MITM_MBIPALIN',
-  'MITM_CF888E','MITM_CF1006F','MITM_CF995E','MITM_ARC135F','MITM_INCTRIPLE',
+  'MITM_CF888E','MITM_CF1006F','MITM_CF995E','MITM_ARC135F',increasingTriplesSlug,
 ]
 
 const sourceLabels=new Map([

@@ -8,7 +8,9 @@ Thư mục nằm trong **Kho bài** sau khi đăng nhập. Từng bài có mục
 2. Tải `mambo-meet-in-the-middle.json.gz` từ nhánh `testsets/meet-in-the-middle` của kho riêng MamboOJ. Giữ gói test trong khu vực quản trị. [Tệp nhập](https://github.com/mambooj367/MamboOJ/blob/testsets/meet-in-the-middle/db/imports/mambo-meet-in-the-middle.json.gz)
 3. Trong **Quản trị → Bài tập → Nhập bộ đề Meet In The Middle**, chọn gói và bấm **Nhập và cập nhật test**.
 
-Lượt nhập tạo phiên bản test mới cho bài có sẵn, giữ các chỉnh sửa đề và trạng thái công bố. Bài đã lưu trữ được bỏ qua. Bài nộp cũ giữ phiên bản dùng tại thời điểm nộp cho đến khi admin chấm lại.
+Lượt nhập tạo phiên bản test mới cho bài có sẵn và giữ trạng thái công bố. Bài Đếm bộ ba tăng cập nhật giới hạn và phần mô tả nhóm điểm trong đề tiếng Việt và tiếng Anh. Bài đã lưu trữ được bỏ qua. Bài nộp cũ giữ phiên bản dùng tại thời điểm nộp cho đến khi admin chấm lại.
+
+Để chỉ cập nhật bài Đếm bộ ba tăng, dùng tệp dưới đây trong cùng mục nhập. Các nhóm có giới hạn lần lượt là 80, 500, 2.000 và 200.000 phần tử. [Bộ test Đếm bộ ba tăng](https://github.com/mambooj367/MamboOJ/blob/testsets/meet-in-the-middle/db/imports/MITM_INCTRIPLE-tests-v2.json.gz)
 
 Điểm một nhóm được tính khi bài nộp vượt qua toàn bộ test trong nhóm. Tổng trọng số mỗi bài là 100. Nội dung đề được diễn giải cho MamboOJ. Các đề có ghi giới hạn bản luyện tập dùng đúng giới hạn hiển thị trên website.
 
@@ -25,6 +27,6 @@ Lượt nhập tạo phiên bản test mới cho bài có sẵn, giữ các ch�
 | CF1006F · Xor-Paths | 46 | 20 / 20 / 20 / 40 |
 | CF995E · Number Clicker | 42 | 20 / 25 / 55 |
 | ARC135F · Delete 1, 4, 7, ... | 58 | 15 / 20 / 25 / 40 |
-| VNOI Wiki · Đếm bộ ba tăng | 28 | 20 / 30 / 50 |
+| VNOI Wiki · Đếm bộ ba tăng | 41 | 20 / 30 / 20 / 30 |
 
 DGOLD, LQDDIV, MBIPALIN và ARC135F ghi rõ giới hạn của bản luyện tập vì các trang đề gốc không truy cập được từ workspace. Playlist dùng giới hạn 8 giây trên MamboOJ. Bài đếm bộ ba tăng lấy ý tưởng từ bài viết Meet in the Middle của Lê Minh Hoàng. [VNOI Wiki](https://wiki.vnoi.info/algo/basic/meet-in-the-middle)

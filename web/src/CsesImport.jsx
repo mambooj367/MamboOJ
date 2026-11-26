@@ -3,7 +3,7 @@ import {db,rows,value} from './api'
 import {useLanguage} from './language'
 import {Alert} from './ui'
 import {readGzipJson} from './readGzipJson'
-import {canonicalProblemSlug,meetInMiddleFolder,meetInMiddleSlugs,meetInMiddleTitle,problemSlugAliases,problemSourceLink,tddlDongFolder,tddlFolder,tddlFolders,tddlNDungFolder,tddlProblemFolder,tddlThuanFolder} from './problemMetadata'
+import {canonicalProblemSlug,increasingTriplesSlug,meetInMiddleFolder,meetInMiddleSlugs,meetInMiddleTitle,problemSlugAliases,problemSourceLink,tddlDongFolder,tddlFolder,tddlFolders,tddlNDungFolder,tddlProblemFolder,tddlThuanFolder} from './problemMetadata'
 
 const mib=1024*1024
 
@@ -61,6 +61,21 @@ function validTddlGroups(weights,cases,maxGroups){
   })
 }
 
+function importedProblemInfo(info,prior,slug){
+  if(!prior)return {...info,slug}
+  const current={...info,...prior.info,slug,source:info.source}
+  if(slug===increasingTriplesSlug){
+    // The bundled statement describes the limits and scoring of this test revision.
+    current.statement=info.statement
+    current.constraints=info.constraints
+    if(info.en){
+      const {statement,constraints}=info.en
+      current.en={...info.en,...current.en,statement,constraints}
+    }
+  }
+  return current
+}
+
 export function CsesImport({reload}){return <ProblemImport reload={reload}/>}
 export function TddlImport({reload,folder=tddlFolder}){return <ProblemImport reload={reload} folder={folder}/>}
 export function MeetInMiddleImport({reload}){return <ProblemImport reload={reload} folder={meetInMiddleFolder}/>}
@@ -102,9 +117,8 @@ function ProblemImport({reload,folder}){
             const prior=existing.get(slug)
             if(imported.has(slug)||prior&&(!isMeetInMiddle||prior.archived))skipped++
             else if(folder){
-              const currentInfo=prior?{...info,...prior.info,slug,source:info.source}:{...info,slug}
               await value(db.rpc('mambo_save_rated_problem',{
-                p_info:currentInfo,p_tests:cases,p_weights:weights,p_publish:prior?.published??published,
+                p_info:importedProblemInfo(info,prior,slug),p_tests:cases,p_weights:weights,p_publish:prior?.published??published,
               }))
               imported.add(slug)
               if(prior)updated++
