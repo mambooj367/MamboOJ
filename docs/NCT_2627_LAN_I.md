@@ -11,7 +11,9 @@ Bộ đề dành cho quản trị viên và tài khoản đã duyệt có rank *
 | 3 | MATRAN · Ma trận | 5 | 15 / 20 / 15 | 30% / 40% / 30% |
 | 4 | TPTMDT · Thành phố trên một đường thẳng | 4 | 10 / 10 / 10 / 10 / 10 | 20% mỗi nhóm |
 
-Worker chạy hết các test sau khi bài biên dịch thành công, kể cả khi một test đã sai hoặc hết giờ. Mỗi nhóm được điểm khi qua toàn bộ test của nhóm. Đề trên MamboOJ dùng đầu vào và đầu ra chuẩn, đồng thời ghi lại tên tệp của đề gốc. Bản chấm trên MamboOJ đặt giới hạn bộ nhớ 256 MiB và thời gian lần lượt là 1,5 giây, 3 giây, 4 giây và 5 giây.
+Worker chạy hết các test sau khi bài biên dịch thành công, kể cả khi một test đã sai hoặc hết giờ. Mỗi test đạt nhận một phần bằng nhau trong điểm của nhóm. Bốn bài hiện có 50 test mỗi bài, tương ứng 2 điểm mỗi test trên thang 100.
+
+Đề trên MamboOJ dùng đầu vào và đầu ra chuẩn, đồng thời ghi lại tên tệp của đề gốc. Bản chấm trên MamboOJ đặt giới hạn bộ nhớ 256 MiB và thời gian lần lượt là 1,5 giây, 3 giây, 4 giây và 5 giây.
 
 ## Nhập bộ đề
 

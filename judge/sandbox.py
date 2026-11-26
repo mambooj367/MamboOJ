@@ -247,6 +247,8 @@ class Sandbox:
                     passed+=1
             if partial:
                 earned=round(int(weight)*math.fsum(fractions)/len(group_cases),8)
+            elif exam:
+                earned=round(int(weight)*passed/len(group_cases),8)
             else:
                 earned=int(weight) if group_verdict=="AC" else 0
             score+=earned
