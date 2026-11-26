@@ -11,11 +11,12 @@ import time
 from pathlib import Path
 
 from dong import ASKTREE, VLAN, AskTree, play, vlan_accepts
+from mitm import OUTPUT_CHECKERS as MITM_OUTPUT_CHECKERS
 from ndung import OUTPUT_CHECKERS as NDUNG_OUTPUT_CHECKERS, PARTIAL_CHECKERS as NDUNG_PARTIAL_CHECKERS
 from thuan import PARTIAL_CHECKERS as THUAN_PARTIAL_CHECKERS
 
 PARTIAL_CHECKERS = {**THUAN_PARTIAL_CHECKERS, **NDUNG_PARTIAL_CHECKERS}
-OUTPUT_CHECKERS = {**NDUNG_OUTPUT_CHECKERS, VLAN: vlan_accepts}
+OUTPUT_CHECKERS = {**MITM_OUTPUT_CHECKERS, **NDUNG_OUTPUT_CHECKERS, VLAN: vlan_accepts}
 
 SAFE_ENV = {"PATH": "/usr/bin:/bin", "LANG": "C", "LC_ALL": "C"}
 CPP = {f"cpp{n}": f"-std=gnu++{n}" for n in (11, 14, 17, 20, 23)}

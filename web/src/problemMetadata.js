@@ -11,6 +11,30 @@ export const tddlThuanFolder='TDDL_Thuan'
 export const tddlNDungFolder='TDDL_NDung'
 export const tddlFolders=[tddlFolder,tddlDongFolder,tddlThuanFolder,tddlNDungFolder]
 export const tddlRoot='TDDL26'
+export const meetInMiddleFolder='meet-in-the-middle'
+export const meetInMiddleTitle='Meet In The Middle'
+export const meetInMiddleSlugs=[
+  'CSES1628','MITM_DTTUI1','CSES1642','MITM_PLAYLIST','MITM_DGOLD','MITM_LQDDIV','MITM_MBIPALIN',
+  'MITM_CF888E','MITM_CF1006F','MITM_CF995E','MITM_ARC135F','MITM_INCTRIPLE',
+]
+
+const sourceLabels=new Map([
+  ['cses.fi','CSES Problem Set'],
+  ['oj.vnoi.info','VNOJ (VNOI)'],
+  ['wiki.vnoi.info','VNOI Wiki'],
+  ['open.kattis.com','Kattis'],
+  ['codeforces.com','Codeforces'],
+  ['atcoder.jp','AtCoder'],
+])
+
+export function problemSourceLink(source){
+  if(!source)return null
+  try{
+    const url=new URL(source)
+    if(!['https:','http:'].includes(url.protocol)||url.username||url.password)return null
+    return {href:url.href,label:sourceLabels.get(url.hostname)||url.hostname}
+  }catch{return null}
+}
 
 const thaiProblemCode=/^(?:TDDL26|TDDL_THAI)_([A-Z0-9]+)$/
 export const isTddlProblem=slug=>/^TDDL(?:26)?_/i.test(slug??'')

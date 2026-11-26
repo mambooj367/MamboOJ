@@ -185,6 +185,7 @@ select{appearance:none;padding-right:30px;background-image:linear-gradient(45deg
 .main footer .site-policy-links{margin-top:24px}
 .article>.site-policy-links{margin-bottom:16px}
 .credits-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:16px}
+.article>p+.credits-grid{margin-top:16px}
 .article .credits-grid>section{min-width:0;margin-top:0;padding:16px;border:1px solid var(--line);border-radius:10px}
 .credits-grid h2{font-size:1rem}
 .credits-grid p,.credits-grid ul{margin:8px 0 0}

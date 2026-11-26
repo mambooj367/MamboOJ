@@ -10,7 +10,7 @@ import DOMPurify from 'dompurify'
 import 'katex/dist/katex.min.css'
 import {db,value,rows,rpc,useLoad,dateText,langs,go,profilePath,resubmitPath} from './api'
 import {Alert,Empty,Gate,Icon,Link,MemberName,PageTitle,Rating,Verdict} from './ui'
-import {canonicalProblemSlug,csesGroup,problemSlugAliases,tddlDongFolder,tddlFolder,tddlNDungFolder,tddlProblemFolder,tddlThuanFolder} from './problemMetadata'
+import {canonicalProblemSlug,csesGroup,meetInMiddleFolder,meetInMiddleSlugs,meetInMiddleTitle,problemSlugAliases,problemSourceLink,tddlDongFolder,tddlFolder,tddlNDungFolder,tddlProblemFolder,tddlThuanFolder} from './problemMetadata'
 import ProblemWorkspace from './ProblemWorkspace'
 import {ProblemStatus} from './ProblemStatus'
 import {accountRequest} from './Account'
@@ -89,7 +89,7 @@ function ProblemTags({tags}){
   </>
 }
 
-export function Detail({problem,contest,session,profile,health,stats,readingOnly=false}){
+export function Detail({problem,contest,session,profile,health,stats,fromFolder,readingOnly=false}){
  const {tr,language}=useLanguage()
   const [showSubmissions,setShowSubmissions]=useState(false)
   const submissionsId=useId()
@@ -99,7 +99,13 @@ export function Detail({problem,contest,session,profile,health,stats,readingOnly
   const folder=tddlProblemFolder(problem.slug)
   let source=(typeof problem.source==='string'&&problem.source.trim())||tddlSources[folder]
   if(!source&&problem.author==='Mambo367'&&/^MBO0(?:0[1-9]|1\d|2[0-4])$/.test(problem.slug))source='MamboOJ'
-  const backList=category?'problems?folder=cses&group='+category:folder?'problems?folder='+folder:'problems'
+  const sourceLink=category&&problem.cses_id
+    ?{href:'https://cses.fi/problemset/task/'+problem.cses_id,label:'CSES Problem Set'}:problemSourceLink(source)
+  const backToMeetInMiddle=meetInMiddleSlugs.includes(problem.slug)&&(fromFolder===meetInMiddleFolder||!category)
+  const backList=backToMeetInMiddle?'problems?folder='+meetInMiddleFolder:
+    category?'problems?folder=cses&group='+category:folder?'problems?folder='+folder:'problems'
+  const backName=contest?tr('Về kỳ thi'):backToMeetInMiddle?meetInMiddleTitle:
+    category?tr('Thư mục CSES'):folder||tr('Kho bài tập')
   const back=contest?'contests/'+contest:backList+(backList.includes('?')?'&':'?')+'returnTo='+encodeURIComponent(canonicalProblemSlug(problem.slug))
   const title=<>{problem.title}<ProblemStatus slug={problem.slug} stats={stats}/></>
   return <ProblemWorkspace key={JSON.stringify([problem.slug,contest])} title={title} subtitle={canonicalProblemSlug(problem.slug)}
@@ -109,7 +115,7 @@ export function Detail({problem,contest,session,profile,health,stats,readingOnly
       if(contest||event.button!==0||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return
       event.preventDefault()
       go(back)
-    }}>‹ {contest?tr("Về kỳ thi"):category?tr('Thư mục CSES'):folder||tr("Kho bài tập")}</Link>}>
+    }}>‹ {backName}</Link>}>
     <div className={showSubmissions?'problem-submissions-layout':undefined}>
       <aside id={submissionsId} className="problem-submissions" hidden={!showSubmissions} aria-label={tr('Bài nộp')}>
         {showSubmissions&&<Submissions key={JSON.stringify([problem.slug,session?.user.id])} session={session}
@@ -126,7 +132,7 @@ export function Detail({problem,contest,session,profile,health,stats,readingOnly
             <div><dt>{tr("Điểm")}</dt><dd>{problem.points||100}</dd></div>
             <div><dt>{tr('Người đăng')}</dt><dd className="attribution">Mambo367</dd></div>
             {problem.author&&<div><dt>{tr('Tác giả')}</dt><dd className="attribution">{problem.author}</dd></div>}
-            <div><dt>{tr('Nguồn')}</dt><dd className="attribution">{category&&problem.cses_id?<a className="textlink" href={'https://cses.fi/problemset/task/'+problem.cses_id} target="_blank" rel="noreferrer">CSES Problem Set</a>:tr(source||'Chưa ghi nguồn')}</dd></div>
+            <div><dt>{tr('Nguồn')}</dt><dd className="attribution">{sourceLink?<a className="textlink" href={sourceLink.href} target="_blank" rel="noreferrer">{sourceLink.label}</a>:tr(source||'Chưa ghi nguồn')}</dd></div>
           </dl>
           {category&&problem.cses_id&&<p className="cses-credit"><small>{tr('Bản dịch tiếng Việt lấy từ bộ sưu tập của')} <a className="textlink" href="https://github.com/ntanthedev/CSES-Problems-set/tree/dbc77ad8d2f7438379c46975f9ecc9dcb069c251" target="_blank" rel="noreferrer">ntanthedev</a>. {tr('MamboOJ định dạng lại nội dung đề.')} <Link className="textlink" to="credits">{tr('Ghi công và nguồn')}</Link></small></p>}
           <ProblemTags key={problem.slug} tags={problem.tags}/>

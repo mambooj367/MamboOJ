@@ -8,7 +8,7 @@ import {ContentMotion} from './ContentMotion'
 
 const statements=import.meta.glob('./cses-statements/*.json',{import:'default'})
 
-export default function CsesProblem({id,stats,session,profile}){
+export default function CsesProblem({id,stats,session,profile,fromFolder}){
   const {tr,language}=useLanguage()
   const group=csesGroup({cses_id:id})
   const load=statements['./cses-statements/'+group+'.json']
@@ -16,6 +16,6 @@ export default function CsesProblem({id,stats,session,profile}){
   const problems=query.data?.group===group?query.data?.problems:null
   if(load&&!problems&&!query.error)return <Empty>{tr('Đang tải đề bài…')}</Empty>
   return <ContentMotion revision={id} className="problem-content">
-    <Alert>{query.error}</Alert><Detail problem={localizeProblem(problems?.[id],language)} stats={stats} session={session} profile={profile} readingOnly/>
+    <Alert>{query.error}</Alert><Detail problem={localizeProblem(problems?.[id],language)} stats={stats} session={session} profile={profile} fromFolder={fromFolder} readingOnly/>
   </ContentMotion>
 }

@@ -5,7 +5,7 @@ import {Icon,Link,Empty,Section,PageTitle,Rating} from './ui'
 import {CsesFolder} from './CsesFolder'
 import {ProblemStatus} from './ProblemStatus'
 import {useProblemReturn} from './problemReturn'
-import {canonicalProblemSlug,tddlFolder,tddlFolders,tddlProblemFolder,tddlRoot,validRating} from './problemMetadata'
+import {canonicalProblemSlug,meetInMiddleFolder,meetInMiddleSlugs,meetInMiddleTitle,tddlFolder,tddlFolders,tddlProblemFolder,tddlRoot,validRating} from './problemMetadata'
 
 // The TDDL26 handout assigns these labels independently of search and filters.
 const tddlOrder=[
@@ -15,7 +15,7 @@ const tddlOrder=[
 ]
 const tddlLabels=new Map(tddlOrder.map((name,index)=>['TDDL_THAI_'+name,String.fromCharCode(65+index)]))
 
-export function ProblemRows({items,stats,labels,labelTitle="A–Z",returnTo}){
+export function ProblemRows({items,stats,labels,labelTitle="A–Z",returnTo,fromFolder}){
  const {tr}=useLanguage()
  const returnedRow=useProblemReturn(returnTo)
  return <div className="scroll">
@@ -30,7 +30,7 @@ export function ProblemRows({items,stats,labels,labelTitle="A–Z",returnTo}){
        return <tr key={p.slug} {...returnedRow(slug)}>
          {labels&&<td className="mono">{labels.get(slug)??'—'}</td>}
          <td className="mono id">{slug}</td>
-         <td><Link className="problem-link" to={'problems/'+slug}>{p.title}</Link><ProblemStatus slug={slug} stats={stats}/></td>
+         <td><Link className="problem-link" to={'problems/'+slug+(fromFolder?'?folder='+encodeURIComponent(fromFolder):'')}>{p.title}</Link><ProblemStatus slug={slug} stats={stats}/></td>
          <td><Rating value={p.rating}/></td><td className="mono align-r">{p.points||100}</td>
        </tr>
      })}</tbody>
@@ -39,19 +39,24 @@ export function ProblemRows({items,stats,labels,labelTitle="A–Z",returnTo}){
  </div>
 }
 
-export function Problemset({problems:catalog,stats,params,loading,canViewTddl}){
+export function Problemset({problems:catalog,stats,params,loading,canViewTddl,canViewMeetInMiddle}){
  const {tr,language}=useLanguage()
  const [q,setQ]=useState(''),[rating,setRating]=useState(''),[tag,setTag]=useState(params.get('topic')||''),[status,setStatus]=useState('')
  const folder=params.get('folder')
  const returnTo=params.get('returnTo')
  const inTddl=tddlFolders.includes(folder)
- const numbered=inTddl&&folder!==tddlFolder
- const problems=inTddl?catalog.filter(problem=>tddlProblemFolder(problem.slug)===folder):catalog
+ const inMeetInMiddle=folder===meetInMiddleFolder
+ const numbered=inMeetInMiddle||inTddl&&folder!==tddlFolder
+ const listed=inMeetInMiddle?new Map(catalog.map(problem=>[problem.slug,problem])):null
+ const problems=inMeetInMiddle?meetInMiddleSlugs.map(slug=>listed.get(slug)).filter(Boolean)
+   :inTddl?catalog.filter(problem=>tddlProblemFolder(problem.slug)===folder):catalog
+ const title=inMeetInMiddle?meetInMiddleTitle:inTddl||folder===tddlRoot?folder:tr('Kho bài tập')
  if(folder===tddlFolder)problems.sort((a,b)=>(tddlLabels.get(canonicalProblemSlug(a.slug))??'ZZ').localeCompare(tddlLabels.get(canonicalProblemSlug(b.slug))??'ZZ'))
  const labels=numbered?new Map(problems.map((problem,index)=>[problem.slug,index+1])):folder===tddlFolder?tddlLabels:undefined
  if(folder==='cses')return <CsesFolder problems={problems} groupId={params.get('group')} stats={stats} returnTo={returnTo}/>
- if(loading)return <><PageTitle title={inTddl||folder===tddlRoot?folder:tr('Kho bài tập')}/><Empty>{tr('Đang tải…')}</Empty></>
+ if(loading)return <><PageTitle title={title}/><Empty>{tr('Đang tải…')}</Empty></>
  const tddlLink=canViewTddl&&<Link className="button secondary" to={'problems?folder='+tddlRoot}><Icon name="folder"/>{tddlRoot}</Link>
+ const meetInMiddleLink=canViewMeetInMiddle&&<Link className="button secondary" to={'problems?folder='+meetInMiddleFolder}><Icon name="folder"/>{meetInMiddleTitle}</Link>
  if(folder===tddlRoot)return <>
    <PageTitle title={tddlRoot} action={<Link className="button secondary" to="problems">{tr('Kho bài tập')}</Link>}/>
    <div className="tiles">{tddlFolders.map(child=><Link className="panel tile cses-folder" key={child} to={'problems?folder='+child}>
@@ -59,7 +64,7 @@ export function Problemset({problems:catalog,stats,params,loading,canViewTddl}){
      <div><h2>{child}</h2><small>{catalog.filter(problem=>tddlProblemFolder(problem.slug)===child).length} {tr('Bài tập')}</small></div>
    </Link>)}</div>
  </>
- if(!inTddl&&!problems.length)return <>{tddlLink}<CsesFolder problems={problems} stats={stats} returnTo={returnTo} fromProblemset/></>
+ if(!inTddl&&!inMeetInMiddle&&!problems.length)return <>{tddlLink}{meetInMiddleLink}<CsesFolder problems={problems} stats={stats} returnTo={returnTo} fromProblemset/></>
 
  const topics=[...new Set(problems.flatMap(p=>p.tags))].sort((a,b)=>a.localeCompare(b,language))
  const ratings=[...new Set(problems.map(p=>p.rating).filter(validRating))].sort((a,b)=>a-b)
@@ -68,10 +73,11 @@ export function Problemset({problems:catalog,stats,params,loading,canViewTddl}){
  const items=problems.filter(p=>(!query||fold([p.slug,canonicalProblemSlug(p.slug),p.title,...p.tags].join(' ')).includes(query))
    &&(!rating||Number(rating)===p.rating)&&(!tag||p.tags.includes(tag))&&(!status||(status==='ac')===Boolean(stats?.solved.has(canonicalProblemSlug(p.slug)))))
  return <>
-   <PageTitle title={inTddl?folder:tr("Kho bài tập")} subtitle={problems.length+tr(" bài tập · ")+topics.length+tr(" chủ đề")}
-     action={inTddl?tddlLink:<div className="inline">
+   <PageTitle title={title} subtitle={problems.length+tr(" bài tập · ")+topics.length+tr(" chủ đề")}
+     action={inMeetInMiddle?<Link className="button secondary" to="problems">{tr('Kho bài tập')}</Link>:inTddl?tddlLink:<div className="inline">
        <Link className="button secondary" to="problems?folder=cses"><Icon name="folder"/>{tr('Thư mục CSES')}</Link>
        {tddlLink}
+       {meetInMiddleLink}
      </div>}/>
    <div className="panel">
      <div className="filters">
@@ -80,7 +86,8 @@ export function Problemset({problems:catalog,stats,params,loading,canViewTddl}){
        <select aria-label={tr("Chủ đề")} value={tag} onChange={e=>setTag(e.target.value)}><option value="">{tr("Mọi chủ đề")}</option>{topics.map(t=><option key={t}>{t}</option>)}</select>
        <select aria-label={tr("Trạng thái")} value={status} onChange={e=>setStatus(e.target.value)}><option value="">{tr("Mọi trạng thái")}</option><option value="ac">{tr("Đã giải")}</option><option value="other">{tr("Chưa giải")}</option></select>
      </div>
-     <ProblemRows items={items} stats={stats} labels={labels} labelTitle={numbered?tr("STT"):undefined} returnTo={returnTo}/>
+     <ProblemRows items={items} stats={stats} labels={labels} labelTitle={numbered?tr("STT"):undefined} returnTo={returnTo}
+       fromFolder={inMeetInMiddle?folder:undefined}/>
    </div>
  </>
 }
