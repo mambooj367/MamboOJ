@@ -80,6 +80,20 @@ Cài lại worker theo bước 2 và khởi động lại trước khi công b�
 
 Cập nhật worker lên phiên bản có `judge/ndung.py` trước khi công bố các bài B, C, D, E và N trong `TDDL_NDung`. Bài K cần worker nhận được giới hạn bộ nhớ 512 MiB.
 
+### Cập nhật checker trên máy chấm
+
+Chép mã mới vào `/opt/mambo-oj/judge` từ thư mục dự án trên Ubuntu chấm bài. Nếu đang dùng dịch vụ `mambo-judge.service`, khởi động lại dịch vụ sau khi chép:
+
+```bash
+sudo install -m 0644 judge/*.py judge/asktreelib.h judge/asktree_driver.cpp /opt/mambo-oj/judge/
+sudo systemctl restart mambo-judge.service
+sudo journalctl -u mambo-judge.service -n 40 --no-pager
+```
+
+Worker kiểm tra CSES1642 lúc khởi động. Dòng `SELFTEST CSES1642 alternative answers, distinct indices and IMPOSSIBLE OK` xác nhận ca kiểm thử đã đạt. CSES1642 đang công bố có thể dùng bộ test hiện có. Người nộp có thể dùng **Nộp lại** ở chi tiết bài nộp cũ sau khi worker cập nhật.
+
+Khi thêm bài có nhiều đáp án đúng, đăng ký checker theo mã bài trong `OUTPUT_CHECKERS` của worker. Checker kiểm tra kết quả theo dữ liệu vào và quy tắc đề bài. Thử ít nhất một đáp án hợp lệ khác đáp án mẫu, một đáp án sai và trường hợp vô nghiệm nếu đề có quy định.
+
 ## 4. Bật và tắt worker từ MamboOJ trên máy Windows
 
 Hoàn tất bước 1–3 trên distro chấm bài. Nếu đang chạy worker thủ công trong một terminal WSL, kết thúc tiến trình đó trước khi chuyển sang vận hành bằng dịch vụ `mambo-judge.service`. Dùng Node.js 20 trở lên trên Windows. Trong PowerShell của VS Code, tại thư mục MamboOJ, chạy:

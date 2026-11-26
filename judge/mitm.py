@@ -1,28 +1,33 @@
 """Output checkers for Meet In The Middle problems."""
 import re
+from functools import partial
 
 
-def four_values_accepts(case, output):
-    tokens = output.split(None, 4)
+def sum_indices_accepts(count, case, output):
+    tokens = output.split(None, count)
     if tokens == [b"IMPOSSIBLE"]:
+        # Test generation verifies whether a solution exists.
         return case["expected"].strip() == "IMPOSSIBLE"
-    if len(tokens) != 4:
+    if len(tokens) != count:
         return False
 
     n, target, *values = map(int, case["input"].split())
+    if n != len(values):
+        raise ValueError("Invalid sum-of-values test input")
+    max_index_digits = len(str(n))
     indices = set()
     for token in tokens:
         digits = token[1:] if token.startswith(b"+") else token
         if not digits.isdigit():
             return False
         digits = digits.lstrip(b"0")
-        if not digits or len(digits) > len(str(n)):
+        if not digits or len(digits) > max_index_digits:
             return False
         index = int(digits)
-        if index > n:
+        if index > n or index in indices:
             return False
         indices.add(index)
-    return len(indices) == 4 and sum(values[i - 1] for i in indices) == target
+    return sum(values[i - 1] for i in indices) == target
 
 
 INTEGER_TOKEN = re.compile(rb"[+-]?[0-9]{1,20}")
@@ -72,7 +77,9 @@ def playlist_accepts(case, out):
     )
 
 OUTPUT_CHECKERS = {
-    "CSES1642": four_values_accepts,
+    "CSES1640": partial(sum_indices_accepts, 2),
+    "CSES1641": partial(sum_indices_accepts, 3),
+    "CSES1642": partial(sum_indices_accepts, 4),
     "MITM_CF995E": number_clicker_accepts,
     "MITM_PLAYLIST": playlist_accepts,
 }
