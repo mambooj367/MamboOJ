@@ -16,6 +16,7 @@ const UNIT = 'mambo-judge.service';
 const START = '/usr/local/lib/mambo-oj/start-judge';
 const DRIFT = 30_000;
 const KEY = /^[a-f0-9]{64}$/;
+const DISTRO = /^[A-Za-z0-9][A-Za-z0-9_.-]{0,79}$/;
 
 function sign(key, ...fields) {
   return createHmac('sha256', Buffer.from(key, 'hex'))
@@ -304,6 +305,33 @@ fi
   checked(wsl, ['-d', distro, '-u', 'root', '--exec', '/bin/sh', '-s'], {input: installer, stdio: ['pipe', 'inherit', 'inherit']});
 }
 
+function updateWslWorker(distro, wsl) {
+  if (!DISTRO.test(distro || '')) throw new Error('Invalid WSL distro name.');
+  const directory = path.resolve(__dirname, '../judge');
+  const files = ['main.py', 'sandbox.py', 'smoke.py', 'test_input.py', 'dong.py', 'mitm.py', 'ndung.py',
+    'thuan.py', 'asktreelib.h', 'asktree_driver.cpp'];
+  const stageFiles = files.map(name => {
+    const source = fs.readFileSync(path.join(directory, name), 'utf8').replaceAll('\r\n', '\n');
+    return `printf %s '${Buffer.from(source).toString('base64')}' | /usr/bin/base64 -d > "$staging/${name}"`;
+  }).join('\n');
+  const updater = `set -eu
+export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+if ! /usr/bin/systemctl cat ${UNIT} >/dev/null; then
+  printf '%s\\n' 'Install the Judge Launcher before updating the worker.' >&2
+  exit 1
+fi
+staging=$(mktemp -d)
+trap 'rm -rf "$staging"' EXIT
+${stageFiles}
+/usr/bin/python3 -m compileall -q "$staging"
+install -d -m 0755 /opt/mambo-oj/judge
+cd "$staging"
+install -o root -g root -m 0644 ${files.join(' ')} /opt/mambo-oj/judge/
+/usr/bin/systemctl try-restart ${UNIT}
+`;
+  checked(wsl, ['-d', distro, '-u', 'root', '--exec', '/bin/sh', '-s'], {input: updater, stdio: ['pipe', 'inherit', 'inherit']});
+}
+
 function main() {
   if (process.platform !== 'win32' || !process.env.LOCALAPPDATA || !process.env.SystemRoot) {
     throw new Error('Run this launcher from Node.js on Windows.');
@@ -327,7 +355,7 @@ function main() {
 
   if (action === 'install') {
     const distro = process.argv[3] || 'Ubuntu-24.04';
-    if (!/^[A-Za-z0-9][A-Za-z0-9_.-]{0,79}$/.test(distro)) throw new Error('Invalid WSL distro name.');
+    if (!DISTRO.test(distro)) throw new Error('Invalid WSL distro name.');
     fs.mkdirSync(directory, {recursive: true});
     const existing = fs.existsSync(configFile) ? readConfig() : {};
     const key = KEY.test(existing.key || '') ? existing.key : randomBytes(32).toString('hex');
@@ -340,6 +368,9 @@ function main() {
     console.log('Pair at ' + ORIGIN + '/#/judge-launcher');
     console.log('Device key (keep private)\n' + key);
     console.log('The local launcher also starts when you sign in to Windows.');
+  } else if (action === 'update-worker') {
+    updateWslWorker(readConfig().distro, wsl);
+    console.log('Judge Worker updated. The service was restarted if it was running.');
   } else if (action === 'boot') {
     spawn(process.execPath, [installed, 'serve'], {detached: true, windowsHide: true, stdio: 'ignore'}).unref();
   } else if (action === 'pair-code' || action === 'rotate-key') {
@@ -352,7 +383,7 @@ function main() {
     console.log(config.key);
   } else if (action === 'serve') {
     const {key, distro} = readConfig();
-    if (!KEY.test(key || '') || !/^[A-Za-z0-9][A-Za-z0-9_.-]{0,79}$/.test(distro || '')) {
+    if (!KEY.test(key || '') || !DISTRO.test(distro || '')) {
       throw new Error('Invalid launcher configuration.');
     }
     const loadKey = () => {
@@ -364,7 +395,7 @@ function main() {
     makeServer({loadKey, ...makeWorker(distro, wsl),
       confirmAction:action => confirmOnWindows(action, powershell)}).listen(PORT, ADDRESS);
   } else {
-    throw new Error('Usage: node scripts/judge-launcher.cjs install [WSL-distro] or pair-code or rotate-key');
+    throw new Error('Usage: node scripts/judge-launcher.cjs install [WSL-distro] or update-worker or pair-code or rotate-key');
   }
 }
 

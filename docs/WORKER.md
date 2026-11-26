@@ -82,6 +82,15 @@ Cập nhật worker lên phiên bản có `judge/ndung.py` trước khi công b�
 
 ### Cập nhật checker trên máy chấm
 
+Nếu đã cài Judge Launcher, mở PowerShell tại thư mục MamboOJ trên Windows và chạy:
+
+```powershell
+git pull --ff-only
+node .\scripts\judge-launcher.cjs update-worker
+```
+
+Lệnh cập nhật dùng distro đã ghép nối và khởi động lại dịch vụ nếu worker đang chạy. Nếu worker đang tắt, bật bằng nút nguồn trên MamboOJ. Hàng đợi tự nhận lại bài đang Pending. Bộ đề NCT cần worker hỗ trợ test nén.
+
 Chép mã mới vào `/opt/mambo-oj/judge` từ thư mục dự án trên Ubuntu chấm bài. Nếu đang dùng dịch vụ `mambo-judge.service`, khởi động lại dịch vụ sau khi chép:
 
 ```bash
