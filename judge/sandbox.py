@@ -13,6 +13,7 @@ from pathlib import Path
 from dong import ASKTREE, VLAN, AskTree, play, vlan_accepts
 from mitm import OUTPUT_CHECKERS as MITM_OUTPUT_CHECKERS
 from ndung import OUTPUT_CHECKERS as NDUNG_OUTPUT_CHECKERS, PARTIAL_CHECKERS as NDUNG_PARTIAL_CHECKERS
+from test_input import decode_test_input
 from thuan import PARTIAL_CHECKERS as THUAN_PARTIAL_CHECKERS
 
 PARTIAL_CHECKERS = {**THUAN_PARTIAL_CHECKERS, **NDUNG_PARTIAL_CHECKERS}
@@ -206,7 +207,7 @@ class Sandbox:
                     cpu=limits["time_ms"]/1000
                     argv=["/box/main"] if is_cpp else [PYTHON,"-I","-B","/box/main.py"]
                     cap=limits["output_kb"]*1024
-                    data=case["input"].encode()
+                    data=decode_test_input(case)
                     if interactive:
                         verdict,ms,kb,out,_=self.execute(argv,b"",cpu,2*cpu+2,
                             limits["memory_mb"],limits["output_kb"]+1,cap,1,deadline,
@@ -216,6 +217,8 @@ class Sandbox:
                             limits["memory_mb"],limits["output_kb"]+1,cap,1,deadline)
                 peak_ms=max(peak_ms,ms)
                 peak_kb=max(peak_kb,kb)
+                if verdict=="AC" and (partial or checker) and "input_encoding" in case:
+                    case={**case,"input":data.decode()}
                 if partial:
                     fraction=partial(case,out) if verdict=="AC" else 0
                     fractions.append(fraction)

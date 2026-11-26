@@ -3,12 +3,13 @@ import {db,rows,value} from './api'
 import {useLanguage} from './language'
 import {Alert} from './ui'
 import {readGzipJson} from './readGzipJson'
-import {canonicalProblemSlug,increasingTriplesSlug,meetInMiddleFolder,meetInMiddleSlugs,meetInMiddleTitle,problemSlugAliases,problemSourceLink,tddlDongFolder,tddlFolder,tddlFolders,tddlNDungFolder,tddlProblemFolder,tddlThuanFolder} from './problemMetadata'
+import {canonicalProblemSlug,increasingTriplesSlug,meetInMiddleFolder,meetInMiddleSlugs,meetInMiddleTitle,nctFolder,nctSlugs,nctTitle,problemSlugAliases,problemSourceLink,tddlDongFolder,tddlFolder,tddlFolders,tddlNDungFolder,tddlProblemFolder,tddlThuanFolder} from './problemMetadata'
 
 const mib=1024*1024
 
 const packageLimits={
   [meetInMiddleFolder]:{format:'mambo-mitm-1',maxProblems:meetInMiddleSlugs.length,maxGroups:8},
+  [nctFolder]:{format:'mambo-nct-2627-i-1',maxProblems:nctSlugs.length,maxGroups:5},
   [tddlFolder]:{format:'mambo-tddl26-1',maxProblems:26,maxGroups:4},
   [tddlDongFolder]:{format:'mambo-tddl26-dong-1',maxProblems:29,maxGroups:50},
   [tddlThuanFolder]:{format:'mambo-tddl26-thuan-1',maxProblems:18,maxGroups:6},
@@ -32,6 +33,9 @@ async function readPackage(file,folder){
     if(folder===meetInMiddleFolder){
       if(!meetInMiddleSlugs.includes(info.slug)||!problemSourceLink(info.source)||
         typeof published!=='boolean'||!validGroups(weights,cases,maxGroups))throw invalid
+    }else if(folder===nctFolder){
+      if(!nctSlugs.includes(info.slug)||typeof published!=='boolean'||!validGroups(weights,cases,maxGroups)||
+        cases.some(c=>Object.hasOwn(c,'input_encoding')&&c.input_encoding!=='gzip-base64'))throw invalid
     }else if(folder){
       if(tddlProblemFolder(info.slug)!==folder||(folder===tddlFolder&&info.author!=='thai9cdb1')||cases.length!==50||
         typeof published!=='boolean'||!validTddlGroups(weights,cases,maxGroups))throw invalid
@@ -79,11 +83,13 @@ function importedProblemInfo(info,prior,slug){
 export function CsesImport({reload}){return <ProblemImport reload={reload}/>}
 export function TddlImport({reload,folder=tddlFolder}){return <ProblemImport reload={reload} folder={folder}/>}
 export function MeetInMiddleImport({reload}){return <ProblemImport reload={reload} folder={meetInMiddleFolder}/>}
+export function NctImport({reload}){return <ProblemImport reload={reload} folder={nctFolder}/>}
 
 function ProblemImport({reload,folder}){
   const {tr}=useLanguage()
   const isMeetInMiddle=folder===meetInMiddleFolder
-  const folderTitle=isMeetInMiddle?meetInMiddleTitle:folder
+  const isNct=folder===nctFolder
+  const folderTitle=isMeetInMiddle?meetInMiddleTitle:isNct?nctTitle:folder
   const multiple=tddlFolders.includes(folder)&&folder!==tddlFolder
   const [files,setFiles]=useState([]),[busy,setBusy]=useState(false),[progress,setProgress]=useState(null),[note,setNote]=useState('')
 
@@ -106,7 +112,7 @@ function ProblemImport({reload,folder}){
         try{
           const problems=await readPackage(file,folder)
           const existing=new Map()
-          if(folder){
+          if(folder&&!isNct){
             const slugs=problems.flatMap(({info})=>problemSlugAliases(info.slug))
             const columns=isMeetInMiddle?'slug,info,published,archived':'slug'
             for(const row of await value(rows('problems',columns).in('slug',slugs)))existing.set(canonicalProblemSlug(row.slug),row)
@@ -116,7 +122,15 @@ function ProblemImport({reload,folder}){
             slug=canonicalProblemSlug(info.slug)
             const prior=existing.get(slug)
             if(imported.has(slug)||prior&&(!isMeetInMiddle||prior.archived))skipped++
-            else if(folder){
+            else if(isNct){
+              const response=await db.rpc('mambo_import_nct_problem',{
+                p_info:info,p_tests:cases,p_weights:weights,p_publish:published,
+              })
+              if(response.error?.code==='PGRST202')throw new Error('Cần chạy migration 029 trong Supabase để nhập gói NCT.')
+              if(await value(response))added++
+              else skipped++
+              imported.add(slug)
+            }else if(folder){
               await value(db.rpc('mambo_save_rated_problem',{
                 p_info:importedProblemInfo(info,prior,slug),p_tests:cases,p_weights:weights,p_publish:prior?.published??published,
               }))
@@ -149,6 +163,7 @@ function ProblemImport({reload,folder}){
       <label>{folder?tr('Gói đề và test')+' '+folderTitle:tr('Gói đề và test CSES')}<input type="file" accept=".gz,application/gzip" disabled={busy} multiple={multiple} required
         onChange={event=>{setFiles(Array.from(event.target.files));setNote('');setErrors([]);setProgress(null)}}/></label>
       {isMeetInMiddle&&<small>{tr('Cập nhật Judge Worker để hỗ trợ các bài có nhiều đáp án trước khi nhập gói.')}</small>}
+      {isNct&&<small>{tr('Cần migration 029 và Judge Worker hỗ trợ dữ liệu test nén.')}</small>}
       <button className="button" type="submit" disabled={!files.length||busy}>{tr(busy?'Đang nhập…':isMeetInMiddle?'Nhập và cập nhật test':'Nhập và công bố')}</button>
       {busy&&multiple&&progress&&<small>{progress.file}</small>}
       {!!progress?.total&&<progress aria-label={tr('Tiến độ nhập bài')} value={progress.done} max={progress.total}/>}

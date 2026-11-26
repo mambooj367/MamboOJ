@@ -18,6 +18,7 @@ from pathlib import Path
 
 from sandbox import InfrastructureError, Sandbox
 from smoke import verify
+from test_input import GZIP_INPUT_CAPABILITY
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, req, fp, code, msg, headers, newurl):
@@ -116,11 +117,12 @@ def process(api,box,job):
                 time.sleep(3)
 
 def serve(api,box):
+    capabilities={**box.languages,GZIP_INPUT_CAPABILITY:"1"}
     nonce=str(uuid.uuid4())
     delay=2
     while True:
         try:
-            job=api.call("claim",p_claim=nonce,p_caps=box.languages,p_memory=box.max_memory)
+            job=api.call("claim",p_claim=nonce,p_caps=capabilities,p_memory=box.max_memory)
             nonce=str(uuid.uuid4())
             delay=2
             if job:

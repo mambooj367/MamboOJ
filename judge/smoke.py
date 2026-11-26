@@ -1,4 +1,7 @@
 """Trusted, ordinary contest fixtures, exclusively through Sandbox.judge."""
+from base64 import b64encode
+from gzip import compress
+
 from sandbox import InfrastructureError
 
 SAMPLES = {
@@ -16,7 +19,8 @@ def fixture(source,language="cpp17"):
             "limits":{"time_ms":350,"memory_mb":64,"output_kb":16},"weights":{"1":100}}
 
 def verify_sum_of_four_values(box):
-    solvable = {"input": "6 10\n1 2 3 4 3 4\n", "expected": "1 2 3 4\n", "group_no": 1}
+    solvable = {"input": b64encode(compress(b"6 10\n1 2 3 4 3 4\n")).decode("ascii"),
+                "input_encoding": "gzip-base64", "expected": "1 2 3 4\n", "group_no": 1}
     unsolvable = {"input": "3 6\n1 2 3\n", "expected": "IMPOSSIBLE\n", "group_no": 1}
     checks = (
         ("print('6 3 2 1' if input().startswith('6 ') else 'IMPOSSIBLE')", [solvable, unsolvable], "AC"),

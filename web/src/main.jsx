@@ -12,7 +12,7 @@ import {PolicyLinks,SitePolicy,policyTitles} from './SitePolicies'
 import {ContentMotion} from './ContentMotion'
 import {MotionProvider} from './motion'
 import {JudgeLauncherSetup,JudgePowerButton,useJudgeLauncher} from './JudgeLauncher'
-import {canonicalProblemSlug,isTddlProblem,localizeProblem,meetInMiddleFolder,problemSlugAliases,tddlDongFolder,tddlFolders,tddlNDungFolder,tddlProblemFolder,tddlRoot,tddlThuanFolder} from './problemMetadata'
+import {canonicalProblemSlug,examFolders,isTddlProblem,localizeProblem,meetInMiddleFolder,problemSlugAliases,tddlDongFolder,tddlFolders,tddlNDungFolder,tddlProblemFolder,tddlRoot,tddlThuanFolder} from './problemMetadata'
 import './style.css'
 import './interface.css'
 
@@ -178,7 +178,7 @@ function App(){
      if(!authReady||userId&&member.loading)return <Empty>{tr('Đang tải…')}</Empty>
      return <Empty>{tr('Không tìm thấy bài hoặc bài chưa mở.')}</Empty>
    }
-   if(!userId&&(page==='submit'||page==='problems'&&(id?!isCses:folder===meetInMiddleFolder))){
+   if(!userId&&(page==='submit'||page==='problems'&&(id?!isCses:folder===meetInMiddleFolder||examFolders.includes(folder)))){
      if(!authReady)return <Empty>{tr('Đang tải…')}</Empty>
      return <div className="panel callout">
        <h2>{tr('Đăng nhập để xem kho bài')}</h2>
@@ -188,7 +188,7 @@ function App(){
    switch(page){
      case '':return <Home profile={profile} problems={problems} stats={stats} health={health.data}/>
      case 'problems': {
-       if(!id)return <><Alert>{statementFolder&&catalog.error}</Alert><Problemset key={routeKey} problems={problemset} stats={stats} params={route.params} canViewTddl={canViewTddl} canViewMeetInMiddle={Boolean(userId)}
+       if(!id)return <><Alert>{statementFolder&&catalog.error}</Alert><Problemset key={routeKey} problems={problemset} stats={stats} params={route.params} canViewTddl={canViewTddl} signedIn={Boolean(userId)}
          loading={list.loading||(showFolderCatalog&&!statements&&!catalog.error)}/></>
        if(loadingProblem||loadingFolder)return <Empty>{tr('Đang tải đề bài…')}</Empty>
        return <><Alert>{problemError}</Alert>{csesId?<CsesProblem {...shared} id={csesId} stats={stats} fromFolder={folder}/>:<Detail {...shared} problem={problem||staticStatement} contest={contestId} health={health.data} stats={stats} fromFolder={folder} readingOnly={Boolean(readOnlyFolder)}/>}</>

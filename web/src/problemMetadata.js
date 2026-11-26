@@ -18,6 +18,12 @@ export const meetInMiddleSlugs=[
   'CSES1628','MITM_DTTUI1','CSES1642','MITM_PLAYLIST','MITM_DGOLD','MITM_LQDDIV','MITM_MBIPALIN',
   'MITM_CF888E','MITM_CF1006F','MITM_CF995E','MITM_ARC135F',increasingTriplesSlug,
 ]
+export const examFolder='de-thi'
+export const schoolTeamFolder='chon-doi-tuyen-cap-truong'
+export const nctFolder='nct-2627-lan-i'
+export const nctTitle='NCT - 2627 - Lần I'
+export const examFolders=[examFolder,schoolTeamFolder,nctFolder]
+export const nctSlugs=['NCT2627I_BTSTR','NCT2627I_VANCHUYEN','NCT2627I_MATRAN','NCT2627I_TPTMDT']
 
 const sourceLabels=new Map([
   ['cses.fi','CSES Problem Set'],

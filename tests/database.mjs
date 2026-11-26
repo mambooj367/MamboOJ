@@ -4,7 +4,7 @@ import { readdir, readFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { gunzipSync } from 'node:zlib';
+import { gunzipSync, gzipSync } from 'node:zlib';
 
 // Only an in-memory PostgreSQL database is opened. No network credentials are required.
 const root = resolve(process.env.MAMBO_REPO_ROOT || join(dirname(fileURLToPath(import.meta.url)), '..'));
@@ -666,6 +666,39 @@ async function exercise() {
       assert.ok(await submit(admin, slug));
     }
     await rejectsPermission(() => submit(bob, 'TDDL_NOT_FOUND_QA'));
+  });
+  await test('exam import is admin-only and compressed testsets require a compatible worker', async () => {
+    const slug = 'NCT2627I_MATRAN';
+    const input = gzipSync('1 1 1\n-3\n').toString('base64');
+    const cases = [{ input, input_encoding: 'gzip-base64', expected: '-3\n', group_no: 1 }];
+    const load = (tests = cases) => value('SELECT public.mambo_import_nct_problem($1,$2,$3,true)',
+      [JSON.stringify({ ...info, slug }), JSON.stringify(tests), '{"1":100}']);
+    await asMember(alice);
+    await rejectsPermission(load);
+    await asMember(admin);
+    await assert.rejects(() => load([{ ...cases[0], input_encoding: 'other' }]), /dữ liệu test nén/);
+    assert.equal(await load(), true);
+    assert.equal(await load(), false);
+
+    await asOwner();
+    await db.exec("UPDATE public.mambo_submissions SET state='Finished' WHERE state IN ('Pending','Running')");
+    const tester = randomUUID();
+    await db.query('INSERT INTO auth.users(id) VALUES ($1)', [tester]);
+    await db.query('UPDATE public.mambo_profiles SET enabled=true WHERE id=$1', [tester]);
+    const packedId = await submit(tester, slug);
+    const regularId = await submit(tester);
+    const older = await claim();
+    assert.equal(older.id, regularId);
+    assert.equal(await finish(older.id, older.lease), true);
+    assert.equal(await claim(), null);
+
+    const claimId = randomUUID();
+    const newer = await claim(claimId, { ...caps, _gzip_input_v1: '1' });
+    assert.equal(newer.id, packedId);
+    assert.equal(newer.limits.input_encoding, 'gzip-base64');
+    assert.deepEqual(newer.cases, cases);
+    assert.equal(await claim(claimId), null);
+    assert.equal(await finish(newer.id, newer.lease), true);
   });
   await test('8 outstanding per member, 64 overall, including running jobs and rejudges', async () => {
     await asOwner();
