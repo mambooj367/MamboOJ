@@ -149,19 +149,26 @@ class Sandbox:
 
     def judge(self, job, cancelled=lambda:False, report=lambda case:None):
         lang,src,limits=job["language"],job["source"].encode(),job["limits"]
-        partial = PARTIAL_CHECKERS.get(job.get("slug"))
-        checker = OUTPUT_CHECKERS.get(job.get("slug"))
+        slug = job.get("slug", "")
+        partial = PARTIAL_CHECKERS.get(slug)
+        checker = OUTPUT_CHECKERS.get(slug)
+        exam = slug.upper().startswith("NCT2627I_")
+        run_all = exam or partial is not None
+        cpu = limits["time_ms"]/1000
         default_budget = 240
         if partial:
             # Partial scoring runs every test, including after a timeout.
-            case_wall_budget = 2 * limits["time_ms"]/1000 + 7
-            default_budget = max(default_budget, math.ceil(45 + len(job["cases"]) * case_wall_budget))
+            default_budget = max(default_budget, math.ceil(45 + len(job["cases"]) * (2 * cpu + 7)))
         budget = int(os.environ.get("JUDGE_BUDGET_SECONDS", str(default_budget)))
+        if exam:
+            # Reserve time for compilation, sandbox setup/cleanup and progress reports.
+            exam_budget = math.ceil(70 + len(job["cases"]) * (2 * cpu + 30))
+            budget = max(budget, exam_budget)
         deadline = time.monotonic() + budget
         if lang not in self.languages or not 32<=limits["memory_mb"]<=self.max_memory:
             raise InfrastructureError("Worker incompatible with this job")
         is_cpp = lang in CPP
-        interactive = job.get("slug")==ASKTREE
+        interactive = slug==ASKTREE
         if interactive and not is_cpp:
             return dict(verdict="CE",score=0,time_ms=0,memory_kb=0,groups=[],
                         diagnostic="Bài này yêu cầu mã nguồn C++ với asktreelib.h.")
@@ -204,7 +211,6 @@ class Sandbox:
                     program=box/("main" if is_cpp else "main.py")
                     program.write_bytes(artifact)
                     program.chmod(0o755 if is_cpp else 0o644)
-                    cpu=limits["time_ms"]/1000
                     argv=["/box/main"] if is_cpp else [PYTHON,"-I","-B","/box/main.py"]
                     cap=limits["output_kb"]*1024
                     data=decode_test_input(case)
@@ -235,7 +241,7 @@ class Sandbox:
                         first_fail=verdict
                     if group_verdict=="AC":
                         group_verdict=verdict
-                    if not partial:
+                    if not run_all:
                         break
                 else:
                     passed+=1
