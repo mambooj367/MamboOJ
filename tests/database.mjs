@@ -51,9 +51,18 @@ async function asOwner() { await role('postgres'); }
 async function rejectsPermission(fn) {
   await assert.rejects(fn, error => error.code === '42501');
 }
+function submitted(result) {
+  if (result?.error) {
+    const error = new Error(result.error);
+    error.retryAfter = result.retry_after;
+    error.kind = result.kind;
+    throw error;
+  }
+  return result.id;
+}
 async function submit(user, slug = 'MBO001', body = source, request = randomUUID(), contest = null, lang = 'cpp17') {
   await role('service_role');
-  return value('SELECT public.mambo_submit_verified($1, $2, $3, $4, $5, $6)', [user, slug, lang, body, request, contest]);
+  return submitted(await value('SELECT public.mambo_submit_verified($1, $2, $3, $4, $5, $6)', [user, slug, lang, body, request, contest]));
 }
 async function claim(claimId = randomUUID(), capabilities = caps, memory = 256, key = workerKey) {
   await role('anon');
@@ -156,11 +165,16 @@ async function setup() {
   for (const id of [alice, bob, rateUser]) {
     await db.query('SELECT public.mambo_set_member($1,true)', [id]);
   }
+  await asOwner();
+  // Existing protocol tests submit back-to-back on purpose. The guard has its
+  // own test below with an explicit policy; keep the other fixtures permissive.
+  await db.query(`UPDATE mambo_private.submission_policy
+    SET min_interval_seconds=0, duplicate_window_seconds=0, strike_limit=100 WHERE singleton`);
 }
 
 async function exercise() {
   await setup();
-  await test('seed, Auth trigger/backfill, RLS on all 16 Mambo tables', async () => {
+  await test('seed, Auth trigger/backfill, RLS on all 18 Mambo tables', async () => {
     await asOwner();
     assert.equal(await value('SELECT count(*)::int FROM public.mambo_profiles'), 5);
     assert.equal(await value('SELECT count(*)::int FROM public.mambo_problems WHERE published'), 24);
@@ -168,7 +182,7 @@ async function exercise() {
       WHERE revision=1 AND info->>'author'='Mambo367' AND info->>'source'=''`), 24);
     assert.equal(await value('SELECT sum(jsonb_array_length(cases))::int FROM mambo_private.testsets'), 168);
     assert.equal(await value(`SELECT count(*)::int FROM pg_class c JOIN pg_namespace n ON c.relnamespace=n.oid
-      WHERE c.relkind='r' AND c.relrowsecurity AND ((n.nspname='public' AND c.relname LIKE 'mambo_%') OR n.nspname='mambo_private')`), 16);
+      WHERE c.relkind='r' AND c.relrowsecurity AND ((n.nspname='public' AND c.relname LIKE 'mambo_%') OR n.nspname='mambo_private')`), 18);
     await role('anon');
     assert.equal(await value('SELECT count(*)::int FROM public.mambo_problems'), 0);
     await rejectsPermission(() => rows('SELECT * FROM public.mambo_problem_catalogs'));
@@ -385,7 +399,7 @@ async function exercise() {
     await role('service_role', waitingMember);
     await rejectsPermission(() => value('SELECT mambo_private.submit_as($1,$2,$3,$4,$5,NULL)', [alice,'MBO001','cpp17',source,request]));
     await rejectsPermission(() => value('SELECT public.mambo_submit_verified(NULL,$1,$2,$3,$4)', ['MBO001','cpp17',source,request]));
-    first = await value('SELECT public.mambo_submit_verified($1,$2,$3,$4,$5)', [alice,'MBO001','cpp17',source,request]);
+    first = submitted(await value('SELECT public.mambo_submit_verified($1,$2,$3,$4,$5)', [alice,'MBO001','cpp17',source,request]));
     assert.equal(await value("SELECT current_setting('request.jwt.claim.sub')"), waitingMember);
     const migrationUsesClaimSetting = await value(`SELECT EXISTS (
       SELECT 1 FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
@@ -776,6 +790,48 @@ async function exercise() {
     assert.ok(await submit(users[8]));
     await asMember(admin);
     await assert.rejects(() => value('SELECT public.mambo_rejudge($1)', [eighth]), /64 bài/);
+  });
+  await test('submission guard throttles rapid retries, rejects duplicates and locks repeat abusers', async () => {
+    await asOwner();
+    await db.exec("UPDATE public.mambo_submissions SET state='Finished' WHERE state IN ('Pending','Running')");
+    const guardUser = randomUUID();
+    await db.query('INSERT INTO auth.users(id) VALUES ($1)', [guardUser]);
+    await db.query('UPDATE public.mambo_profiles SET enabled=true WHERE id=$1', [guardUser]);
+    await db.query(`UPDATE mambo_private.submission_policy
+      SET enabled=true, min_interval_seconds=15, duplicate_window_seconds=300,
+          max_per_minute=6, max_per_hour=60, strike_window_seconds=3600,
+          strike_limit=3, lock_minutes=15 WHERE singleton`);
+    const request = randomUUID();
+    const first = await submit(guardUser, 'MBO001', 'int main(){return 0;}', request);
+    assert.equal(await submit(guardUser, 'MBO001', 'int main(){return 0;}', request), first);
+    await assert.rejects(() => submit(guardUser, 'MBO001', 'int main(){return 1;}'), /chờ \d+ giây/);
+    await asOwner();
+    let guard = await one('SELECT * FROM mambo_private.submission_guard WHERE user_id=$1', [guardUser]);
+    assert.deepEqual([guard.strikes, guard.blocked_count], [1, 1]);
+    await db.query("UPDATE mambo_private.submission_guard SET last_submitted_at=now()-interval '16 seconds' WHERE user_id=$1", [guardUser]);
+    await assert.rejects(() => submit(guardUser, 'MBO001', 'int main(){return 0;}'), /cùng bài/);
+    await asOwner();
+    assert.equal(await value('SELECT strikes FROM mambo_private.submission_guard WHERE user_id=$1', [guardUser]), 2);
+    await db.query("UPDATE mambo_private.submission_guard SET last_submitted_at=now()-interval '16 seconds' WHERE user_id=$1", [guardUser]);
+    await assert.rejects(() => submit(guardUser, 'MBO001', 'int main(){return 0;}'), /tạm khoá/);
+    await asOwner();
+    guard = await one('SELECT * FROM mambo_private.submission_guard WHERE user_id=$1', [guardUser]);
+    assert.ok(guard.locked_until);
+    assert.deepEqual([guard.strikes, guard.blocked_count], [0, 3]);
+    await assert.rejects(() => submit(guardUser, 'MBO001', 'int main(){return 2;}'), /tạm khoá/);
+    await asMember(guardUser);
+    const status = await value('SELECT public.mambo_submit_status()');
+    assert.equal(status.enabled, true);
+    await rejectsPermission(() => value('SELECT public.mambo_unlock_submissions($1)', [guardUser]));
+    await asMember(admin);
+    assert.equal(await value('SELECT public.mambo_unlock_submissions($1)', [guardUser]), true);
+    assert.ok((await rows('SELECT * FROM public.mambo_submission_guards()')).some(row => row.user_id === guardUser));
+    await asOwner();
+    await db.query("UPDATE mambo_private.submission_guard SET last_submitted_at=now()-interval '16 seconds' WHERE user_id=$1", [guardUser]);
+    assert.ok(await submit(guardUser, 'MBO001', 'int main(){return 2;}'));
+    await asOwner();
+    await db.query(`UPDATE mambo_private.submission_policy
+      SET min_interval_seconds=0, duplicate_window_seconds=0, strike_limit=100 WHERE singleton`);
   });
 }
 

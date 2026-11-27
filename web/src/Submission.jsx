@@ -1,5 +1,5 @@
 import {useLanguage} from './language'
-import React, {useId, useRef, useState} from 'react'
+import React, {useEffect, useId, useRef, useState} from 'react'
 import Prism from 'prismjs'
 import 'prismjs/components/prism-c'
 import 'prismjs/components/prism-cpp'
@@ -191,7 +191,31 @@ function SubmitForm({problem,contest,session,profile,health,from,draft,embedded=
   const [language,setLanguage]=useState(draft?.language||'cpp17'),[code,setCode]=useState(draft?.source??(asktree?ASKTREE_TEMPLATE:CPP_TEMPLATE)),[error,setError]=useState(''),[busy,setBusy]=useState(false)
   const request=useRef(null);const inFlight=useRef(false)
   const [captcha,setCaptcha]=useState(''),[captchaAttempt,setCaptchaAttempt]=useState(0)
-  const canSubmit=Boolean(db&&profile?.enabled&&problem&&(!asktree||language!=='py3')&&(language!=='cpp23'||health?.languages?.cpp23)&&(!captchaProtection||captcha))
+  const [guard,setGuard]=useState(null),[clock,setClock]=useState(Date.now())
+  useEffect(()=>{
+    let live=true,busy=false
+    async function load(){
+      if(busy)return
+      busy=true
+      try{const data=await rpc('submit_status');if(live){setGuard(data);setClock(Date.now())}}catch{}
+      finally{busy=false}
+    }
+    load()
+    const poll=setInterval(()=>{if(!document.hidden)load()},10000)
+    return ()=>{live=false;clearInterval(poll)}
+  },[])
+  const lockedUntil=guard?.locked_until?Date.parse(guard.locked_until):0
+  const retryUntil=guard?.retry_until?Date.parse(guard.retry_until):0
+  const nextAllowed=guard?.next_allowed_at?Date.parse(guard.next_allowed_at):0
+  const waitSeconds=Math.max(0,Math.ceil((Math.max(lockedUntil,retryUntil,nextAllowed)-clock)/1000))
+  const waitText=seconds=>seconds>=60?`${Math.floor(seconds/60)}:${String(seconds%60).padStart(2,'0')}`:`${seconds}s`
+  const canSubmit=Boolean(db&&profile?.enabled&&problem&&(!asktree||language!=='py3')&&(language!=='cpp23'||health?.languages?.cpp23)&&(!captchaProtection||captcha)&&waitSeconds===0)
+  const waiting=waitSeconds>0
+  useEffect(()=>{
+    if(!waiting)return
+    const tick=setInterval(()=>{if(!document.hidden)setClock(Date.now())},1000)
+    return ()=>clearInterval(tick)
+  },[waiting])
   function updateLanguage(next){
     if(!draft&&(code===CPP_TEMPLATE||code===PY_TEMPLATE))setCode(next==='py3'?PY_TEMPLATE:CPP_TEMPLATE)
     setLanguage(next)
@@ -209,12 +233,21 @@ function SubmitForm({problem,contest,session,profile,health,from,draft,embedded=
       let id
       if(captchaProtection){
         const result=await accountRequest({action:'submit',captcha,...args})
-        if(!result?.id)throw new Error(result?.submitError||'Dịch vụ tài khoản chưa phản hồi. Hãy thử lại sau.')
+        if(result?.submitError)throw new Error(result.submitError)
+        if(!result?.id)throw new Error('Dịch vụ tài khoản chưa phản hồi. Hãy thử lại sau.')
         id=result.id
-      }else id=await rpc('submit',args)
+      }else{
+        const result=await rpc('submit',args)
+        if(result?.error)throw new Error(result.error)
+        if(!result?.id)throw new Error('Không nhận được mã bài nộp. Hãy thử lại sau.')
+        id=result.id
+      }
       go('submissions/'+id)
       request.current=null
-    }catch(e){setError(tr(e.message))}
+    }catch(e){
+      setError(tr(e.message))
+      try{setGuard(await rpc('submit_status'));setClock(Date.now())}catch{}
+    }
     finally{
       if(captchaProtection){setCaptcha('');setCaptchaAttempt(value=>value+1)}
       inFlight.current=false;setBusy(false)
@@ -231,6 +264,9 @@ function SubmitForm({problem,contest,session,profile,health,from,draft,embedded=
       <div className="code-label"><Icon name="code" size={18}/>{tr(" Mã nguồn")}</div>
       <CodeEditor code={code} change={setCode} language={language}/>
       {captchaProtection&&profile?.enabled&&!signupSiteKey&&<Alert>{tr('CAPTCHA chưa được cấu hình.')}</Alert>}
+      {waitSeconds>0&&<Alert>{lockedUntil>clock
+        ?tr('Tài khoản đang tạm khoá nộp bài. Còn lại {seconds}.').replace('{seconds}',waitText(waitSeconds))
+        :tr('Vui lòng chờ {seconds} trước khi nộp bài tiếp theo.').replace('{seconds}',waitText(waitSeconds))}</Alert>}
       <Alert>{error}</Alert>
       <div className="form-actions">
         {db&&!health?.online&&<span>{tr("Bài nộp sẽ chờ trong hàng đợi khi worker ngoại tuyến.")}</span>}

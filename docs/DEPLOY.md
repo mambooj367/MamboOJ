@@ -51,6 +51,26 @@ Tổng điểm trọng số là 100. Nhóm chỉ có điểm khi toàn bộ test
 
 Kỳ thi có thời gian bắt đầu/kết thúc và danh sách mã đề. Muốn giữ bí mật đề trước giờ thi, tạo đề riêng và bỏ chọn **Công bố trong kho bài**. ICPC xếp theo số bài AC rồi penalty gồm phút tới AC đầu tiên và 20 phút cho mỗi lần sai trước AC, bỏ qua CE. IOI lấy điểm cao nhất mỗi bài.
 
+## Chống spam nộp bài
+
+Áp dụng `db/031_submission_abuse_guard.sql` một lần trong SQL Editor và triển khai lại edge function `mambo-account` trước khi dùng giao diện mới. Guard kiểm tra ngay trong PostgreSQL nên không thể bỏ qua bằng cách gọi API trực tiếp. Mặc định:
+
+- Cách nhau tối thiểu 15 giây giữa hai bài nộp.
+- Không nộp lại đúng mã nguồn cho cùng bài trong 5 phút.
+- Tối đa 6 bài/phút và 60 bài/giờ.
+- Vi phạm 3 lần trong 1 giờ sẽ bị tạm khoá 15 phút; hết hạn tự mở.
+- CAPTCHA Turnstile ở trang nộp bài vẫn là lớp bổ sung khi `VITE_TURNSTILE_PROTECTION=true`.
+
+Chỉnh chính sách trong SQL Editor:
+
+```sql
+update mambo_private.submission_policy
+set min_interval_seconds = 20, duplicate_window_seconds = 600, lock_minutes = 30
+where singleton;
+```
+
+Quản trị viên có thể mở khoá sớm trong **Quản trị → Thành viên** hoặc gọi `select public.mambo_unlock_submissions('<uuid>');`. Xem trạng thái chặn bằng `select * from public.mambo_submission_guards();`.
+
 ## Sao lưu
 
 Dùng [hướng dẫn sao lưu bằng CLI của Supabase](https://supabase.com/docs/guides/platform/migrating-within-supabase/backup-restore) để lưu schema, dữ liệu Auth và dữ liệu các bảng Mambo, gồm schema `mambo_private`. Lưu file dump và gói đề ở nơi riêng. Diễn tập phục hồi trên project khác trước khi dựa vào bản sao. Khi restore, đăng ký worker key mới nếu bản cũ không còn được bảo quản.

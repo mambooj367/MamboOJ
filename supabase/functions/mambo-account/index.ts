@@ -141,7 +141,7 @@ function emailLink(action: string, token: string) {
   return link.toString()
 }
 
-async function handle(body: Record<string, unknown>, origin: string | null, authorization: string | null) {
+async function handle(body: Record<string, unknown>, origin: string | null, authorization: string | null, ip: string) {
   const action = body.action
   if (action === 'visit') {
     await verifyCaptcha(body.captcha, origin, action)
@@ -152,6 +152,7 @@ async function handle(body: Record<string, unknown>, origin: string | null, auth
     if (!token) throw new AccountError('submit_signin', 401)
     const { data, error } = await publicAuth().auth.getUser(token)
     if (error || !data.user) throw new AccountError('submit_signin', 401)
+    if (ip) await throttle('submit_ip', ip, 60, 120)
     await verifyCaptcha(body.captcha, origin, action)
     const submitted = await admin.rpc('mambo_submit_verified', {
       p_user: data.user.id, p_slug: body.p_slug, p_language: body.p_language,
@@ -163,7 +164,14 @@ async function handle(body: Record<string, unknown>, origin: string | null, auth
       }
       throw new AccountError('unavailable', 503)
     }
-    return { id: submitted.data }
+    const outcome = submitted.data as
+      { id?: string; error?: string; retry_after?: number; kind?: string } | null
+    if (!outcome || typeof outcome !== 'object') throw new AccountError('unavailable', 503)
+    if (outcome.error) {
+      return { submitError: outcome.error, retryAfter: outcome.retry_after ?? 0, submitKind: outcome.kind ?? '' }
+    }
+    if (!outcome.id) throw new AccountError('unavailable', 503)
+    return { id: outcome.id }
   }
   const username = typeof body.username === 'string' ? body.username.trim() : ''
   const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : ''
@@ -274,7 +282,9 @@ Deno.serve(async request => {
     if (!body || typeof body !== 'object' || Array.isArray(body)) return json({ error: 'invalid_input' }, 400)
     const fields = body as Record<string, unknown>
     if (raw.length > 8192 && fields.action !== 'submit') return json({ error: 'invalid_input' }, 400)
-    return json(await handle(fields, origin, request.headers.get('Authorization')))
+    const ip = request.headers.get('cf-connecting-ip')?.trim() ||
+      request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || ''
+    return json(await handle(fields, origin, request.headers.get('Authorization'), ip))
   } catch (error) {
     if (error instanceof AccountError) return json({ error: error.code }, error.status)
     console.error('MamboOJ account processing failed', error instanceof Error ? error.name : 'unknown')

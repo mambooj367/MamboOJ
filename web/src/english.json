@@ -525,5 +525,12 @@
   "Điều hướng hồ sơ": "Profile navigation",
   "Rank banner": "Banner rank",
   "Không có rank": "No rank",
-  "Đã cập nhật rank banner.": "Banner rank updated."
+  "Đã cập nhật rank banner.": "Banner rank updated.",
+  "Chống spam": "Anti-spam",
+  "Tạm khoá": "Locked",
+  "Mở khoá": "Unlock",
+  "Đã mở khoá nộp bài.": "Submission lock cleared.",
+  "Đã chặn {count} lần": "Blocked {count} times",
+  "Vui lòng chờ {seconds} trước khi nộp bài tiếp theo.": "Please wait {seconds} before submitting again.",
+  "Tài khoản đang tạm khoá nộp bài. Còn lại {seconds}.": "Submission is temporarily locked for this account. {seconds} remaining."
 }
