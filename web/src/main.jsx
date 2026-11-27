@@ -109,10 +109,17 @@ function App(){
  },[])
  const list=useLoad(async()=>{
    if(!db||!authReady)return []
-   let query=rows('problems','slug,info').eq('published',true).eq('archived',false).order('slug')
-   if(!userId)query=query.like('slug','CSES%')
-   const results=await value(query)
-   return results.map(row=>row.info)
+   const problems=[]
+   let lastSlug
+   for(;;){
+     let query=rows('problems','slug,info').eq('published',true).eq('archived',false).order('slug').limit(100)
+     if(!userId)query=query.like('slug','CSES%')
+     if(lastSlug)query=query.gt('slug',lastSlug)
+     const page=await value(query)
+     if(!page.length)return problems
+     problems.push(...page.map(row=>row.info))
+     lastSlug=page.at(-1).slug
+   }
  },[authReady,userId,canViewTddl,canViewNct])
  const problems=useMemo(()=>(list.data??[]).filter(problem=>(canViewNct||!isNctProblem(problem.slug))&&
    (canViewTddl||(!isTddlProblem(problem.slug)&&(userId||/^CSES[1-9][0-9]{0,6}$/.test(problem.slug)))))
