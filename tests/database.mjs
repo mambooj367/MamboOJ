@@ -605,24 +605,21 @@ async function exercise() {
     await asMember(alice);
     assert.equal(await value('SELECT count(*)::int FROM public.mambo_problems WHERE slug=$1', [groupSlug]), 0);
   });
-  await test('per-user 6/min and 60/hour caps, retries remain idempotent at quota', async () => {
-    for (let batch = 0; batch < 10; batch++) {
-      let request, last;
-      for (let i = 0; i < 6; i++) {
-        request = randomUUID();
-        last = await submit(rateUser, 'MBO001', source, request);
-      }
-      assert.equal(await submit(rateUser, 'MBO001', source, request), last);
-      await assert.rejects(() => submit(rateUser), /giới hạn/);
-      await asOwner();
-      // Finish the previous batch to test hourly rate independently of backlog.
-      await db.query("UPDATE public.mambo_submissions SET state='Finished',verdict='AC',score=100,finished_at=now(),created_at=now()-interval '5 minutes' WHERE user_id=$1", [rateUser]);
-    }
-    await assert.rejects(() => submit(rateUser), /giới hạn/);
+  await test('request retries stay idempotent and submission rate caps are removed', async () => {
     await asOwner();
-    assert.equal(await value('SELECT count(*)::int FROM public.mambo_submissions WHERE user_id=$1', [rateUser]), 60);
-    await db.query("UPDATE public.mambo_submissions SET created_at=now()-interval '61 minutes' WHERE user_id=$1", [rateUser]);
-    assert.ok(await submit(rateUser));
+    await db.exec("UPDATE public.mambo_submissions SET state='Finished' WHERE state IN ('Pending','Running')");
+    const before = await value('SELECT count(*)::int FROM public.mambo_submissions WHERE user_id=$1', [rateUser]);
+    const request = randomUUID();
+    const first = await submit(rateUser, 'MBO001', source, request);
+    assert.equal(await submit(rateUser, 'MBO001', source, request), first);
+    for (let i = 0; i < 70; i++) {
+      assert.ok(await submit(rateUser, 'MBO001', source));
+      await asOwner();
+      await db.query(`UPDATE public.mambo_submissions SET state='Finished',verdict='AC',score=100,finished_at=now()
+        WHERE user_id=$1 AND state='Pending'`, [rateUser]);
+    }
+    await asOwner();
+    assert.equal(await value('SELECT count(*)::int FROM public.mambo_submissions WHERE user_id=$1', [rateUser]), before + 71);
   });
   await test('contest rating starts at zero, requires admin and finalizes once after the contest', async () => {
     const finalize = () => value('SELECT public.mambo_finalize_contest_rating($1)', [icpc]);
@@ -812,7 +809,7 @@ async function exercise() {
     assert.equal(await finish(newest, job3.lease), true);
     assert.equal(await claim(), null);
   });
-  await test('submission guard throttles rapid retries, rejects duplicates and locks repeat abusers', async () => {
+  await test('submission cooldown enforces only the 15 second interval', async () => {
     await asOwner();
     await db.exec("UPDATE public.mambo_submissions SET state='Finished' WHERE state IN ('Pending','Running')");
     const guardUser = randomUUID();
@@ -827,30 +824,20 @@ async function exercise() {
     assert.equal(await submit(guardUser, 'MBO001', 'int main(){return 0;}', request), first);
     await assert.rejects(() => submit(guardUser, 'MBO001', 'int main(){return 1;}'), /chờ \d+ giây/);
     await asOwner();
-    let guard = await one('SELECT * FROM mambo_private.submission_guard WHERE user_id=$1', [guardUser]);
-    assert.deepEqual([guard.strikes, guard.blocked_count], [1, 1]);
+    const guard = await one('SELECT * FROM mambo_private.submission_guard WHERE user_id=$1', [guardUser]);
+    assert.deepEqual([guard.locked_until, guard.strikes, guard.blocked_count], [null, 0, 0]);
     await db.query("UPDATE mambo_private.submission_guard SET last_submitted_at=now()-interval '16 seconds' WHERE user_id=$1", [guardUser]);
-    await assert.rejects(() => submit(guardUser, 'MBO001', 'int main(){return 0;}'), /cùng bài/);
+    // Duplicate-source rejection is gone: the same source is accepted again.
+    assert.ok(await submit(guardUser, 'MBO001', 'int main(){return 0;}'));
     await asOwner();
-    assert.equal(await value('SELECT strikes FROM mambo_private.submission_guard WHERE user_id=$1', [guardUser]), 2);
     await db.query("UPDATE mambo_private.submission_guard SET last_submitted_at=now()-interval '16 seconds' WHERE user_id=$1", [guardUser]);
-    await assert.rejects(() => submit(guardUser, 'MBO001', 'int main(){return 0;}'), /tạm khoá/);
-    await asOwner();
-    guard = await one('SELECT * FROM mambo_private.submission_guard WHERE user_id=$1', [guardUser]);
-    assert.ok(guard.locked_until);
-    assert.deepEqual([guard.strikes, guard.blocked_count], [0, 3]);
-    await assert.rejects(() => submit(guardUser, 'MBO001', 'int main(){return 2;}'), /tạm khoá/);
+    // The per-minute and per-hour caps are gone too.
+    assert.ok(await submit(guardUser, 'MBO001', 'int main(){return 2;}'));
     await asMember(guardUser);
     const status = await value('SELECT public.mambo_submit_status()');
     assert.equal(status.enabled, true);
-    await rejectsPermission(() => value('SELECT public.mambo_unlock_submissions($1)', [guardUser]));
-    await rejectsPermission(() => rows('SELECT * FROM public.mambo_submission_guards()'));
-    await asMember(admin);
-    assert.equal(await value('SELECT public.mambo_unlock_submissions($1)', [guardUser]), true);
-    assert.ok((await rows('SELECT * FROM public.mambo_submission_guards()')).some(row => row.user_id === guardUser));
-    await asOwner();
-    await db.query("UPDATE mambo_private.submission_guard SET last_submitted_at=now()-interval '16 seconds' WHERE user_id=$1", [guardUser]);
-    assert.ok(await submit(guardUser, 'MBO001', 'int main(){return 2;}'));
+    assert.equal(status.locked_until, null);
+    assert.equal(status.strikes, 0);
     await asOwner();
     await db.query(`UPDATE mambo_private.submission_policy
       SET min_interval_seconds=0, duplicate_window_seconds=0, strike_limit=100 WHERE singleton`);

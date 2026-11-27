@@ -204,10 +204,8 @@ function SubmitForm({problem,contest,session,profile,health,from,draft,embedded=
     const poll=setInterval(()=>{if(!document.hidden)load()},10000)
     return ()=>{live=false;clearInterval(poll)}
   },[])
-  const lockedUntil=guard?.locked_until?Date.parse(guard.locked_until):0
-  const retryUntil=guard?.retry_until?Date.parse(guard.retry_until):0
   const nextAllowed=guard?.next_allowed_at?Date.parse(guard.next_allowed_at):0
-  const waitSeconds=Math.max(0,Math.ceil((Math.max(lockedUntil,retryUntil,nextAllowed)-clock)/1000))
+  const waitSeconds=Math.max(0,Math.ceil((nextAllowed-clock)/1000))
   const waitText=seconds=>seconds>=60?`${Math.floor(seconds/60)}:${String(seconds%60).padStart(2,'0')}`:`${seconds}s`
   const canSubmit=Boolean(db&&profile?.enabled&&problem&&(!asktree||language!=='py3')&&(language!=='cpp23'||health?.languages?.cpp23)&&(!captchaProtection||captcha)&&waitSeconds===0)
   const waiting=waitSeconds>0
@@ -264,9 +262,7 @@ function SubmitForm({problem,contest,session,profile,health,from,draft,embedded=
       <div className="code-label"><Icon name="code" size={18}/>{tr(" Mã nguồn")}</div>
       <CodeEditor code={code} change={setCode} language={language}/>
       {captchaProtection&&profile?.enabled&&!signupSiteKey&&<Alert>{tr('CAPTCHA chưa được cấu hình.')}</Alert>}
-      {waitSeconds>0&&<Alert>{lockedUntil>clock
-        ?tr('Tài khoản đang tạm khoá nộp bài. Còn lại {seconds}.').replace('{seconds}',waitText(waitSeconds))
-        :tr('Vui lòng chờ {seconds} trước khi nộp bài tiếp theo.').replace('{seconds}',waitText(waitSeconds))}</Alert>}
+      {waitSeconds>0&&<Alert>{tr('Vui lòng chờ {seconds} trước khi nộp bài tiếp theo.').replace('{seconds}',waitText(waitSeconds))}</Alert>}
       <Alert>{error}</Alert>
       <div className="form-actions">
         {db&&!health?.online&&<span>{tr("Bài nộp sẽ chờ trong hàng đợi khi worker ngoại tuyến.")}</span>}

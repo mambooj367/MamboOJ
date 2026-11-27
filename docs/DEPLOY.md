@@ -55,25 +55,21 @@ Kỳ thi có thời gian bắt đầu/kết thúc và danh sách mã đề. Mu�
 
 Hàng chấm ưu tiên bài nộp của tài khoản quản trị (`mambo_profiles.is_admin`), sau đó chấm theo thứ tự nộp trước–trước (`created_at`, rồi `id`). Áp dụng `db/032_queue_priority.sql` một lần trong SQL Editor; không cần deploy lại edge function. Chấm lại giữ thời điểm nộp gốc nên vẫn xếp theo lượt nộp ban đầu.
 
-## Chống spam nộp bài
+## Giới hạn thời gian nộp bài
 
-Thứ tự triển khai: (1) deploy lại edge function `mambo-account` — bản mới vẫn tương thích với database cũ; (2) chạy `db/031_submission_abuse_guard.sql` một lần trong SQL Editor. Không chạy migration trước khi deploy edge function, vì bản edge function cũ sẽ trả về sai mã bài nộp. Guard kiểm tra ngay trong PostgreSQL nên không thể bỏ qua bằng cách gọi API trực tiếp. Mặc định:
+Chỉ còn giới hạn khoảng cách giữa hai bài nộp của cùng một tài khoản: mặc định 15 giây. Không chặn mã nguồn trùng, không giới hạn số bài mỗi phút/giờ và không tạm khoá tài khoản. Guard kiểm tra ngay trong PostgreSQL nên không thể bỏ qua bằng cách gọi API trực tiếp.
 
-- Cách nhau tối thiểu 15 giây giữa hai bài nộp.
-- Không nộp lại đúng mã nguồn cho cùng bài trong 5 phút.
-- Tối đa 6 bài/phút và 60 bài/giờ.
-- Vi phạm 3 lần trong 1 giờ sẽ bị tạm khoá 15 phút; hết hạn tự mở.
-- CAPTCHA Turnstile ở trang nộp bài vẫn là lớp bổ sung khi `VITE_TURNSTILE_PROTECTION=true`.
+Với database đã chạy `031`, chỉ cần chạy `db/033_cooldown_only.sql` một lần trong SQL Editor. Với database mới, deploy edge function `mambo-account` trước rồi chạy lần lượt `031`, `032`, `033`.
 
-Chỉnh chính sách trong SQL Editor:
+Chỉnh thời gian chờ trong SQL Editor:
 
 ```sql
 update mambo_private.submission_policy
-set min_interval_seconds = 20, duplicate_window_seconds = 600, lock_minutes = 30
+set min_interval_seconds = 20
 where singleton;
 ```
 
-Quản trị viên có thể mở khoá sớm trong **Quản trị → Thành viên** hoặc gọi `select public.mambo_unlock_submissions('<uuid>');`. Xem trạng thái chặn bằng `select * from public.mambo_submission_guards();`.
+CAPTCHA Turnstile ở trang nộp bài vẫn là lớp bổ sung khi `VITE_TURNSTILE_PROTECTION=true`.
 
 Khi dán migration vào SQL Editor, phải giữ đúng bảng mã UTF-8. Mở file bằng VS Code/Notepad rồi copy, hoặc trên Windows PowerShell dùng `[IO.File]::ReadAllText('<đường dẫn>', [Text.Encoding]::UTF8) | Set-Clipboard`. Không dùng `Get-Content -Raw` mặc định của Windows PowerShell 5.1 vì lệnh này đọc sai bảng mã và làm hỏng chữ tiếng Việt trong function.
 

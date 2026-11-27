@@ -124,11 +124,8 @@ export function Admin({profile,session,health,reloadCatalog}){
    return {tab,contests,problems,lineup}
   }
   if(tab==='profiles'){
-   const [profiles,guards]=await Promise.all([
-     value(rows('profiles').eq('is_admin',false).order('created_at',{ascending:false}).limit(150)),
-     (async()=>{try{return await rpc('submission_guards')}catch{return []}})()
-   ])
-   return {tab,items:profiles,guards}
+   const profiles=await value(rows('profiles').eq('is_admin',false).order('created_at',{ascending:false}).limit(150))
+   return {tab,items:profiles}
   }
   const query=tab==='submissions'?rows('submissions','*,submitter:mambo_profiles!inner(is_admin)').eq('submitter.is_admin',false):rows(tab)
   return {tab,items:await value(query.order(tab==='problems'?'slug':'created_at',{ascending:tab==='problems'}).limit(150))}
@@ -136,7 +133,6 @@ export function Admin({profile,session,health,reloadCatalog}){
  if(!profile?.enabled||!profile?.is_admin)return <><PageTitle title={tr("Quản trị")}/>{profile?.enabled?<Alert>{tr("Trang này cần quyền quản trị viên.")}</Alert>:<Gate profile={profile} session={session}/>}</>
  const data=query.data?.tab===tab?query.data:null
  const items=data?.items||[]
- const guardByUser=new Map((data?.guards||[]).map(guard=>[guard.user_id,guard]))
  const loading=query.loading||(!data&&!query.error)
  function choose(t){setTab(t);setEdit(null);setArchive(null);setNote('')}
  async function save(fn,success){
@@ -145,13 +141,6 @@ export function Admin({profile,session,health,reloadCatalog}){
   try {await fn();setNote(success);query.refresh();if(tab==='problems')reloadCatalog()}
   catch(e){setNote(tr(e.message))}
   finally{setBusy(false)}
- }
- function guardCell(member){
-  const guard=guardByUser.get(member.id)
-  const locked=guard?.locked_until&&Date.parse(guard.locked_until)>Date.now()
-  if(locked)return <div className="inline"><span className="badge hard">{tr('Tạm khoá')}</span><button disabled={busy} className="textlink" onClick={()=>save(()=>rpc('unlock_submissions',{p_user:member.id}),tr('Đã mở khoá nộp bài.'))}>{tr('Mở khoá')}</button></div>
-  if(guard?.blocked_count)return <small>{tr('Đã chặn {count} lần').replace('{count}',guard.blocked_count)}</small>
-  return '—'
  }
  return <><PageTitle title={tr("Quản trị")}/>
  <div className="panel judge-box"><strong>Judge Worker</strong><span className={'badge '+(health?.online?'easy':'subtle')}>{health?.online?tr("Đang hoạt động"):tr("Ngoại tuyến")}</span>{health?.seen_at&&<small>{tr("Tín hiệu gần nhất ")}{dateText(health.seen_at,language)}</small>}</div>
@@ -178,7 +167,7 @@ export function Admin({profile,session,health,reloadCatalog}){
  {Date.now()<Date.parse(c.starts_at)&&<button className="textlink" onClick={()=>setEdit({item:c})}>{tr("Sửa")}</button>}</div>)}</div>
  {!data?.contests?.length&&<Empty>{loading?tr("Đang tải…"):tr("Chưa có kỳ thi.")}</Empty>}</>}
  {tab==='profiles'&&<div className="scroll"><table>
- <thead><tr><th>{tr("Thành viên")}</th><th>{tr("Quyền")}</th><th>{tr("Rank banner")}</th><th>{tr("Trạng thái")}</th><th>{tr("Chống spam")}</th><th>{tr("Thao tác")}</th></tr></thead>
+ <thead><tr><th>{tr("Thành viên")}</th><th>{tr("Quyền")}</th><th>{tr("Rank banner")}</th><th>{tr("Trạng thái")}</th><th>{tr("Thao tác")}</th></tr></thead>
  <tbody>{items.map(p=><tr key={p.id}>
   <td><Link to={profilePath(p)}><MemberName member={p}/></Link></td>
   <td>{p.is_admin?tr("Quản trị viên"):tr("Thành viên")}</td>
@@ -191,7 +180,6 @@ export function Admin({profile,session,health,reloadCatalog}){
     <option value="orz">Orz</option>
   </select>}</td>
   <td>{p.enabled?tr("Đã duyệt"):p.rejected?tr("Đã từ chối"):tr("Chưa duyệt")}</td>
-  <td>{guardCell(p)}</td>
   <td>{!p.is_admin&&<div className="inline">
    <button disabled={busy} className="textlink" onClick={()=>save(()=>rpc('set_member',{p_id:p.id,p_enabled:!p.enabled}),tr("Đã đổi quyền truy cập."))}>{p.enabled?tr("Tạm khóa"):tr("Duyệt")}</button>
    {!p.enabled&&!p.rejected&&<button disabled={busy} className="textlink danger" onClick={()=>save(()=>rpc('reject_member',{p_id:p.id}),tr("Đã từ chối yêu cầu tham gia."))}>{tr("Từ chối")}</button>}
