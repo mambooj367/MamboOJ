@@ -53,7 +53,7 @@ Kỳ thi có thời gian bắt đầu/kết thúc và danh sách mã đề. Mu�
 
 ## Chống spam nộp bài
 
-Áp dụng `db/031_submission_abuse_guard.sql` một lần trong SQL Editor và triển khai lại edge function `mambo-account` trước khi dùng giao diện mới. Guard kiểm tra ngay trong PostgreSQL nên không thể bỏ qua bằng cách gọi API trực tiếp. Mặc định:
+Thứ tự triển khai: (1) deploy lại edge function `mambo-account` — bản mới vẫn tương thích với database cũ; (2) chạy `db/031_submission_abuse_guard.sql` một lần trong SQL Editor. Không chạy migration trước khi deploy edge function, vì bản edge function cũ sẽ trả về sai mã bài nộp. Guard kiểm tra ngay trong PostgreSQL nên không thể bỏ qua bằng cách gọi API trực tiếp. Mặc định:
 
 - Cách nhau tối thiểu 15 giây giữa hai bài nộp.
 - Không nộp lại đúng mã nguồn cho cùng bài trong 5 phút.

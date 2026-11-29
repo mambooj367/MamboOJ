@@ -164,8 +164,14 @@ async function handle(body: Record<string, unknown>, origin: string | null, auth
       }
       throw new AccountError('unavailable', 503)
     }
+    // The previous database version returned a bare UUID, so keep working if
+    // this function is deployed before the 031 migration is applied.
     const outcome = submitted.data as
-      { id?: string; error?: string; retry_after?: number; kind?: string } | null
+      string | { id?: string; error?: string; retry_after?: number; kind?: string } | null
+    if (typeof outcome === 'string') {
+      if (!outcome) throw new AccountError('unavailable', 503)
+      return { id: outcome }
+    }
     if (!outcome || typeof outcome !== 'object') throw new AccountError('unavailable', 503)
     if (outcome.error) {
       return { submitError: outcome.error, retryAfter: outcome.retry_after ?? 0, submitKind: outcome.kind ?? '' }
