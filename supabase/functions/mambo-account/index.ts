@@ -31,7 +31,9 @@ class AccountError extends Error {
 }
 
 function validateNewPassword(password: string, username = '') {
-  if (Array.from(password.trim()).length < 15 || passwordEncoder.encode(password).length > 72) {
+  // Match the minimum enforced by Supabase Auth before consuming a recovery token.
+  if (Array.from(password).length < 6 || passwordEncoder.encode(password).length > 72 ||
+      !/\p{L}/u.test(password) || !/\p{Nd}/u.test(password) || !/[\p{P}\p{S}]/u.test(password)) {
     throw new AccountError('invalid_password', 400)
   }
   const normalized = password.trim().normalize('NFKC').toLowerCase()

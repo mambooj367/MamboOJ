@@ -21,7 +21,7 @@ const errors={
   invalid_input:'Hãy kiểm tra lại thông tin đã nhập.',
   username_taken:'Tên đăng nhập đã được sử dụng.',
   invalid_link:'Liên kết đã hết hạn hoặc đã được sử dụng. Hãy yêu cầu liên kết mới.',
-  invalid_password:'Mật khẩu cần ít nhất 15 ký tự và tối đa 72 byte khi mã hóa UTF-8.',
+  invalid_password:'Mật khẩu cần có chữ cái, chữ số và ký tự đặc biệt, dài ít nhất 6 ký tự và tối đa 72 byte UTF-8.',
   weak_password:'Mật khẩu này dễ đoán. Hãy chọn một mật khẩu khác.',
   activation_failed:'Không thể tạo tài khoản. Hãy thử lại sau.',
   captcha_failed:'Xác minh CAPTCHA chưa thành công. Hãy thử lại.',
@@ -119,7 +119,7 @@ export function Account({session,profile,mode,params}){
           </label>}
           {!login&&!finish&&!signup&&<label>Email<input name="email" type="email" maxLength={254} required autoComplete="email"/></label>}
           {(login||finish||signup)&&<label>{finish?tr("Mật khẩu mới"):tr("Mật khẩu")}
-            <input name="password" type="password" minLength={login?undefined:15} required autoComplete={login?'current-password':'new-password'} aria-describedby={login?undefined:'password-help'}/>
+            <input name="password" type="password" minLength={login?undefined:6} required autoComplete={login?'current-password':'new-password'} aria-describedby={login?undefined:'password-help'}/>
             {!login&&<small id="password-help">{tr(errors.invalid_password)}</small>}
           </label>}
           {(finish||signup)&&<label>{tr("Nhập lại mật khẩu")}<input name="repeatPassword" type="password" required autoComplete="new-password"/></label>}
