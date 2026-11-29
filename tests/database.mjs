@@ -791,6 +791,27 @@ async function exercise() {
     await asMember(admin);
     await assert.rejects(() => value('SELECT public.mambo_rejudge($1)', [eighth]), /64 bài/);
   });
+  await test('admin submissions are judged before older member submissions', async () => {
+    await asOwner();
+    await db.exec("UPDATE public.mambo_submissions SET state='Finished' WHERE state IN ('Pending','Running')");
+    const member = randomUUID();
+    await db.query('INSERT INTO auth.users(id) VALUES ($1)', [member]);
+    await db.query('UPDATE public.mambo_profiles SET enabled=true WHERE id=$1', [member]);
+    const oldest = await submit(member, 'MBO001');
+    const adminFirst = await submit(admin, 'MBO001');
+    const newest = await submit(member, 'MBO001');
+
+    const job1 = await claim();
+    assert.equal(job1.id, adminFirst);
+    assert.equal(await finish(adminFirst, job1.lease), true);
+    const job2 = await claim();
+    assert.equal(job2.id, oldest);
+    assert.equal(await finish(oldest, job2.lease), true);
+    const job3 = await claim();
+    assert.equal(job3.id, newest);
+    assert.equal(await finish(newest, job3.lease), true);
+    assert.equal(await claim(), null);
+  });
   await test('submission guard throttles rapid retries, rejects duplicates and locks repeat abusers', async () => {
     await asOwner();
     await db.exec("UPDATE public.mambo_submissions SET state='Finished' WHERE state IN ('Pending','Running')");

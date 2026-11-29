@@ -51,6 +51,10 @@ Tổng điểm trọng số là 100. Nhóm chỉ có điểm khi toàn bộ test
 
 Kỳ thi có thời gian bắt đầu/kết thúc và danh sách mã đề. Muốn giữ bí mật đề trước giờ thi, tạo đề riêng và bỏ chọn **Công bố trong kho bài**. ICPC xếp theo số bài AC rồi penalty gồm phút tới AC đầu tiên và 20 phút cho mỗi lần sai trước AC, bỏ qua CE. IOI lấy điểm cao nhất mỗi bài.
 
+## Thứ tự chấm bài
+
+Hàng chấm ưu tiên bài nộp của tài khoản quản trị (`mambo_profiles.is_admin`), sau đó chấm theo thứ tự nộp trước–trước (`created_at`, rồi `id`). Áp dụng `db/032_queue_priority.sql` một lần trong SQL Editor; không cần deploy lại edge function. Chấm lại giữ thời điểm nộp gốc nên vẫn xếp theo lượt nộp ban đầu.
+
 ## Chống spam nộp bài
 
 Thứ tự triển khai: (1) deploy lại edge function `mambo-account` — bản mới vẫn tương thích với database cũ; (2) chạy `db/031_submission_abuse_guard.sql` một lần trong SQL Editor. Không chạy migration trước khi deploy edge function, vì bản edge function cũ sẽ trả về sai mã bài nộp. Guard kiểm tra ngay trong PostgreSQL nên không thể bỏ qua bằng cách gọi API trực tiếp. Mặc định:
@@ -70,6 +74,8 @@ where singleton;
 ```
 
 Quản trị viên có thể mở khoá sớm trong **Quản trị → Thành viên** hoặc gọi `select public.mambo_unlock_submissions('<uuid>');`. Xem trạng thái chặn bằng `select * from public.mambo_submission_guards();`.
+
+Khi dán migration vào SQL Editor, phải giữ đúng bảng mã UTF-8. Mở file bằng VS Code/Notepad rồi copy, hoặc trên Windows PowerShell dùng `[IO.File]::ReadAllText('<đường dẫn>', [Text.Encoding]::UTF8) | Set-Clipboard`. Không dùng `Get-Content -Raw` mặc định của Windows PowerShell 5.1 vì lệnh này đọc sai bảng mã và làm hỏng chữ tiếng Việt trong function.
 
 ## Sao lưu
 
