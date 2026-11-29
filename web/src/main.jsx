@@ -6,6 +6,7 @@ import {Alert,Empty,Icon,Link,MemberName,MotionToggle,Theme} from './ui'
 import {Home,Problemset} from './Problems'
 import {Contest,Members,Standings} from './Community'
 import {Account} from './Account'
+import {AccountEmail} from './AccountEmail'
 import {Admin} from './Admin'
 import {VisitCaptcha} from './VisitCaptcha'
 import {PolicyLinks,SitePolicy,policyTitles} from './SitePolicies'
@@ -61,6 +62,7 @@ function App(){
  const [page='',id]=route.parts, contestId=route.params.get('contest')
  const folder=route.params.get('folder')
  const userId=session?.user.id
+ const emailStatus=useLoad(async()=>userId?{userId,verified:await rpc('my_email_verified')}:null,[userId],0,{keepData:true})
  const member=useLoad(()=>userId?value(rows('profiles').eq('id',userId).maybeSingle()):null,[userId])
  const profile=member.data?.id===userId?member.data:null
  const canViewTddl=Boolean(profile?.enabled&&profile.is_admin)
@@ -229,6 +231,14 @@ function App(){
    }
  }
  const links=[...nav,[profilePath(profile),'Hồ sơ','user'],...(profile?.is_admin?[['admin','Quản trị','gear']]:[]),['credits',policyTitles.credits,'list']]
+ const confirmingEmail=page==='account'&&id==='confirm-email'
+ const ownEmailStatus=emailStatus.data?.userId===userId?emailStatus.data:null
+ if(confirmingEmail||userId&&ownEmailStatus?.verified!==true){
+   return <AccountEmail key={userId??'guest'} session={session}
+     token={confirmingEmail?route.params.get('token')??'':null}
+     checking={!authReady||!confirmingEmail&&!ownEmailStatus&&!emailStatus.error}
+     failed={Boolean(emailStatus.error)} refresh={emailStatus.refresh}/>
+ }
  return <div className={'shell'+(navigationOpen?'':' navigation-closed')}>
    <a className="skip" href="#main-content" onClick={e=>{e.preventDefault();document.getElementById('main-content').focus()}}>{tr("Chuyển đến nội dung")}</a>
    <header className="topbar">

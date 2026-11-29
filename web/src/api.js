@@ -1,5 +1,5 @@
 import {createClient} from '@supabase/supabase-js'
-import {useEffect, useState} from 'react'
+import {useCallback, useEffect, useState} from 'react'
 
 const url = import.meta.env.VITE_SUPABASE_URL || ''
 const publicKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || ''
@@ -63,7 +63,8 @@ export function useLoad(fn,deps,interval=0,{keepData=false}={}) {
     const timer=interval && setInterval(()=>{if(!document.hidden)run()},interval)
     return ()=>{live=false;if(timer)clearInterval(timer)}
   },[...deps,revision])
-  return {...state,refresh:()=>reload(i=>i+1)}
+  const refresh=useCallback(()=>reload(i=>i+1),[])
+  return {...state,refresh}
 }
 export const langs={cpp11:'GNU C++11',cpp14:'GNU C++14',cpp17:'GNU C++17',cpp20:'GNU C++20',cpp23:'GNU C++23',py3:'Python 3'}
 export function resubmitPath(row){
