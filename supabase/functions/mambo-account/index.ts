@@ -104,16 +104,17 @@ async function createVisitProof(origin: string | null) {
   return `${claim}.${bytesToHex(new Uint8Array(signature))}`
 }
 
-async function createAccount(username: string, password: string, email?: string) {
+async function createAccount(username: string, password: string, email: string) {
   const { error } = await admin.auth.admin.createUser({
     email: 'a' + crypto.randomUUID().replaceAll('-', '') + '@accounts.mambo.invalid',
     password,
     email_confirm: true,
     user_metadata: { display_name: username },
-    app_metadata: { mambo_login: email ? { username, email } : { username, method: 'password' } },
+    app_metadata: { mambo_login: { username, email, method: 'email' } },
   })
   if (error) {
     if ((await directory(username, null)).length) throw new AccountError('username_taken', 409)
+    if ((await directory(null, email)).length) throw new AccountError('email_taken', 409)
     throw new AccountError('activation_failed', 422)
   }
   return accepted
@@ -129,6 +130,9 @@ function mailer() {
       headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key },
       body: JSON.stringify({ from, to: [recipient], subject, text: message }),
       signal: AbortSignal.timeout(9000),
+    }).catch(() => {
+      console.error('MamboOJ could not reach mail provider')
+      throw new AccountError('mail_unavailable', 503)
     })
     if (!result.ok) {
       console.error('MamboOJ mail provider HTTP status', result.status)
@@ -182,17 +186,22 @@ async function handle(body: Record<string, unknown>, origin: string | null, auth
     return { id: outcome.id }
   }
   const username = typeof body.username === 'string' ? body.username.trim() : ''
+  // Older clients sent the login identifier as username.
+  const identifier = typeof body.identifier === 'string' ? body.identifier.trim() : username
   const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : ''
   const password = typeof body.password === 'string' ? body.password : ''
   const token = typeof body.token === 'string' ? body.token : ''
   if (action === 'login') {
-    if (!usernamePattern.test(username) || !password || passwordEncoder.encode(password).length > 4096) {
+    const byEmail = identifier.includes('@')
+    const validIdentifier = byEmail ? identifier.length <= 254 && emailPattern.test(identifier) : usernamePattern.test(identifier)
+    if (!validIdentifier || !password || passwordEncoder.encode(password).length > 4096) {
       throw new AccountError('invalid_login', 401)
     }
     await verifyCaptcha(body.captcha, origin, action)
     await throttle('login_global', '*', 300, 300)
-    await throttle('login_username', username.toLowerCase(), 300, 12)
-    const [identity] = await directory(username, null)
+    const identities = byEmail ? await directory(null, identifier.toLowerCase()) : await directory(identifier, null)
+    const identity = identities.length === 1 ? identities[0] : null
+    await throttle('login_username', (identity?.username ?? identifier).toLowerCase(), 300, 12)
     const { data, error } = await publicAuth().auth.signInWithPassword({
       email: identity?.auth_email || 'unknown@accounts.mambo.invalid', password,
     })
@@ -205,17 +214,30 @@ async function handle(body: Record<string, unknown>, origin: string | null, auth
     if (!usernamePattern.test(username) || username.length > 32 || username.toLowerCase().startsWith('mambo-legacy-')) {
       throw new AccountError('invalid_input', 400)
     }
-    validateNewPassword(password, username)
+    if (email.length > 254 || !emailPattern.test(email)) throw new AccountError('invalid_input', 400)
+    const send = mailer()
     await verifyCaptcha(body.captcha, origin, action)
-    await throttle('signup_global', '*', 3600, 40)
     await throttle('signup_username', username.toLowerCase(), 600, 4)
+    await throttle('mail_global', '*', 3600, 40)
+    await throttle('mail_address', email, 600, 4)
     if ((await directory(username, null)).length) throw new AccountError('username_taken', 409)
-    return createAccount(username, password)
+    if ((await directory(null, email)).length) return accepted
+
+    const signupToken = bytesToHex(crypto.getRandomValues(new Uint8Array(32)))
+    await rpc('mambo_signup_challenge', {
+      p_digest: await digest(signupToken), p_username: username, p_email: email,
+    })
+    await send(email, 'Xác nhận email MamboOJ', [
+      'Bạn đã yêu cầu đăng ký tài khoản MamboOJ với tên đăng nhập ' + username + '.',
+      'Xác nhận email và đặt mật khẩu tại ' + emailLink('activate', signupToken),
+      'Liên kết có hiệu lực trong 30 phút. Nếu bạn không gửi yêu cầu này, hãy bỏ qua email.',
+    ].join('\n\n'))
+    return accepted
   }
 
   if (action === 'forgot-password' || action === 'forgot-username') {
     if (email.length > 254 || !emailPattern.test(email)) throw new AccountError('invalid_input', 400)
-    if (action === 'forgot-password' && !usernamePattern.test(username)) {
+    if (action === 'forgot-password' && username && !usernamePattern.test(username)) {
       throw new AccountError('invalid_input', 400)
     }
     await verifyCaptcha(body.captcha, origin, action)
@@ -224,16 +246,16 @@ async function handle(body: Record<string, unknown>, origin: string | null, auth
     await throttle('mail_address', email, 600, 4)
 
     EdgeRuntime.waitUntil((async () => {
+      const identities = await directory(action === 'forgot-password' && username ? username : null, email)
       if (action === 'forgot-username') {
-        const identities = await directory(null, email)
         if (identities.length) {
           await send(email, 'Tên đăng nhập MamboOJ', 'Các tên đăng nhập dùng địa chỉ email này:\n\n' +
             identities.map(identity => identity.username).join('\n'))
         }
         return
       }
-      const [identity] = await directory(username, email)
-      if (!identity) return
+      if (identities.length !== 1) return
+      const [identity] = identities
       const { data, error } = await admin.auth.admin.generateLink({ type: 'recovery', email: identity.auth_email })
       if (error || !data.properties?.hashed_token) throw new Error('generate_recovery_link')
       await send(email, 'Đặt lại mật khẩu MamboOJ', [
@@ -256,6 +278,7 @@ async function handle(body: Record<string, unknown>, origin: string | null, auth
       p_digest: await digest(token), p_username: null, p_email: null,
     })
     if (!signup) throw new AccountError('invalid_link', 400)
+    validateNewPassword(password, signup.username)
     return createAccount(signup.username, password, signup.email)
   }
 

@@ -279,6 +279,30 @@ async function exercise() {
     await asOwner();
     await db.query('DELETE FROM auth.users WHERE id IN ($1, $2)', newAccounts.map(([, id]) => id));
   });
+  await test('new email signups need a confirmed, available address and still expire pending approval', async () => {
+    await asOwner();
+    const id = randomUUID();
+    const email = 'new-signup@example.com';
+    function signup(userId, username, address, confirmed = true) {
+      return db.query(`INSERT INTO auth.users (id, raw_app_meta_data, email, email_confirmed_at)
+        VALUES ($1, $2::jsonb, $3, CASE WHEN $4::boolean THEN now() END)`, [
+        userId, JSON.stringify({ mambo_login: { username, email: address, method: 'email' } }),
+        'a' + userId.replaceAll('-', '') + '@accounts.mambo.invalid', confirmed
+      ]);
+    }
+    await assert.rejects(() => signup(randomUUID(), 'MissingAddress', undefined), /Invalid MamboOJ login metadata/);
+    await assert.rejects(() => signup(randomUUID(), 'Unconfirmed', email, false), /Invalid MamboOJ login metadata/);
+    await assert.rejects(() => signup(randomUUID(), 'ExistingAddress', 'TESTER@example.com'), { code: '23505' });
+    await signup(id, 'EmailSignup', 'NEW-SIGNUP@example.com');
+    await assert.rejects(() => signup(randomUUID(), 'DuplicateAddress', email), { code: '23505' });
+    assert.equal(await value('SELECT signup_expires_at > now() AND email_signup FROM mambo_private.account_logins WHERE user_id=$1', [id]), true);
+    await role('service_role');
+    assert.deepEqual((await rows('SELECT * FROM public.mambo_account_directory(NULL, $1)', [email])).map(row => row.username), ['EmailSignup']);
+    await asMember(id);
+    assert.equal(await value('SELECT public.mambo_my_username()'), 'EmailSignup');
+    await asOwner();
+    await db.query('DELETE FROM auth.users WHERE id=$1', [id]);
+  });
   await test('username profile links and avatar changes obey membership and ownership', async () => {
     const png = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+gv4QAAAAASUVORK5CYII=';
     await role('anon');
@@ -360,6 +384,7 @@ async function exercise() {
     }
     await db.query("UPDATE mambo_private.account_logins SET signup_expires_at=now()-interval '1 second' WHERE user_id IN ($1,$2)", [expired, approved]);
     await db.exec(await readFile(join(root, 'db', '009_password_signup.sql'), 'utf8'));
+    await db.exec(await readFile(join(root, 'db', '035_email_signup.sql'), 'utf8'));
     await asMember(admin);
     await value('SELECT public.mambo_set_member($1,true)', [approved]);
     await value('SELECT public.mambo_set_member($1,false)', [approved]);

@@ -10,16 +10,18 @@ const titles={
   reset:'Đặt lại mật khẩu', 'forgot-password':'Quên mật khẩu', 'forgot-username':'Quên tên đăng nhập',
 }
 const notices={
-  'forgot-password':'Nếu tên đăng nhập và email khớp, bạn sẽ nhận được liên kết đặt lại mật khẩu.',
+  'forgot-password':'Nếu thông tin khớp với một tài khoản, bạn sẽ nhận được liên kết đặt lại mật khẩu qua email.',
   'forgot-username':'Nếu email này có tài khoản, bạn sẽ nhận được danh sách tên đăng nhập.',
+  confirmation:'Nếu email có thể dùng để đăng ký, bạn sẽ nhận được liên kết xác nhận. Mở liên kết để đặt mật khẩu. Hãy kiểm tra cả thư rác.',
   registered:'Đã tạo tài khoản. Bạn có thể đăng nhập ngay. Tài khoản sẽ tự xóa nếu chưa được duyệt sau 7 ngày.',
   activated:'Đã tạo tài khoản. Bạn có thể đăng nhập và chờ quản trị viên duyệt quyền tham gia.',
   reset:'Đã cập nhật mật khẩu. Hãy đăng nhập bằng mật khẩu mới.',
 }
 const errors={
-  invalid_login:'Tên đăng nhập hoặc mật khẩu không đúng.',
+  invalid_login:'Email, tên đăng nhập hoặc mật khẩu không đúng.',
   invalid_input:'Hãy kiểm tra lại thông tin đã nhập.',
   username_taken:'Tên đăng nhập đã được sử dụng.',
+  email_taken:'Email này đã có tài khoản. Hãy đăng nhập hoặc đặt lại mật khẩu.',
   invalid_link:'Liên kết đã hết hạn hoặc đã được sử dụng. Hãy yêu cầu liên kết mới.',
   invalid_password:'Mật khẩu cần có chữ cái, chữ số và ký tự đặc biệt, dài ít nhất 6 ký tự và tối đa 72 byte UTF-8.',
   weak_password:'Mật khẩu này dễ đoán. Hãy chọn một mật khẩu khác.',
@@ -63,14 +65,14 @@ export function Account({session,profile,mode,params}){
     event.preventDefault()
     if(pending||(requiresCaptcha&&!captcha))return
     const form=new FormData(event.currentTarget)
-    if((finish||signup)&&form.get('password')!==form.get('repeatPassword')){
+    if(finish&&form.get('password')!==form.get('repeatPassword')){
       setNote(tr("Hai mật khẩu chưa khớp."))
       return
     }
     setPending(true)
     setNote('')
     const body={action:current}
-    for(const field of ['username','password','email']){
+    for(const field of ['identifier','username','password','email']){
       if(form.has(field))body[field]=form.get(field)
     }
     if(finish)body.token=token
@@ -81,7 +83,7 @@ export function Account({session,profile,mode,params}){
         await value(db.auth.setSession(result))
         go(safeNext)
       }else if(signup){
-        go('account?result=registered'+(next?'&next='+encodeURIComponent(safeNext):''))
+        go('account?result=confirmation'+(next?'&next='+encodeURIComponent(safeNext):''))
       }else if(finish){
         go('account?result='+(current==='activate'?'activated':'reset'))
       }else{
@@ -89,8 +91,10 @@ export function Account({session,profile,mode,params}){
       }
     }catch(error){
       setNote(error.message)
+    }finally{
       if(requiresCaptcha){setCaptcha('');setCaptchaAttempt(n=>n+1)}
-    }finally{setPending(false)}
+      setPending(false)
+    }
   }
 
   async function logout(){
@@ -99,32 +103,35 @@ export function Account({session,profile,mode,params}){
   }
 
   const result=params.get('result')
-  const showUsername=login||signup||current==='forgot-password'
+  const forgotPassword=current==='forgot-password'
   return <><PageTitle title={tr("Tài khoản")}/><section className="panel narrow article">
     {!db?<Alert>{tr("Website chưa kết nối Supabase. Tài khoản và bài nộp khả dụng sau khi thiết lập kết nối.")}</Alert>:session&&!finish?
       <><h2><MemberName member={profile} fallback={tr("Tài khoản MamboOJ")}/></h2>
-        {username.data&&<p>{tr("Tên đăng nhập ")}<strong>{username.data}</strong></p>}
+        {username.data&&<p>{tr("Tên đăng nhập")} <strong>{username.data}</strong></p>}
         <div className="inline"><Link className="button" to={safeNext}>{tr("Tiếp tục")}</Link><button className="button secondary" onClick={logout}>{tr("Đăng xuất")}</button></div></>:
       <>
         {(login||signup)?<div className="tabs">
           <Link className={login?'active':undefined} to={accountPath('login')}>{tr("Đăng nhập")}</Link>
           <Link className={signup?'active':undefined} to={accountPath('signup')}>{tr("Đăng ký")}</Link>
         </div>:<h2>{tr(titles[current])}</h2>}
-        {(result==='registered'||result==='activated'||result==='reset')&&<Alert>{tr(notices[result])}</Alert>}
-        {signup&&<><p>{tr("Tài khoản cần được quản trị viên duyệt trong 7 ngày. Hãy lưu mật khẩu vì tài khoản này không có email khôi phục.")}</p><PolicyLinks/></>}
+        {['confirmation','registered','activated','reset'].includes(result)&&<Alert>{tr(notices[result])}</Alert>}
+        {signup&&<><p>{tr("Xác nhận email để đặt mật khẩu. Tài khoản cần được quản trị viên duyệt trong 7 ngày.")}</p><PolicyLinks/></>}
         {hasToken?<form className="form-stack" onSubmit={submit}>
-          {showUsername&&<label>{tr("Tên đăng nhập ")}<input name="username" required maxLength={signup?32:48} autoComplete="username" autoCapitalize="none" spellCheck={false}
-              pattern={signup?'[A-Za-z0-9][A-Za-z0-9_\\-]{2,31}':undefined} aria-describedby={signup?'username-help':undefined}/>
-            {signup&&<small id="username-help">{tr("3–32 ký tự, gồm chữ cái tiếng Anh, số, gạch dưới hoặc gạch ngang. Bắt đầu bằng chữ hoặc số.")}</small>}
+          {login&&<label>{tr("Email hoặc tên đăng nhập")}<input name="identifier" required maxLength={254}
+            autoComplete="username" autoCapitalize="none" spellCheck={false}/></label>}
+          {signup&&<label>{tr("Tên đăng nhập")}<input name="username" required maxLength={32} autoComplete="username" autoCapitalize="none" spellCheck={false}
+              pattern={'[A-Za-z0-9][A-Za-z0-9_\\-]{2,31}'} aria-describedby="username-help"/>
+            <small id="username-help">{tr("3–32 ký tự, gồm chữ cái tiếng Anh, số, gạch dưới hoặc gạch ngang. Bắt đầu bằng chữ hoặc số.")}</small>
           </label>}
-          {!login&&!finish&&!signup&&<label>Email<input name="email" type="email" maxLength={254} required autoComplete="email"/></label>}
-          {(login||finish||signup)&&<label>{finish?tr("Mật khẩu mới"):tr("Mật khẩu")}
+          {!login&&!finish&&<label>Email<input name="email" type="email" maxLength={254} required autoComplete="email"/></label>}
+          {forgotPassword&&<label>{tr("Tên đăng nhập (nếu dùng chung email)")}<input name="username" maxLength={48} autoComplete="username" autoCapitalize="none" spellCheck={false}/></label>}
+          {(login||finish)&&<label>{finish?tr("Mật khẩu mới"):tr("Mật khẩu")}
             <input name="password" type="password" minLength={login?undefined:6} required autoComplete={login?'current-password':'new-password'} aria-describedby={login?undefined:'password-help'}/>
             {!login&&<small id="password-help">{tr(errors.invalid_password)}</small>}
           </label>}
-          {(finish||signup)&&<label>{tr("Nhập lại mật khẩu")}<input name="repeatPassword" type="password" required autoComplete="new-password"/></label>}
+          {finish&&<label>{tr("Nhập lại mật khẩu")}<input name="repeatPassword" type="password" required autoComplete="new-password"/></label>}
           {requiresCaptcha&&(signupSiteKey?<SignupCaptcha action={current} onToken={setCaptcha} attempt={captchaAttempt}/>:<Alert>{tr('CAPTCHA chưa được cấu hình.')}</Alert>)}
-          <button disabled={pending||(requiresCaptcha&&!captcha)} className="button">{pending?tr("Đang xử lý…"):login?tr("Đăng nhập"):finish?tr("Lưu mật khẩu"):signup?tr("Tạo tài khoản"):tr("Gửi email")}</button>
+          <button disabled={pending||(requiresCaptcha&&!captcha)} className="button">{pending?tr("Đang xử lý…"):login?tr("Đăng nhập"):current==='activate'?tr("Tạo tài khoản"):finish?tr("Lưu mật khẩu"):tr("Gửi email")}</button>
         </form>:<Alert>{tr(errors.invalid_link)}</Alert>}
         <div className="inline account-links">
           {login?<><Link className="textlink" to={accountPath('forgot-password')}>{tr("Quên mật khẩu")}</Link><Link className="textlink" to={accountPath('forgot-username')}>{tr("Quên tên đăng nhập")}</Link></>:

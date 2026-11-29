@@ -85,14 +85,14 @@ Dùng [hướng dẫn sao lưu bằng CLI của Supabase](https://supabase.com/d
 
 Trong [cài đặt Email của Supabase Auth](https://supabase.com/dashboard/project/exybmhfdfgjasfxprxdw/auth/providers?provider=Email), đặt **Minimum password length** thành **6**, mức thấp nhất Supabase hỗ trợ. Đặt **Password Requirements** thành **No required characters** để Edge Function áp dụng quy tắc của MamboOJ: mật khẩu phải có chữ cái (hoa hoặc thường), chữ số và ký tự đặc biệt, tối đa 72 byte UTF-8. MamboOJ cũng từ chối mật khẩu dễ đoán.
 
-1. Trên project đang chạy migration 005, áp dụng `db/006_account_login.sql` một lần. Migration giữ nguyên UID, quyền và mật khẩu cũ. Tên hiển thị hợp lệ trước migration được dùng làm username. Tài khoản có tên trùng hoặc tên ngoài định dạng nhận username tự sinh. Tính năng **Quên tên đăng nhập** gửi danh sách vào email nhận thư.
-2. Deploy Edge Function từ thư mục gốc với Supabase CLI đã đăng nhập. Cấu hình `verify_jwt = false` cho endpoint này để người chưa đăng nhập có thể gọi API. Backend xác thực mật khẩu qua Supabase Auth, xác thực mã khi kích hoạt/đặt lại mật khẩu và giới hạn tần suất ở PostgreSQL.
+1. Áp dụng `db/035_email_signup.sql` sau các migration trước đó. Tài khoản mới dùng email riêng và chỉ được tạo sau khi mở thư xác nhận và đặt mật khẩu. Tài khoản cũ giữ nguyên username, mật khẩu và quyền. Nếu nhiều tài khoản cũ dùng chung email, đăng nhập bằng username và nhập thêm username khi yêu cầu đặt lại mật khẩu.
+2. Trong Supabase Dashboard, mở **Edge Functions → Secrets** và đặt `MAMBO_RESEND_API_KEY` cùng `MAMBO_MAIL_FROM` theo `supabase/.env.example`. Dùng địa chỉ gửi thuộc tên miền đã xác minh trong Resend để gửi cho thành viên. Địa chỉ thử nghiệm `onboarding@resend.dev` chỉ gửi được tới email của tài khoản Resend. Tắt click tracking trên thư xác thực. `MAMBO_SITE_URL` mặc định là `https://mambooj.pages.dev`. Dùng `MAMBO_AUTH_ORIGINS` để cho phép origin thử nghiệm.
+3. Deploy Edge Function từ thư mục gốc với Supabase CLI đã đăng nhập. Giữ `verify_jwt = false` để người chưa đăng nhập có thể gọi API. Edge Function xác minh CAPTCHA, giới hạn tần suất ở PostgreSQL và dùng Supabase Auth để đăng nhập hoặc đổi mật khẩu qua mã khôi phục.
 
    ```bash
    supabase functions deploy mambo-account --project-ref exybmhfdfgjasfxprxdw
    ```
 
-3. Trong Supabase Dashboard, mở **Edge Functions → Secrets** và đặt `MAMBO_RESEND_API_KEY` cùng `MAMBO_MAIL_FROM` theo `supabase/.env.example`. Đối với Beta, địa chỉ thử nghiệm `onboarding@resend.dev` có thể gửi tới email của chính tài khoản Resend. Để gửi cho nhiều hộp thư, dùng địa chỉ gửi thuộc tên miền bạn đã xác minh trong Resend. Tắt click tracking trên tên miền gửi thư xác thực. Giữ API key ở Supabase. `MAMBO_SITE_URL` mặc định là `https://mambooj.pages.dev` và quyết định địa chỉ trong liên kết email. Khi phát triển, dùng `MAMBO_AUTH_ORIGINS` để cho phép origin của frontend thử nghiệm.
-4. Deploy bản frontend mới. Thử đăng ký hai username bằng cùng một email. Mở từng thư để đặt hai mật khẩu, rồi đăng nhập từng tài khoản. Kiểm tra **Quên tên đăng nhập** gửi cả hai tên. Dùng **Quên mật khẩu** với một username và kiểm tra mật khẩu của tài khoản còn lại vẫn đăng nhập được. Các tài khoản mới vẫn chờ quản trị viên duyệt trước khi được nộp bài.
+4. Deploy bản frontend mới. Dùng inbox thử nghiệm của dự án để xác nhận đăng ký, đăng nhập bằng cả email và username, nhận lại username và đặt lại mật khẩu. Kiểm tra tài khoản mới vẫn chờ quản trị viên duyệt quyền nộp bài.
 
 Quản trị viên có thể kiểm tra lỗi gửi thư trong nhật ký Edge Function và bảng điều khiển Resend. Các yêu cầu khôi phục trả thông báo chung để tránh lộ địa chỉ nào đã đăng ký.
