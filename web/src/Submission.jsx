@@ -133,7 +133,11 @@ export function Detail({problem,contest,session,profile,health,stats,fromFolder,
             <div><dt>{tr("Bộ nhớ")}</dt><dd>{problem.memory_mb} MiB</dd></div>
             <div><dt>{tr("Điểm")}</dt><dd>{problem.points||100}</dd></div>
             <div><dt>{tr('Người đăng')}</dt><dd className="attribution"><Link className="textlink" to={profilePath({username:'Mambo367'})}>Mambo367</Link></dd></div>
-            {problem.author&&<div><dt>{tr('Tác giả')}</dt><dd className="attribution">{problem.author}</dd></div>}
+            {problem.author&&<div><dt>{tr('Tác giả')}</dt><dd className="attribution">
+              {problem.author==='thai9cdb1'
+                ?<a className="textlink" href="https://codeforces.com/profile/thai9cdb1" target="_blank" rel="noreferrer">{problem.author}</a>
+                :problem.author}
+            </dd></div>}
             <div><dt>{tr('Nguồn')}</dt><dd className="attribution">{sourceLink?<a className="textlink" href={sourceLink.href} target="_blank" rel="noreferrer">{sourceLink.label}</a>:tr(source||'Chưa ghi nguồn')}</dd></div>
           </dl>
           {category&&problem.cses_id&&<p className="cses-credit"><small>{tr('Bản dịch tiếng Việt lấy từ bộ sưu tập của')} <a className="textlink" href="https://github.com/ntanthedev/CSES-Problems-set/tree/dbc77ad8d2f7438379c46975f9ecc9dcb069c251" target="_blank" rel="noreferrer">ntanthedev</a>. {tr('MamboOJ định dạng lại nội dung đề.')} <Link className="textlink" to="credits">{tr('Ghi công và nguồn')}</Link></small></p>}
