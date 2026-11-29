@@ -20,6 +20,17 @@ export function rpc(name,args={}) {
   return value(db.rpc('mambo_'+name,args))
 }
 export function rows(table,columns='*') { return db.from('mambo_'+table).select(columns) }
+
+export async function withSubmissionMaxPoints(submissions){
+  const slugs=[...new Set(submissions.filter(row=>row.score!=null).map(row=>row.slug))]
+  if(!slugs.length)return submissions
+  const {data,error}=await rows('problems','slug,max_points:info->points').in('slug',slugs)
+  if(error)return submissions
+  // A retained submission may be visible even when the problem is private or archived.
+  const maxima=new Map(data.map(problem=>[problem.slug,problem.max_points??100]))
+  return submissions.map(row=>({...row,maxPoints:maxima.get(row.slug)}))
+}
+
 export async function profileDisplayInfo(ids){
   const unique=[...new Set(ids)]
   const batches=[]
