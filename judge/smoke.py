@@ -35,6 +35,15 @@ def verify_sum_of_four_values(box):
             raise InfrastructureError(f"Self-test CSES1642: expected {expected}, got {verdict}")
     print("SELFTEST CSES1642 alternative answers, distinct indices and IMPOSSIBLE OK", flush=True)
 
+def verify_cses_checker(box):
+    for output, expected in (("2 4 1 3 5", "AC"), ("1 2 3 4 5", "WA")):
+        job = fixture(f"print({output!r})", "py3")
+        job.update(slug="CSES1070", cases=[{"input": "5\n", "expected": "4 2 5 3 1\n", "group_no": 1}])
+        verdict = box.judge(job)["verdict"]
+        if verdict != expected:
+            raise InfrastructureError(f"Self-test CSES1070: expected {expected}, got {verdict}")
+    print("SELFTEST CSES1070 isolated output checker OK", flush=True)
+
 def verify(box,full=True):
     for expected,src in SAMPLES.items():
         if full or expected=="AC":
@@ -52,6 +61,7 @@ def verify(box,full=True):
     if box.judge(fixture(probe,"py3"))["verdict"]!="AC":
         raise InfrastructureError("Python / kiểm tra cô lập thất bại")
     verify_sum_of_four_values(box)
+    verify_cses_checker(box)
     for language in box.languages:
         if language not in ("py3","cpp17"):
             if box.judge(fixture(SAMPLES["AC"],language))["verdict"]!="AC":

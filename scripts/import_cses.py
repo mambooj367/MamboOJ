@@ -8,6 +8,7 @@ import gzip
 import json
 from pathlib import Path
 import re
+import sys
 from zipfile import BadZipFile, ZipFile
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -127,12 +128,19 @@ def main():
     parser.add_argument("output", type=Path, help="empty directory for private SQL batches")
     parser.add_argument("--memory-limit", type=int, default=512, choices=range(64, 4097), metavar="MiB")
     parser.add_argument("--write-statements", action="store_true", help="also regenerate the public catalog and statements")
+    parser.add_argument("--include-special-checkers", action="store_true",
+                        help="include compatible checker tasks for workers with CSES checker support")
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=True)
     if any(args.output.iterdir()):
         parser.error("output directory must be empty")
     source = args.source.resolve()
     checkers = json.loads((source / "CHECKER_MANIFEST.json").read_text())
+    supported_checkers = set()
+    if args.include_special_checkers:
+        sys.path.insert(0, str(ROOT))
+        from judge.cses import OUTPUT_CHECKERS, native_slugs
+        supported_checkers = native_slugs() | OUTPUT_CHECKERS.keys()
     ratings = json.loads(RATINGS.read_text())
     catalog = {}
     statements = {}
@@ -157,7 +165,8 @@ def main():
             raise ValueError(f"Duplicate task ID: {task_id}")
         statements[task_id] = problem
         try:
-            if task_id in checkers or task_id in EXTRA_CHECKERS or group["id"] == "interactive" or (path / "checker.cpp").exists():
+            needs_checker = task_id in checkers or task_id in EXTRA_CHECKERS or (path / "checker.cpp").exists()
+            if group["id"] == "interactive" or (needs_checker and slug not in supported_checkers):
                 raise UnsupportedTests("requires a special checker or interactor")
             if not 100 <= time_ms <= 10000 or not 32 <= memory_mb <= 4096:
                 raise UnsupportedTests("time or memory outside supported problem limits")
