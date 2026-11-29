@@ -254,7 +254,8 @@ begin
       g.last_reason, g.last_submitted_at
     from mambo_private.submission_guard g
     where g.locked_until is not null or g.blocked_count > 0
-    order by g.locked_until desc nulls last, g.blocked_count desc, g.user_id;
+    order by g.locked_until desc nulls last, g.blocked_count desc, g.user_id
+    limit 500;
 end $$;
 create or replace function public.mambo_submission_guards()
 returns table (user_id uuid, locked_until timestamptz, retry_until timestamptz,

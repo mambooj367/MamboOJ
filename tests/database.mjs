@@ -823,6 +823,7 @@ async function exercise() {
     const status = await value('SELECT public.mambo_submit_status()');
     assert.equal(status.enabled, true);
     await rejectsPermission(() => value('SELECT public.mambo_unlock_submissions($1)', [guardUser]));
+    await rejectsPermission(() => rows('SELECT * FROM public.mambo_submission_guards()'));
     await asMember(admin);
     assert.equal(await value('SELECT public.mambo_unlock_submissions($1)', [guardUser]), true);
     assert.ok((await rows('SELECT * FROM public.mambo_submission_guards()')).some(row => row.user_id === guardUser));
