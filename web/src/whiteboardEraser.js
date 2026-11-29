@@ -2,6 +2,11 @@ import {boardBounds,strokePath} from './whiteboardModel.js'
 
 const cutPaths=new WeakMap()
 const clipPaths=new WeakMap()
+const inkPaths=new WeakMap()
+const surfacePixelLimit=2_000_000
+const cachePixelLimit=8_000_000
+const hitSurfacePixelLimit=500_000
+export const rasterMaskInterval=256
 
 function eraserPath({from:[x,y],to:[u,v],size,shape}){
   const r=size/2
@@ -48,26 +53,50 @@ export function localEraserCut(cut,transform){
   return matrix.every(Number.isFinite)?{...cut,transform:matrix}:null
 }
 
-export function eraserHits(context,item,path,cut,view){
-  const r=cut.size/2
-  const left=Math.floor(Math.min(cut.from[0],cut.to[0])*view.scale-r*view.scale)
-  const top=Math.floor(Math.min(cut.from[1],cut.to[1])*view.scale-r*view.scale)
-  const right=Math.ceil(Math.max(cut.from[0],cut.to[0])*view.scale+r*view.scale)
-  const bottom=Math.ceil(Math.max(cut.from[1],cut.to[1])*view.scale+r*view.scale)
+export function eraserBounds({from,to,size}){
+  const r=size/2
+  return {left:Math.min(from[0],to[0])-r,top:Math.min(from[1],to[1])-r,
+    right:Math.max(from[0],to[0])+r,bottom:Math.max(from[1],to[1])+r}
+}
+
+function resizeScratch(context,width,height){
   const {canvas}=context
-  canvas.width=right-left
-  canvas.height=bottom-top
-  context.setTransform(view.scale,0,0,view.scale,-left,-top)
+  if(canvas.width!==width||canvas.height!==height){
+    canvas.width=width
+    canvas.height=height
+  }else{
+    context.resetTransform()
+    context.clearRect(0,0,width,height)
+  }
+  context.globalCompositeOperation='source-over'
+}
+
+function paintCut(context,cut){
+  context.save()
+  if(cut.transform)context.transform(...cut.transform)
+  context.fill(canvasCutPath(cut))
+  context.restore()
+}
+
+function eraserHits(context,item,cut,scale,area,surface,added){
+  const width=area.right-area.left,height=area.bottom-area.top
+  scale=Math.min(scale,2048/Math.max(width,height),Math.sqrt(surfacePixelLimit/(width*height)))
+  const left=Math.floor(area.left*scale),top=Math.floor(area.top*scale)
+  resizeScratch(context,Math.ceil(area.right*scale)-left,Math.ceil(area.bottom*scale)-top)
+  context.setTransform(scale,0,0,scale,-left,-top)
   context.save()
   if(item.transform)context.transform(...item.transform)
-  drawVisibleInk(context,item,path)
+  if(surface){
+    const {context:ink,left,top,scale}=surface
+    context.drawImage(ink.canvas,left/scale,top/scale,ink.canvas.width/scale,ink.canvas.height/scale)
+  }else drawVisibleInk(context,item,added)
   context.restore()
   context.globalCompositeOperation='source-in'
   context.fill(canvasCutPath(cut))
   return hasInkPixels(context)
 }
 
-function drawVisibleInk(context,item,path){
+function drawVisibleInk(context,item,added){
   context.save()
   for(const layer of item.clipLayers??[]){
     if(!clipPaths.has(layer)){
@@ -79,14 +108,10 @@ function drawVisibleInk(context,item,path){
   }
   context.lineWidth=item.width
   context.lineCap=context.lineJoin='round'
-  context.stroke(path)
+  context.stroke(inkPath(item))
   context.globalCompositeOperation='destination-out'
-  for(const previous of item.cuts??[]){
-    context.save()
-    if(previous.transform)context.transform(...previous.transform)
-    context.fill(canvasCutPath(previous))
-    context.restore()
-  }
+  for(const cut of item.cuts??[])paintCut(context,cut)
+  for(const cut of added??[])paintCut(context,cut)
   context.restore()
 }
 
@@ -101,18 +126,108 @@ function hasInkPixels(context){
   return false
 }
 
-export function hasVisibleInk(item,context){
+function surfaceGeometry(item,pixelLimit=surfacePixelLimit){
   const {x,y,width,height}=boardBounds([{...item,transform:undefined}])
-  const scale=Math.min(4,4094/Math.max(width,height),Math.sqrt(2_000_000/(width*height)))
-  // An extremely large drawing can exceed the useful resolution of the scratch canvas.
-  if(item.width*scale<1)return true
+  const scale=Math.min(4,4092/Math.max(width,height),Math.sqrt(pixelLimit/(width*height)))
+  if(item.width*scale<1)return null
   const left=Math.floor(x*scale)-1,top=Math.floor(y*scale)-1
-  const {canvas}=context
-  canvas.width=Math.ceil((x+width)*scale)-left+1
-  canvas.height=Math.ceil((y+height)*scale)-top+1
+  return {left,top,scale,width:Math.ceil((x+width)*scale)-left+1,height:Math.ceil((y+height)*scale)-top+1}
+}
+
+export function rasterEraserMask(item,count){
+  if(!count||typeof document==='undefined')return null
+  const geometry=surfaceGeometry(item)
+  if(!geometry)return null
+  const {left,top,scale,width,height}=geometry
+  const context=document.createElement('canvas').getContext('2d')
+  if(!context)return null
+  resizeScratch(context,width,height)
+  context.fillStyle='white'
+  context.fillRect(0,0,width,height)
   context.setTransform(scale,0,0,scale,-left,-top)
-  drawVisibleInk(context,item,inkPath(item))
-  return hasInkPixels(context)
+  context.globalCompositeOperation='destination-out'
+  for(let index=0;index<count;index++)paintCut(context,item.cuts[index])
+  return {x:left/scale,y:top/scale,width:width/scale,height:height/scale,
+    href:context.canvas.toDataURL()}
+}
+
+function drawSurface(context,item,{left,top,scale,width,height},added){
+  resizeScratch(context,width,height)
+  context.setTransform(scale,0,0,scale,-left,-top)
+  drawVisibleInk(context,item,added)
+}
+
+// Visible-ink bitmaps are temporary. Saved strokes and undo entries keep vector cuts.
+export class EraserCache{
+  constructor(context){
+    this.scratch=context
+    this.surfaces=new Map()
+    this.pixels=0
+  }
+
+  getSurface(item,added){
+    const surface=this.surfaces.get(item)
+    if(surface&&(surface.draft===added||!surface.draft&&!added.length)){
+      this.surfaces.delete(item)
+      this.surfaces.set(item,surface)
+      return surface
+    }
+    this.discard(item)
+    const geometry=surfaceGeometry(item,hitSurfacePixelLimit)
+    if(!geometry)return null
+    const pixels=geometry.width*geometry.height
+    while(this.pixels+pixels>cachePixelLimit&&this.surfaces.size){
+      this.discard(this.surfaces.keys().next().value)
+    }
+    const context=document.createElement('canvas').getContext('2d')
+    if(!context)return null
+    drawSurface(context,item,geometry,added)
+    const next={...geometry,context,pixels,draft:added.length?added:null}
+    this.surfaces.set(item,next)
+    this.pixels+=pixels
+    return next
+  }
+
+  hit(item,added,cut,scale,area){
+    return eraserHits(this.scratch,item,cut,scale,area,this.getSurface(item,added),added)
+  }
+
+  addCut(item,added,cut){
+    added.push(cut)
+    const surface=this.surfaces.get(item)
+    if(!surface)return
+    surface.draft=added
+    surface.context.globalCompositeOperation='destination-out'
+    paintCut(surface.context,cut)
+  }
+
+  finish(item,added){
+    const updated={...item,cuts:[...(item.cuts??[]),...added]}
+    const surface=this.getSurface(item,added)
+    if(surface){
+      this.discard(item)
+      if(!hasInkPixels(surface.context)){
+        // A reduced hit bitmap can miss very small pieces of vector ink.
+        const geometry=surfaceGeometry(updated)
+        if(geometry){
+          drawSurface(this.scratch,updated,geometry)
+          if(!hasInkPixels(this.scratch))return []
+        }
+        return [updated]
+      }
+      surface.draft=null
+      this.surfaces.set(updated,surface)
+      this.pixels+=surface.pixels
+    }
+    return [updated]
+  }
+
+  discard(item){
+    const surface=this.surfaces.get(item)
+    if(!surface)return
+    this.surfaces.delete(item)
+    this.pixels-=surface.pixels
+  }
 }
 
 export function eraserCovers(bounds,cut){
@@ -131,7 +246,10 @@ export function eraserCovers(bounds,cut){
   })
 }
 
-export function inkPath(item){return new Path2D(strokePath(item.points))}
+function inkPath(item){
+  if(!inkPaths.has(item.points))inkPaths.set(item.points,new Path2D(strokePath(item.points)))
+  return inkPaths.get(item.points)
+}
 
 export function insideErasedArea(item,point){
   if(item?.clipLayers?.length){
