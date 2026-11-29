@@ -23,6 +23,7 @@ export function boardHistory(state,action){
   let next=items
   if(action.type==='open')next=action.items
   if(action.type==='add')next=[...items,action.item]
+  if(action.type==='append')next=[...items,...action.items]
   if(action.type==='remove')next=items.filter(item=>!action.ids.has(item.id))
   if(action.type==='update')next=items.map(item=>item.id===action.item.id?action.item:item)
   if(action.type==='replace')next=items.flatMap(item=>action.items.get(item.id)??item)
@@ -98,6 +99,10 @@ export function boardBounds(items){
 export function transformItem(item,[a,b,c,d,e,f]){
   const [g,h,i,j,k,l]=item.transform??[1,0,0,1,0,0]
   return {...item,transform:[a*g+c*h,b*g+d*h,a*i+c*j,b*i+d*j,a*k+c*l+e,b*k+d*l+f]}
+}
+
+export function moveItem(item,dx,dy){
+  return item.kind==='ink'||item.transform?transformItem(item,[1,0,0,1,dx,dy]):{...item,x:item.x+dx,y:item.y+dy}
 }
 
 export function validTableSize(rows,columns){
