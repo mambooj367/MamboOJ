@@ -10,7 +10,7 @@ import DOMPurify from 'dompurify'
 import 'katex/dist/katex.min.css'
 import {db,value,rows,rpc,useLoad,dateText,langs,go,profilePath,resubmitPath,withSubmissionMaxPoints} from './api'
 import {Alert,Empty,Gate,Icon,Link,MemberName,PageTitle,Rating,Verdict} from './ui'
-import {canonicalProblemSlug,csesGroup,meetInMiddleFolder,meetInMiddleSlugs,meetInMiddleTitle,nctFolder,nctSlugs,nctTitle,problemSlugAliases,problemSourceLink,tddlDongFolder,tddlFolder,tddlNDungFolder,tddlProblemFolder,tddlThuanFolder} from './problemMetadata'
+import {canonicalProblemSlug,csesGroup,meetInMiddleFolder,meetInMiddleSlugs,meetInMiddleTitle,nctFolder,nctSlugs,nctTitle,problemSlugAliases,tddlProblemFolder} from './problemMetadata'
 import ProblemWorkspace from './ProblemWorkspace'
 import {ProblemStatus} from './ProblemStatus'
 import {accountRequest} from './Account'
@@ -20,12 +20,6 @@ import {formatSubmissionPoints} from './submissionPoints'
 
 const renderMath=(source,displayMode)=>katex.renderToString(source,{displayMode,throwOnError:false,trust:false,maxExpand:200,maxSize:12})
 const md=markdownIt({html:false,linkify:false})
-const tddlSources={
-  [tddlFolder]:'Trại đông Đà Lạt tháng 11/2026',
-  [tddlDongFolder]:'HNOJ',
-  [tddlThuanFolder]:'Trại đông Đà Lạt 2026',
-  [tddlNDungFolder]:'Trại đông Đà Lạt 2026',
-}
 const statementSanitizer={
   USE_PROFILES:{html:true,mathMl:true,svg:true},
   FORBID_TAGS:['style','form','input','textarea','select','option','iframe','object','embed','foreignObject','base'],
@@ -98,10 +92,9 @@ export function Detail({problem,contest,session,profile,health,stats,fromFolder,
   if(!problem)return <><PageTitle title={tr("Đề bài")}/><Empty>{tr("Không tìm thấy bài hoặc bài chưa mở.")}</Empty></>
   const category=csesGroup(problem)
   const folder=tddlProblemFolder(problem.slug)
-  let source=(typeof problem.source==='string'&&problem.source.trim())||tddlSources[folder]
-  if(!source&&problem.author==='Mambo367'&&/^MBO0(?:0[1-9]|1\d|2[0-4])$/.test(problem.slug))source='MamboOJ'
-  const sourceLink=category&&problem.cses_id
-    ?{href:'https://cses.fi/problemset/task/'+problem.cses_id,label:'CSES Problem Set'}:problemSourceLink(source)
+  const csesLink=category&&problem.cses_id?'https://cses.fi/problemset/task/'+problem.cses_id:null
+  const author=problem.author||(csesLink?'CSES':null)
+  const authorLink=author==='thai9cdb1'?'https://codeforces.com/profile/thai9cdb1':csesLink
   const backToMeetInMiddle=meetInMiddleSlugs.includes(problem.slug)&&(fromFolder===meetInMiddleFolder||!category)
   const backToNct=nctSlugs.includes(problem.slug)
   const backList=backToNct?'problems?folder='+nctFolder:backToMeetInMiddle?'problems?folder='+meetInMiddleFolder:
@@ -133,12 +126,9 @@ export function Detail({problem,contest,session,profile,health,stats,fromFolder,
             <div><dt>{tr("Bộ nhớ")}</dt><dd>{problem.memory_mb} MiB</dd></div>
             <div><dt>{tr("Điểm")}</dt><dd>{problem.points||100}</dd></div>
             <div><dt>{tr('Người đăng')}</dt><dd className="attribution"><Link className="textlink" to={profilePath({username:'Mambo367'})}>Mambo367</Link></dd></div>
-            {problem.author&&<div><dt>{tr('Tác giả')}</dt><dd className="attribution">
-              {problem.author==='thai9cdb1'
-                ?<a className="textlink" href="https://codeforces.com/profile/thai9cdb1" target="_blank" rel="noreferrer">{problem.author}</a>
-                :problem.author}
+            {author&&<div><dt>{tr('Tác giả')}</dt><dd className="attribution">
+              {authorLink?<a className="textlink" href={authorLink} target="_blank" rel="noreferrer">{author}</a>:author}
             </dd></div>}
-            <div><dt>{tr('Nguồn')}</dt><dd className="attribution">{sourceLink?<a className="textlink" href={sourceLink.href} target="_blank" rel="noreferrer">{sourceLink.label}</a>:tr(source||'Chưa ghi nguồn')}</dd></div>
           </dl>
           {category&&problem.cses_id&&<p className="cses-credit"><small>{tr('Bản dịch tiếng Việt lấy từ bộ sưu tập của')} <a className="textlink" href="https://github.com/ntanthedev/CSES-Problems-set/tree/dbc77ad8d2f7438379c46975f9ecc9dcb069c251" target="_blank" rel="noreferrer">ntanthedev</a>. {tr('MamboOJ định dạng lại nội dung đề.')} <Link className="textlink" to="credits">{tr('Ghi công và nguồn')}</Link></small></p>}
           <ProblemTags key={problem.slug} tags={problem.tags}/>
