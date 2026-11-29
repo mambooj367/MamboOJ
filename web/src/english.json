@@ -219,7 +219,7 @@
   "Hãy kiểm tra lại thông tin đã nhập.": "Check the information you entered.",
   "Tên đăng nhập đã được sử dụng.": "This username is already taken.",
   "Liên kết đã hết hạn hoặc đã được sử dụng. Hãy yêu cầu liên kết mới.": "This link has expired or already been used. Request a new link.",
-  "Mật khẩu cần ít nhất 15 ký tự và tối đa 72 byte khi mã hóa UTF-8.": "Use at least 15 characters and no more than 72 UTF-8 bytes.",
+  "Mật khẩu cần có chữ cái, chữ số và ký tự đặc biệt, dài ít nhất 6 ký tự và tối đa 72 byte UTF-8.": "Use a letter, a digit, and a special character, with at least 6 characters and no more than 72 UTF-8 bytes.",
   "Mật khẩu này dễ đoán. Hãy chọn một mật khẩu khác.": "This password is easy to guess. Choose a different one.",
   "Đã đạt giới hạn 8 bài đang chờ hoặc đang chấm cho tài khoản.": "Your account has reached the limit of 8 pending or running submissions.",
   "Hàng chấm đã đạt giới hạn 64 bài. Hãy thử lại sau.": "The judge queue has reached its limit of 64 submissions. Try again later.",

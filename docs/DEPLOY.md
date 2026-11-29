@@ -83,6 +83,8 @@ Dùng [hướng dẫn sao lưu bằng CLI của Supabase](https://supabase.com/d
 
 ## Tài khoản và email
 
+Trong [cài đặt Email của Supabase Auth](https://supabase.com/dashboard/project/exybmhfdfgjasfxprxdw/auth/providers?provider=Email), đặt **Minimum password length** thành **6**, mức thấp nhất Supabase hỗ trợ. Đặt **Password Requirements** thành **No required characters** để Edge Function áp dụng quy tắc của MamboOJ: mật khẩu phải có chữ cái (hoa hoặc thường), chữ số và ký tự đặc biệt, tối đa 72 byte UTF-8. MamboOJ cũng từ chối mật khẩu dễ đoán.
+
 1. Trên project đang chạy migration 005, áp dụng `db/006_account_login.sql` một lần. Migration giữ nguyên UID, quyền và mật khẩu cũ. Tên hiển thị hợp lệ trước migration được dùng làm username. Tài khoản có tên trùng hoặc tên ngoài định dạng nhận username tự sinh. Tính năng **Quên tên đăng nhập** gửi danh sách vào email nhận thư.
 2. Deploy Edge Function từ thư mục gốc với Supabase CLI đã đăng nhập. Cấu hình `verify_jwt = false` cho endpoint này để người chưa đăng nhập có thể gọi API. Backend xác thực mật khẩu qua Supabase Auth, xác thực mã khi kích hoạt/đặt lại mật khẩu và giới hạn tần suất ở PostgreSQL.
 
