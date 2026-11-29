@@ -9,6 +9,7 @@ import {
 import {useDraftSave,useToolDraft} from './toolDraft'
 import {
   EraserCache,eraserBounds,eraserCovers,eraserMaskPaths,inkClipPath,insideErasedArea,localEraserCut,rasterEraserMask,rasterMaskInterval,
+  selectAtPoint,selectInArea,
 } from './whiteboardEraser'
 import './whiteboard.css'
 
@@ -190,7 +191,9 @@ function WhiteboardEditor({embedded=false,active=true,storage}){
   const [eraserCursor,setEraserCursor]=useState(null)
   const [showShapes,setShowShapes]=useState(restored?.showShapes??false)
   const [showPenColors,setShowPenColors]=useState(restored?.showPenColors??false)
-  const [view,setView]=useState(restored?.view??initialView),[selected,setSelected]=useState(()=>restored?.selected??new Set()),[preview,setPreview]=useState(null)
+  const [view,setView]=useState(restored?.view??initialView),[preview,setPreview]=useState(null)
+  const [selected,setSelected]=useState(()=>restored?.selected instanceof Map
+    ?restored.selected:new Map(Array.from(restored?.selected??[],id=>[id,null])))
   const [editing,setEditing]=useState(restored?.editing??null)
   const textInput=useRef(null)
   const [error,setError]=useState(''),[filename,setFilename]=useState(restored?.filename??'whiteboard')
@@ -199,7 +202,11 @@ function WhiteboardEditor({embedded=false,active=true,storage}){
   const eraserCache=useRef(null)
   const {items,past,future}=history
   useDraftSave(storage,{history,editing,filename,view,mode,color,width,eraserSize,eraserShape,showShapes,showPenColors,selected},setDraftError)
-  const selection=useMemo(()=>items.filter(item=>selected.has(item.id)),[items,selected])
+  const selection=useMemo(()=>items.flatMap(item=>{
+    if(!selected.has(item.id))return []
+    const part=selected.get(item.id)
+    return part?.source===item?part.item:item
+  }),[items,selected])
   const object=selection.length===1?selection[0]:null
 
   useEffect(()=>{
@@ -213,10 +220,10 @@ function WhiteboardEditor({embedded=false,active=true,storage}){
     const existed=items.some(item=>item.id===editing.id)
     if(editing.text.trim()){
       dispatch({type:existed?'update':'add',item:editing})
-      setSelected(new Set([editing.id]))
+      setSelected(new Map([[editing.id,null]]))
     }else if(existed){
       dispatch({type:'remove',ids:new Set([editing.id])})
-      setSelected(new Set())
+      setSelected(new Map())
     }
     setEditing(null)
   }
@@ -225,7 +232,7 @@ function WhiteboardEditor({embedded=false,active=true,storage}){
     completeText()
     setEraserCursor(null)
     setMode(next)
-    if(next!=='select')setSelected(new Set())
+    if(next!=='select')setSelected(new Map())
   }
 
   function insertTable(rows,columns){
@@ -236,7 +243,7 @@ function WhiteboardEditor({embedded=false,active=true,storage}){
       x:(box.width/2-view.x)/view.scale-tableWidth/2,y:(box.height/2-view.y)/view.scale-tableHeight/2}
     dispatch({type:'add',item})
     changeTool('select')
-    setSelected(new Set([item.id]))
+    setSelected(new Map([[item.id,null]]))
   }
 
   function worldPoint(event,box=canvas.current.getBoundingClientRect()){
@@ -296,7 +303,7 @@ function WhiteboardEditor({embedded=false,active=true,storage}){
         x:(box.width/2-view.x)/view.scale-width/2,y:(box.height/2-view.y)/view.scale-height/2}
       dispatch({type:'add',item})
       setMode('select')
-      setSelected(new Set([item.id]))
+      setSelected(new Map([[item.id,null]]))
       canvas.current.focus({preventScroll:true})
     }catch(error){setError(error.message)}
   },[view])
@@ -339,7 +346,7 @@ function WhiteboardEditor({embedded=false,active=true,storage}){
       if(version!==documentVersion.current)return
       const items=decodeBoard(content)
       dispatch({type:'open',items})
-      setSelected(new Set())
+      setSelected(new Map())
       setEditing(null)
       setFilename(file.name.replace(/\.(mambo-board|json)$/i,''))
       fitBoard(items)
@@ -448,24 +455,36 @@ function WhiteboardEditor({embedded=false,active=true,storage}){
       const box=target.getBoundingClientRect()
       const width=Math.min(220,box.width*.9/view.scale),height=Math.min(90,box.height*.9/view.scale)
       const x=Math.min(point[0],(box.width-view.x)/view.scale-width),y=Math.min(point[1],(box.height-view.y)/view.scale-height)
-      setSelected(new Set())
+      setSelected(new Map())
       setEditing({kind:'text',id:crypto.randomUUID(),text:'',color,x,y,width,height})
       setMode('select')
       return
     }else{
       const handle=event.target.hasAttribute('data-rotate')?'rotate':event.target.hasAttribute('data-resize')?'resize':null
+      const moveBox=event.target.hasAttribute('data-selection-move')
       let id=event.target.closest('[data-object]')?.dataset.object
-      if(insideErasedArea(items.find(item=>item.id===id),point)){
+      if((moveBox&&selection.some(item=>selected.get(item.id)?.item===item))||insideErasedArea(items.find(item=>item.id===id),point)){
         id=document.elementsFromPoint(event.clientX,event.clientY)
           .map(element=>element.closest('[data-object]')?.dataset.object)
           .find(candidate=>candidate&&candidate!==id&&!insideErasedArea(items.find(item=>item.id===candidate),point))
       }
-      const chosen=handle||event.target.hasAttribute('data-selection-move')||selected.has(id)?selection:items.filter(item=>item.id===id)
+      const item=items.find(item=>item.id===id)
+      const currentPart=selected.get(id)
+      const otherPart=currentPart&&currentPart.source===item&&insideErasedArea(currentPart.item,point)
+      const keep=handle||!otherPart&&(moveBox||selected.has(id))
+      const part=!keep&&item?selectAtPoint(item,point):null
+      const chosen=keep?selection:part?[part.item]:[]
+      const chosenParts=keep?selected:new Map(part?[[id,part.source?part:null]]:[])
       if(chosen.length){
-        setSelected(new Set(chosen.map(item=>item.id)))
-        gesture.current={kind:'selection',pointerId,items:chosen,point,handle,box:boardBounds(chosen)}
+        const remainders=new Map()
+        for(const item of chosen){
+          const part=chosenParts.get(item.id)
+          if(part?.item===item&&part.remainder)remainders.set(item.id,part.remainder)
+        }
+        setSelected(chosenParts)
+        gesture.current={kind:'selection',pointerId,items:chosen,remainders,point,handle,box:boardBounds(chosen)}
       }else{
-        setSelected(new Set())
+        setSelected(new Map())
         gesture.current={kind:'marquee',pointerId,point}
       }
     }
@@ -500,7 +519,7 @@ function WhiteboardEditor({embedded=false,active=true,storage}){
     }else{
       drag.lastPoint=worldPoint(event)
       drag.next=transformSelection(drag,drag.lastPoint,event.shiftKey)
-      setPreview({updates:drag.next})
+      setPreview({updates:drag.next,remainders:drag.remainders})
     }
   }
 
@@ -520,7 +539,7 @@ function WhiteboardEditor({embedded=false,active=true,storage}){
             if(removed)drag.cache.discard(item)
             replacements.set(item.id,removed?[]:drag.cache.finish(item,added))
           }
-          dispatch({type:'erase',items:replacements})
+          dispatch({type:'replace',items:replacements})
         }
       }else{
         for(const {item} of drag.changed)drag.cache.discard(item)
@@ -532,28 +551,48 @@ function WhiteboardEditor({embedded=false,active=true,storage}){
       const item=drag.straight||event.shiftKey?{...drag.item,points:[drag.item.points[0],worldPoint(event)]}:drag.item
       dispatch({type:'add',item})
     }
-    if(drag.kind==='selection'&&drag.next)dispatch({type:'transform',items:transformSelection(drag,worldPoint(event),event.shiftKey)})
+    if(drag.kind==='selection'&&drag.next){
+      const updates=transformSelection(drag,worldPoint(event),event.shiftKey)
+      const replacements=new Map(Array.from(updates,([id,item])=>[id,drag.remainders.has(id)?[drag.remainders.get(id),item]:[item]]))
+      dispatch({type:'replace',items:replacements})
+      setSelected(new Map(Array.from(updates.keys(),id=>[id,null])))
+    }
     if(drag.kind==='marquee'){
       const area=selectionBox(drag.point,worldPoint(event))
       if(area.width*view.scale<3&&area.height*view.scale<3)return
-      setSelected(new Set(items.filter(item=>{
-        const box=boardBounds([item])
-        return area.x<=box.x&&area.x+area.width>=box.x+box.width&&area.y<=box.y&&area.y+area.height>=box.y+box.height
-      }).map(item=>item.id)))
+      const enclosed=new Map()
+      for(const item of items){
+        const part=selectInArea(item,area)
+        if(part)enclosed.set(item.id,part.source?part:null)
+      }
+      setSelected(enclosed)
     }
   }
 
   function deleteObject(){
     if(!selection.length)return
-    dispatch({type:'remove',ids:selected})
-    setSelected(new Set())
+    const replacements=new Map(selection.map(item=>{
+      const part=selected.get(item.id)
+      return [item.id,part?.item===item&&part.remainder?[part.remainder]:[]]
+    }))
+    dispatch({type:'replace',items:replacements})
+    setSelected(new Map())
   }
 
   function previewShiftResize(event){
     const drag=gesture.current
     if(event.key!=='Shift'||drag?.handle!=='resize'||!drag.lastPoint)return
     drag.next=transformSelection(drag,drag.lastPoint,event.shiftKey)
-    setPreview({updates:drag.next})
+    setPreview({updates:drag.next,remainders:drag.remainders})
+  }
+
+  function replayHistory(type){
+    const restored=type==='undo'?past.at(-1):future[0]
+    if(!restored)return
+    if(selection.some(item=>item.kind==='ink'&&item.clipLayers!==restored.find(next=>next.id===item.id)?.clipLayers)){
+      setSelected(new Map())
+    }
+    dispatch({type})
   }
 
   function keyboard(event){
@@ -562,20 +601,25 @@ function WhiteboardEditor({embedded=false,active=true,storage}){
     if(event.ctrlKey||event.metaKey){
       if(key==='z'||key==='y'){
         event.preventDefault()
-        dispatch({type:key==='y'||event.shiftKey?'redo':'undo'})
+        replayHistory(key==='y'||event.shiftKey?'redo':'undo')
       }else if(key==='s'){
         event.preventDefault()
         saveFile()
       }
     }else if(key==='delete'||key==='backspace'){
       if(selection.length){event.preventDefault();deleteObject()}
-    }else if(key==='escape')setSelected(new Set())
+    }else if(key==='escape')setSelected(new Map())
   }
 
-  const erased=preview?.erased,transformed=preview?.updates
+  const erased=preview?.erased,transformed=preview?.updates,remainders=preview?.remainders
   const displayed=useMemo(()=>erased||transformed
-    ?items.flatMap(item=>erased?.get(item.id)===null?[]:transformed?.get(item.id)??item)
-    :items,[items,erased,transformed])
+    ?items.flatMap(item=>{
+      if(erased?.get(item.id)===null)return []
+      const update=transformed?.get(item.id)
+      if(!update)return item
+      return remainders?.has(item.id)?[remainders.get(item.id),update]:update
+    })
+    :items,[items,erased,transformed,remainders])
   const selectionBounds=mode==='select'&&!editing?boardBounds(preview?.updates?[...preview.updates.values()]:selection):null
 
   function changeColor(next){
@@ -599,8 +643,8 @@ function WhiteboardEditor({embedded=false,active=true,storage}){
             onClick={()=>setShowPenColors(value=>!value)}/>}
         </div>
         <div className="whiteboard-actions">
-          <ToolButton icon="undo" label={tr('Hoàn tác')} disabled={!past.length} onClick={()=>dispatch({type:'undo'})}/>
-          <ToolButton icon="redo" label={tr('Làm lại')} disabled={!future.length} onClick={()=>dispatch({type:'redo'})}/>
+          <ToolButton icon="undo" label={tr('Hoàn tác')} disabled={!past.length} onClick={()=>replayHistory('undo')}/>
+          <ToolButton icon="redo" label={tr('Làm lại')} disabled={!future.length} onClick={()=>replayHistory('redo')}/>
           <ToolButton icon="image" label={tr('Dán ảnh')} onClick={pasteImage}>{tr('Dán ảnh')}</ToolButton>
           <ToolButton icon="folder" label={tr('Mở tệp')} onClick={()=>fileInput.current.click()}>{tr('Mở tệp')}</ToolButton>
           <ToolButton icon="download" label={tr('Lưu tệp')} data-primary onClick={saveFile}>{tr('Lưu tệp')}</ToolButton>

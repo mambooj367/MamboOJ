@@ -25,8 +25,7 @@ export function boardHistory(state,action){
   if(action.type==='add')next=[...items,action.item]
   if(action.type==='remove')next=items.filter(item=>!action.ids.has(item.id))
   if(action.type==='update')next=items.map(item=>item.id===action.item.id?action.item:item)
-  if(action.type==='transform')next=items.map(item=>action.items.get(item.id)??item)
-  if(action.type==='erase')next=items.flatMap(item=>action.items.has(item.id)?action.items.get(item.id)??[]:item)
+  if(action.type==='replace')next=items.flatMap(item=>action.items.get(item.id)??item)
   if(next===items)return state
   return {past:[...past.slice(1-historyLimit),items],items:next,future:[]}
 }
