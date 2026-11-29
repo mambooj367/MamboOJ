@@ -8,7 +8,7 @@ import {
 } from './whiteboardModel'
 import {useDraftSave,useToolDraft} from './toolDraft'
 import {
-  eraserCovers,eraserHits,eraserMaskPaths,hasVisibleInk,inkClipPath,inkPath,insideErasedArea,localEraserCut,
+  EraserCache,eraserBounds,eraserCovers,eraserMaskPaths,inkClipPath,insideErasedArea,localEraserCut,rasterEraserMask,rasterMaskInterval,
 } from './whiteboardEraser'
 import './whiteboard.css'
 
@@ -72,19 +72,25 @@ function PenPalette({color,setColor,width,setWidth}){
   </div>
 }
 
-const Ink=memo(function Ink({item,selectable}){
+const Ink=memo(function Ink({item,selectable,addedCuts}){
   const custom=isCustomColor(item.color)
   const path=useMemo(()=>strokePath(item.points),[item.points])
   const maskId=useId()
-  const maskPaths=useMemo(()=>eraserMaskPaths(item.cuts),[item.cuts])
-  const masked=maskPaths.length>0
+  // New cuts append to the stroke. Reuse the rasterized prefix until the next block.
+  const rasterCount=Math.floor((item.cuts?.length??0)/rasterMaskInterval)*rasterMaskInterval
+  const rasterTail=item.cuts?.[rasterCount-1]
+  const rasterMask=useMemo(()=>rasterEraserMask(item,rasterCount),[item.points,item.width,item.clipLayers,rasterCount,rasterTail])
+  const maskPaths=useMemo(()=>eraserMaskPaths(rasterMask?item.cuts.slice(rasterCount):item.cuts),[rasterMask,rasterCount,item.cuts])
+  const addedPaths=useMemo(()=>eraserMaskPaths(addedCuts),[addedCuts])
+  const masked=rasterMask||maskPaths.length>0||addedPaths.length>0
   const bounds=useMemo(()=>boardBounds([{...item,transform:undefined}]),[item.points,item.width,item.clipLayers])
   const clips=useMemo(()=>item.clipLayers?.map(inkClipPath)??[],[item.clipLayers])
   const visibleInk=<path className="whiteboard-ink" d={path} strokeWidth={item.width} mask={masked?'url(#'+maskId+')':undefined}/>
   return <g data-ink={item.id} data-object={item.id} data-tone={item.color} className={custom?undefined:'rating-'+item.color} style={custom?{color:item.color}:undefined}>
     {masked&&<mask id={maskId} maskUnits="userSpaceOnUse" {...bounds}>
-      <rect {...bounds} fill="white"/>
+      {rasterMask?<image {...rasterMask} preserveAspectRatio="none"/>:<rect {...bounds} fill="white"/>}
       {maskPaths.map(({d,transform})=><path key={transform??'local'} d={d} fill="black" transform={transform}/>)}
+      {addedPaths.map(({d,transform})=><path key={'added-'+(transform??'local')} d={d} fill="black" transform={transform}/>)}
     </mask>}
     {clips.map((path,index)=><clipPath key={index} id={maskId+'-clip-'+index}><path d={path}/></clipPath>)}
     {selectable&&<path className="whiteboard-erase-hit" d={path} strokeWidth={Math.max(item.width,18)}/>}
@@ -129,10 +135,10 @@ function TextBox({item,editing,onChange,onKeyDown,inputRef,label}){
   </foreignObject>
 }
 
-const BoardItems=memo(function BoardItems({items,editingId,selectable}){
+const BoardItems=memo(function BoardItems({items,editingId,selectable,erased}){
   return items.filter(item=>item.id!==editingId).map(item=><g key={item.id}
     transform={item.transform?'matrix('+item.transform.join(' ')+')':undefined}>
-    {item.kind==='ink'?<Ink item={item} selectable={selectable}/>
+    {item.kind==='ink'?<Ink item={item} selectable={selectable} addedCuts={erased?.get(item.id)}/>
       :item.kind==='table'?<TableGrid item={item}/>
       :item.kind==='text'?<TextBox item={item}/>
       :<image data-object={item.id} href={item.src} x={item.x} y={item.y} width={item.width} height={item.height} preserveAspectRatio="none"/>}
@@ -190,6 +196,7 @@ function WhiteboardEditor({embedded=false,active=true,storage}){
   const [error,setError]=useState(''),[filename,setFilename]=useState(restored?.filename??'whiteboard')
   const [draftError,setDraftError]=useState(storage===null?'Không lưu được bản nháp trên trình duyệt này.':'')
   const board=useRef(null),canvas=useRef(null),fileInput=useRef(null),gesture=useRef(null),documentVersion=useRef(0)
+  const eraserCache=useRef(null)
   const {items,past,future}=history
   useDraftSave(storage,{history,editing,filename,view,mode,color,width,eraserSize,eraserShape,showShapes,showPenColors,selected},setDraftError)
   const selection=useMemo(()=>items.filter(item=>selected.has(item.id)),[items,selected])
@@ -198,6 +205,8 @@ function WhiteboardEditor({embedded=false,active=true,storage}){
   useEffect(()=>{
     if(editing)textInput.current?.focus({preventScroll:true})
   },[editing?.id])
+
+  useEffect(()=>()=>cancelAnimationFrame(gesture.current?.frame??0),[])
 
   function completeText(){
     if(!editing)return
@@ -355,29 +364,50 @@ function WhiteboardEditor({embedded=false,active=true,storage}){
     setTimeout(()=>URL.revokeObjectURL(url),1000)
   }
 
-  function eraseAt(drag,event,wholeStroke=event.shiftKey,box){
-    const to=worldPoint(event,box)
+  function eraseAt(drag,{point:to,size,shape,wholeStroke}){
     const from=drag.last??to
     drag.last=to
-    const cut={from,to,size:eraserSize/view.scale,shape:eraserShape}
-    const r=cut.size/2
-    const left=Math.min(from[0],to[0])-r,right=Math.max(from[0],to[0])+r
-    const top=Math.min(from[1],to[1])-r,bottom=Math.max(from[1],to[1])+r
+    const cut={from,to,size,shape}
+    const {left,right,top,bottom}=eraserBounds(cut)
     let changed=false
     for(const candidate of drag.inks){
-      const {item,bounds}=candidate
-      const current=drag.updates.has(item.id)?drag.updates.get(item.id):item
-      if(!current||bounds.x>right||bounds.y>bottom||bounds.x+bounds.width<left||bounds.y+bounds.height<top)continue
-      candidate.path??=inkPath(item)
-      if(!eraserHits(drag.context,current,candidate.path,cut,view))continue
-      if(wholeStroke||eraserCovers(bounds,cut))drag.updates.set(item.id,null)
+      const {item,bounds,added,removed}=candidate
+      if(removed)continue
+      const area={left:Math.max(left,bounds.x),top:Math.max(top,bounds.y),
+        right:Math.min(right,bounds.x+bounds.width),bottom:Math.min(bottom,bounds.y+bounds.height)}
+      if(area.right<=area.left||area.bottom<=area.top||!drag.cache.hit(item,added,cut,drag.scale,area))continue
+      if(wholeStroke||eraserCovers(bounds,cut))candidate.removed=true
       else{
         const local=localEraserCut(cut,item.transform)
         if(!local)continue
-        drag.updates.set(item.id,{...current,cuts:[...(current.cuts??[]),local]})
+        drag.cache.addCut(item,added,local)
       }
+      drag.changed.add(candidate)
       changed=true
     }
+    return changed
+  }
+
+  function showErasePreview(drag){
+    const erased=new Map()
+    for(const candidate of drag.changed){
+      if(candidate.removed)erased.set(candidate.item.id,null)
+      else{
+        if(candidate.preview?.length!==candidate.added.length)candidate.preview=candidate.added.slice()
+        erased.set(candidate.item.id,candidate.preview)
+      }
+    }
+    setPreview({erased})
+  }
+
+  function eraseSample(event,box,wholeStroke=event.shiftKey){
+    return {point:worldPoint(event,box),size:eraserSize/view.scale,shape:eraserShape,wholeStroke}
+  }
+
+  function flushErase(drag){
+    let changed=false
+    for(const sample of drag.samples)if(eraseAt(drag,sample))changed=true
+    drag.samples=[]
     return changed
   }
 
@@ -404,12 +434,15 @@ function WhiteboardEditor({embedded=false,active=true,storage}){
       setPreview({item})
     }else if(mode==='eraser'){
       trackEraser(event)
-      const inks=items.filter(item=>item.kind==='ink').map(item=>({item,bounds:boardBounds([item])}))
-      const context=document.createElement('canvas').getContext('2d',{willReadFrequently:true})
-      if(!context)return
-      const drag={kind:'erase',pointerId,inks,context,updates:new Map()}
+      if(!eraserCache.current){
+        const context=document.createElement('canvas').getContext('2d',{willReadFrequently:true})
+        if(!context)return
+        eraserCache.current=new EraserCache(context)
+      }
+      const inks=items.filter(item=>item.kind==='ink').map(item=>({item,bounds:boardBounds([item]),added:[]}))
+      const drag={kind:'erase',pointerId,inks,cache:eraserCache.current,scale:view.scale,samples:[],changed:new Set()}
       gesture.current=drag
-      if(eraseAt(drag,event))setPreview({erased:new Map(drag.updates)})
+      if(eraseAt(drag,eraseSample(event)))showErasePreview(drag)
     }else if(mode==='text'){
       event.preventDefault()
       const box=target.getBoundingClientRect()
@@ -455,11 +488,13 @@ function WhiteboardEditor({embedded=false,active=true,storage}){
     }else if(drag.kind==='erase'){
       const samples=event.nativeEvent.getCoalescedEvents?.()??[]
       const box=canvas.current.getBoundingClientRect()
-      let changed=false
       for(const sample of samples.length?samples:[event]){
-        if(eraseAt(drag,sample,event.shiftKey,box))changed=true
+        drag.samples.push(eraseSample(sample,box,event.shiftKey))
       }
-      if(changed)setPreview({erased:new Map(drag.updates)})
+      if(drag.frame==null)drag.frame=requestAnimationFrame(()=>{
+        drag.frame=null
+        if(gesture.current===drag&&flushErase(drag))showErasePreview(drag)
+      })
     }else if(drag.kind==='marquee'){
       setPreview({marquee:selectionBox(drag.point,worldPoint(event))})
     }else{
@@ -473,12 +508,22 @@ function WhiteboardEditor({embedded=false,active=true,storage}){
     const drag=gesture.current
     if(!drag||drag.pointerId!==event.pointerId)return
     gesture.current=null
-    if(commit&&drag.kind==='erase'){
-      const point=worldPoint(event)
-      if(point[0]!==drag.last[0]||point[1]!==drag.last[1])eraseAt(drag,event)
-      if(drag.updates.size){
-        const replacements=new Map([...drag.updates].map(([id,item])=>[id,item&&hasVisibleInk(item,drag.context)?[item]:[]]))
-        dispatch({type:'erase',items:replacements})
+    if(drag.kind==='erase'){
+      if(drag.frame!=null)cancelAnimationFrame(drag.frame)
+      if(commit){
+        flushErase(drag)
+        const sample=eraseSample(event)
+        if(sample.point.some((value,index)=>value!==drag.last[index]))eraseAt(drag,sample)
+        if(drag.changed.size){
+          const replacements=new Map()
+          for(const {item,added,removed} of drag.changed){
+            if(removed)drag.cache.discard(item)
+            replacements.set(item.id,removed?[]:drag.cache.finish(item,added))
+          }
+          dispatch({type:'erase',items:replacements})
+        }
+      }else{
+        for(const {item} of drag.changed)drag.cache.discard(item)
       }
     }
     setPreview(null)
@@ -529,7 +574,7 @@ function WhiteboardEditor({embedded=false,active=true,storage}){
 
   const erased=preview?.erased,transformed=preview?.updates
   const displayed=useMemo(()=>erased||transformed
-    ?items.flatMap(item=>erased?.has(item.id)?erased.get(item.id)??[]:transformed?.get(item.id)??item)
+    ?items.flatMap(item=>erased?.get(item.id)===null?[]:transformed?.get(item.id)??item)
     :items,[items,erased,transformed])
   const selectionBounds=mode==='select'&&!editing?boardBounds(preview?.updates?[...preview.updates.values()]:selection):null
 
@@ -595,7 +640,7 @@ function WhiteboardEditor({embedded=false,active=true,storage}){
           onPointerLeave={()=>setEraserCursor(null)}
           onPointerCancel={event=>finish(event,false)} onLostPointerCapture={event=>finish(event,false)}>
           <g transform={`translate(${view.x} ${view.y}) scale(${view.scale})`}>
-            <BoardItems items={displayed} editingId={editing?.id} selectable={mode==='select'}/>
+            <BoardItems items={displayed} editingId={editing?.id} selectable={mode==='select'} erased={erased}/>
             {preview?.item?.kind==='ink'&&<Ink item={preview.item}/>}
             {editing&&<g transform={editing.transform?'matrix('+editing.transform.join(' ')+')':undefined}>
               <TextBox item={editing} editing inputRef={textInput} label={tr('Nội dung ô chữ')}
