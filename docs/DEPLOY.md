@@ -51,6 +51,8 @@ Tổng điểm trọng số là 100. Nhóm chỉ có điểm khi toàn bộ test
 
 Kỳ thi có thời gian bắt đầu/kết thúc và danh sách mã đề. Muốn giữ bí mật đề trước giờ thi, tạo đề riêng và bỏ chọn **Công bố trong kho bài**. ICPC xếp theo số bài AC rồi penalty gồm phút tới AC đầu tiên và 20 phút cho mỗi lần sai trước AC, bỏ qua CE. IOI lấy điểm cao nhất mỗi bài.
 
+Áp dụng [`db/034_problem_ratings.sql`](../db/034_problem_ratings.sql) để cập nhật rating và điểm tối đa của bài đã có. Bảng xếp hạng luyện tập lấy tỷ lệ chấm tốt nhất của mỗi người trên từng bài nhân với rating của bài đó. Ví dụ, đạt 60% ở bài rating 1500 được 900 điểm. Bài nộp cũ được quy đổi khi đọc bảng xếp hạng.
+
 ## Thứ tự chấm bài
 
 Hàng chấm ưu tiên bài nộp của tài khoản quản trị (`mambo_profiles.is_admin`), sau đó chấm theo thứ tự nộp trước–trước (`created_at`, rồi `id`). Áp dụng `db/032_queue_priority.sql` một lần trong SQL Editor; không cần deploy lại edge function. Chấm lại giữ thời điểm nộp gốc nên vẫn xếp theo lượt nộp ban đầu.

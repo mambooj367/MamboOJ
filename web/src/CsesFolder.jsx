@@ -1,5 +1,5 @@
 import React from 'react'
-import {csesCategories,csesGroup} from './problemMetadata'
+import {csesCategories,csesGroup,csesProblemRating} from './problemMetadata'
 import {useLanguage} from './language'
 import {go} from './api'
 import {Icon,Link,PageTitle,Rating,Section} from './ui'
@@ -64,7 +64,7 @@ export function CsesFolder({problems,groupId,stats,returnTo,fromProblemset=false
         const slug=local?.slug||'CSES'+id
         return <tr key={id} {...returnedRow(slug)}>
           <td><Link className="problem-link" to={'problems/'+slug}>{local?.title||title}</Link><ProblemStatus slug={slug} stats={stats}/></td>
-          <td>{local?<Rating value={local.rating}/>:<small>{tr('Chưa mở nộp')}</small>}</td>
+          <td><Rating value={local?.rating??csesProblemRating(id)}/>{!local&&<small className="block">{tr('Chưa mở nộp')}</small>}</td>
         </tr>
       })}</CsesRows>
     </Section>

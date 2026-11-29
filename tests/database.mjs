@@ -467,7 +467,7 @@ async function exercise() {
     const activity = await value('SELECT public.mambo_profile_activity($1)', [alice]);
     assert.deepEqual(activity.problems.MBO001, {solved: true, bestScore: 100, attempts: 1});
     assert.deepEqual(activity.days, {[activity.today]: 1});
-    assert.equal(activity.points, 100);
+    assert.equal(activity.points, 800);
     assert.equal((await one('SELECT username FROM public.mambo_standings_with_usernames(NULL) WHERE user_id=$1', [alice])).username, 'Alice');
   });
   await test('expired leases cannot write; retries progress to JE on the third attempt', async () => {
@@ -661,7 +661,7 @@ async function exercise() {
     assert.equal(await load(), true);
     assert.equal(await load({ ...cses, title: 'Duplicate upload' }), false);
     const problem = await one('SELECT info, revision FROM public.mambo_problems WHERE slug=$1', [cses.slug]);
-    assert.deepEqual(problem, { info: cses, revision: 1 });
+    assert.deepEqual(problem, { info: { ...cses, points: cses.rating }, revision: 1 });
     await asOwner();
     const stored = await value('SELECT cases FROM mambo_private.testsets WHERE slug=$1', [cses.slug]);
     assert.deepEqual(stored, cases);
@@ -690,6 +690,8 @@ async function exercise() {
     await assert.rejects(() => load([{ ...cases[0], input_encoding: 'other' }]), /dữ liệu test nén/);
     assert.equal(await load(), true);
     assert.equal(await load(), false);
+    assert.deepEqual(await one(`SELECT (info->>'rating')::int AS rating, (info->>'points')::int AS points
+      FROM public.mambo_problems WHERE slug=$1`, [slug]), { rating: 1600, points: 1600 });
 
     await asOwner();
     await db.exec("UPDATE public.mambo_submissions SET state='Finished' WHERE state IN ('Pending','Running')");
@@ -841,6 +843,50 @@ async function exercise() {
     await asOwner();
     await db.query(`UPDATE mambo_private.submission_policy
       SET min_interval_seconds=0, duplicate_window_seconds=0, strike_limit=100 WHERE singleton`);
+  });
+  await test('rating backfill rescales completed attempts and reranks practice standings', async () => {
+    const slug = 'CSES1665';
+    // Simulate a row imported before the rating migration.
+    await asOwner();
+    await db.exec('ALTER TABLE public.mambo_problems DISABLE TRIGGER sync_problem_points');
+    await asMember(admin);
+    await saveProblem({ ...info, slug }, privateCases, weights, true);
+    await asOwner();
+    await db.exec('ALTER TABLE public.mambo_problems ENABLE TRIGGER sync_problem_points');
+    const partial = randomUUID();
+    const solved = randomUUID();
+    await db.query('INSERT INTO auth.users(id) VALUES ($1),($2)', [partial, solved]);
+    await db.query('UPDATE public.mambo_profiles SET enabled=true WHERE id IN ($1,$2)', [partial, solved]);
+    await db.query(`
+      INSERT INTO public.mambo_submissions(user_id,slug,revision,language,state,verdict,score) VALUES
+      ($1,$3,1,'cpp17','Finished','WA',50),
+      ($2,'MBO001',1,'cpp17','Finished','AC',100)
+    `, [partial, solved, slug]);
+
+    async function contenders() {
+      const entries = await standings(null);
+      return entries.filter(row => [partial, solved].includes(row.user)).map(row => [row.user, row.points]);
+    }
+
+    assert.deepEqual(await contenders(), [[solved, 800], [partial, 50]]);
+    await asOwner();
+    const migration = await readFile(join(root, 'db', '034_problem_ratings.sql'), 'utf8');
+    await db.exec(migration);
+
+    const problem = await one('SELECT info, revision FROM public.mambo_problems WHERE slug=$1', [slug]);
+    assert.deepEqual([problem.info.rating, problem.info.points, problem.revision], [2300, 2300, 1]);
+    assert.equal(await value(`SELECT count(*)::int FROM public.mambo_problem_catalogs c,
+      jsonb_array_elements(c.entries) e
+      WHERE NOT (e ? 'rating') OR e->'points' IS DISTINCT FROM e->'rating'`), 0);
+    assert.equal(await value("SELECT mambo_private.catalog_problem_rating('TDDL26_GIFTCOUNT')"), 1800);
+    const attempt = await one('SELECT score::int, revision, verdict FROM public.mambo_submissions WHERE user_id=$1', [partial]);
+    assert.deepEqual(attempt, { score: 50, revision: 1, verdict: 'WA' });
+    assert.deepEqual(await contenders(), [[partial, 1150], [solved, 800]]);
+    assert.equal((await value('SELECT public.mambo_profile_activity($1)', [partial])).points, 1150);
+
+    await asMember(admin);
+    await updateRatedProblem({ ...problem.info, rating: 2400, points: 1 });
+    assert.deepEqual(await contenders(), [[partial, 1200], [solved, 800]]);
   });
 }
 

@@ -1,4 +1,5 @@
 import categories from './cses.json'
+import csesRatings from './csesRatings.json'
 
 export const csesCategories=categories
 const categoryByTask=new Map(categories.flatMap(group=>group.tasks.flatMap(([,,id])=>id?[[id,group.id]]:[])))
@@ -80,4 +81,8 @@ export function localizeProblem(problem,language){
 
 export function validRating(rating){
   return Number.isInteger(rating)&&rating>=800&&rating<=3500&&rating%100===0
+}
+
+export function csesProblemRating(id){
+  return csesRatings[id]
 }
