@@ -4,7 +4,7 @@ import {Alert,Icon,Link,PageTitle} from './ui'
 import {isCustomColor,toolColors} from './toolColors'
 import {
   blankHistory,boardBounds,boardFileLimit,boardHistory,decodeBoard,encodeBoard,readBoardImage,
-  readColorSlots,resizeBox,resizeImage,saveColorSlots,selectionBox,strokePath,tableGridLimit,transformItem,validTableSize,
+  moveItem,readColorSlots,resizeBox,resizeImage,saveColorSlots,selectionBox,strokePath,tableGridLimit,transformItem,validTableSize,
 } from './whiteboardModel'
 import {useDraftSave,useToolDraft} from './toolDraft'
 import {
@@ -15,7 +15,12 @@ import './whiteboard.css'
 
 const initialView={x:0,y:0,scale:1}
 const minZoom=.12,maxZoom=5
+const clipboardPrefix='mambo-whiteboard:'
 const tools=[['pen','Bút vẽ','pen'],['eraser','Tẩy nét','eraser'],['select','Chọn đối tượng','select'],['text','Chèn ô chữ','text'],['pan','Kéo bảng','move']]
+
+function usesNativeClipboard(target){
+  return target?.closest?.('input,textarea,select')||target?.isContentEditable
+}
 
 function ToolButton({icon,label,children,...props}){
   return <button type="button" className="whiteboard-button" title={label} aria-label={label} {...props}>
@@ -168,7 +173,7 @@ function transformSelection(drag,point,proportional){
       updated=items.map(item=>transformItem(item,[sx,0,0,sy,box.x*(1-sx),box.y*(1-sy)]))
     }
   }else{
-    updated=items.map(item=>item.kind==='ink'||item.transform?transformItem(item,[1,0,0,1,dx,dy]):{...item,x:item.x+dx,y:item.y+dy})
+    updated=items.map(item=>moveItem(item,dx,dy))
   }
   return new Map(updated.map(item=>[item.id,item]))
 }
@@ -215,7 +220,7 @@ function WhiteboardEditor({embedded=false,active=true,storage}){
 
   useEffect(()=>()=>cancelAnimationFrame(gesture.current?.frame??0),[])
 
-  function completeText(){
+  const completeText=useCallback(()=>{
     if(!editing)return
     const existed=items.some(item=>item.id===editing.id)
     if(editing.text.trim()){
@@ -226,7 +231,7 @@ function WhiteboardEditor({embedded=false,active=true,storage}){
       setSelected(new Map())
     }
     setEditing(null)
-  }
+  },[editing,items])
 
   function changeTool(next){
     completeText()
@@ -311,16 +316,43 @@ function WhiteboardEditor({embedded=false,active=true,storage}){
   useEffect(()=>{
     if(!active)return
     function paste(event){
+      if(event.defaultPrevented||gesture.current||usesNativeClipboard(event.target))return
       if(embedded&&!board.current?.contains(document.activeElement))return
-      if(document.activeElement?.matches('.whiteboard-text-editor'))return
+      const content=event.clipboardData?.getData('text/plain')
+      if(content?.startsWith(clipboardPrefix)){
+        event.preventDefault()
+        let copied
+        try{copied=decodeBoard(content.slice(clipboardPrefix.length))}catch(error){setError(error.message);return}
+        if(!copied.length)return
+
+        const bounds=boardBounds(copied),anchor=boardBounds(selection)??bounds
+        const {width,height}=canvas.current.getBoundingClientRect()
+        const x=(anchor.x+anchor.width/2)*view.scale+view.x+24
+        const y=(anchor.y+anchor.height/2)*view.scale+view.y+24
+        const visible=x>0&&x<width&&y>0&&y<height
+        const dx=((visible?x:width/2)-view.x)/view.scale-(bounds.x+bounds.width/2)
+        const dy=((visible?y:height/2)-view.y)/view.scale-(bounds.y+bounds.height/2)
+        const pasted=copied.map(item=>moveItem({...item,id:crypto.randomUUID()},dx,dy))
+
+        completeText()
+        dispatch({type:'append',items:pasted})
+        setEraserCursor(null)
+        setMode('select')
+        setSelected(new Map(pasted.map(item=>[item.id,null])))
+        setError('')
+        canvas.current.focus({preventScroll:true})
+        return
+      }
+
       const img=Array.from(event.clipboardData?.files||[]).find(file=>file.type.startsWith('image/'))
       if(!img)return
       event.preventDefault()
+      completeText()
       void addImage(img)
     }
     window.addEventListener('paste',paste)
     return ()=>window.removeEventListener('paste',paste)
-  },[active,addImage,embedded])
+  },[active,addImage,completeText,embedded,selection,view])
 
   async function pasteImage(){
     completeText()
@@ -579,6 +611,22 @@ function WhiteboardEditor({embedded=false,active=true,storage}){
     setSelected(new Map())
   }
 
+  function copySelection(event,cut){
+    if(!active||event.defaultPrevented||usesNativeClipboard(event.target)||gesture.current||!selection.length||!event.clipboardData)return
+    try{
+      event.clipboardData.setData('text/plain',clipboardPrefix+encodeBoard(selection))
+    }catch{
+      setError('Không thể sao chép đối tượng vào clipboard.')
+      return
+    }
+    event.preventDefault()
+    setError('')
+    if(cut){
+      deleteObject()
+      canvas.current.focus({preventScroll:true})
+    }
+  }
+
   function previewShiftResize(event){
     const drag=gesture.current
     if(event.key!=='Shift'||drag?.handle!=='resize'||!drag.lastPoint)return
@@ -596,10 +644,15 @@ function WhiteboardEditor({embedded=false,active=true,storage}){
   }
 
   function keyboard(event){
-    if(event.target.closest('input,textarea,select'))return
+    if(!active||usesNativeClipboard(event.target))return
     const key=event.key.toLowerCase()
     if(event.ctrlKey||event.metaKey){
-      if(key==='z'||key==='y'){
+      if(key==='a'&&!event.altKey&&!event.shiftKey&&!gesture.current&&!editing){
+        event.preventDefault()
+        changeTool('select')
+        setSelected(new Map(items.map(item=>[item.id,null])))
+        canvas.current.focus({preventScroll:true})
+      }else if(key==='z'||key==='y'){
         event.preventDefault()
         replayHistory(key==='y'||event.shiftKey?'redo':'undo')
       }else if(key==='s'){
@@ -632,7 +685,8 @@ function WhiteboardEditor({embedded=false,active=true,storage}){
   return <>
     {!embedded&&<><Link to="tools" className="textlink">‹ {tr('Tiện ích')}</Link>
     <PageTitle title="Whiteboard"/></>}
-    <section ref={board} className="panel whiteboard" onKeyDown={event=>{keyboard(event);previewShiftResize(event)}} onKeyUp={previewShiftResize}>
+    <section ref={board} className="panel whiteboard" onKeyDown={event=>{keyboard(event);previewShiftResize(event)}} onKeyUp={previewShiftResize}
+      onCopy={event=>copySelection(event,false)} onCut={event=>copySelection(event,true)}>
       <div className="whiteboard-toolbar">
         <div className="whiteboard-actions" role="group" aria-label={tr('Công cụ bảng trắng')}>
           {tools.map(([id,label,icon])=><ToolButton key={id} icon={icon} label={tr(label)} aria-pressed={mode===id}
@@ -678,6 +732,7 @@ function WhiteboardEditor({embedded=false,active=true,storage}){
       </div>:<Alert>{tr(error||draftError)}</Alert>}
       <div className="whiteboard-stage">
         <svg ref={canvas} className={'whiteboard-canvas whiteboard-'+mode} role="group" tabIndex={0} aria-label={tr('Bảng vẽ')}
+          aria-keyshortcuts="Control+A Meta+A Control+C Meta+C Control+X Meta+X Control+V Meta+V"
           data-eraser-cursor={mode==='eraser'&&eraserCursor?'':undefined}
           style={{backgroundSize:(28*view.scale)+'px '+(28*view.scale)+'px',backgroundPosition:view.x+'px '+view.y+'px'}}
           onPointerEnter={trackEraser} onPointerDown={start} onPointerMove={move} onPointerUp={event=>finish(event,true)}
