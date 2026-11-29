@@ -1,11 +1,12 @@
 import React,{useEffect,useRef,useState} from 'react'
-import {db,dateText,go,href,langs,profilePath,profileDisplayInfo,rows,rpc,useLoad,value} from './api'
+import {db,dateText,go,href,langs,profilePath,profileDisplayInfo,rows,rpc,useLoad,value,withSubmissionMaxPoints} from './api'
 import {useLanguage} from './language'
 import {Alert,Empty,Gate,Icon,Link,MemberName,MemberRating,PageTitle,Rating,Section,Verdict} from './ui'
 import {validRating} from './problemMetadata'
 import {RatingHistory} from './RatingHistory'
 import {canPreviewRating,ratingDemoDays,ratingDemoHistory} from './ratingDemo'
 import {ContentMotion} from './ContentMotion'
+import {formatSubmissionPoints} from './submissionPoints'
 import './profile.css'
 
 const DAY=86400000
@@ -188,8 +189,12 @@ function ProfileSubmissions({member,problems}){
   const {tr,language}=useLanguage()
   const [page,setPage]=useState(0)
   const start=page*PAGE_SIZE
-  const query=useLoad(()=>value(rows('submissions','id,slug,language,state,verdict,time_ms,memory_kb,score,created_at')
-    .eq('user_id',member.id).order('created_at',{ascending:false}).order('id',{ascending:false}).range(start,start+PAGE_SIZE)),[member.id,page],6000)
+  const query=useLoad(async()=>{
+    const entries=await value(rows('submissions','id,slug,language,state,verdict,time_ms,memory_kb,score,created_at')
+      .eq('user_id',member.id).order('created_at',{ascending:false}).order('id',{ascending:false}).range(start,start+PAGE_SIZE))
+    return withSubmissionMaxPoints(entries)
+  },[member.id,page],6000)
+  const numberFormat=new Intl.NumberFormat(language)
   const titles=new Map(problems.map(problem=>[problem.slug,problem.title]))
   const items=query.data?.slice(0,PAGE_SIZE)||[]
   return <Section title={tr('Lịch sử bài nộp')}>
@@ -200,7 +205,8 @@ function ProfileSubmissions({member,problems}){
         <td><Link className="problem-link" to={'problems/'+row.slug}>{titles.get(row.slug)||row.slug}</Link><small>{row.slug}</small></td>
         <td><Link to={'submissions/'+row.id}><Verdict row={row}/></Link></td>
         <td>{langs[row.language]||row.language}</td><td>{row.time_ms==null?'—':row.time_ms+' ms'}</td>
-        <td>{row.memory_kb==null?'—':(row.memory_kb/1024).toFixed(1)+' MiB'}</td><td>{row.score??'—'}</td>
+        <td>{row.memory_kb==null?'—':(row.memory_kb/1024).toFixed(1)+' MiB'}</td>
+        <td>{formatSubmissionPoints(row.score,row.maxPoints,numberFormat)}</td>
         <td>{dateText(row.created_at,language)}</td>
       </tr>)}</tbody>
     </table></div>:<Empty>{tr(query.loading?'Đang tải…':'Chưa có bài nộp.')}</Empty>}

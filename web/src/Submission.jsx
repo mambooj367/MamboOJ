@@ -8,7 +8,7 @@ import markdownIt from 'markdown-it'
 import katex from 'katex'
 import DOMPurify from 'dompurify'
 import 'katex/dist/katex.min.css'
-import {db,value,rows,rpc,useLoad,dateText,langs,go,profilePath,resubmitPath} from './api'
+import {db,value,rows,rpc,useLoad,dateText,langs,go,profilePath,resubmitPath,withSubmissionMaxPoints} from './api'
 import {Alert,Empty,Gate,Icon,Link,MemberName,PageTitle,Rating,Verdict} from './ui'
 import {canonicalProblemSlug,csesGroup,meetInMiddleFolder,meetInMiddleSlugs,meetInMiddleTitle,nctFolder,nctSlugs,nctTitle,problemSlugAliases,problemSourceLink,tddlDongFolder,tddlFolder,tddlNDungFolder,tddlProblemFolder,tddlThuanFolder} from './problemMetadata'
 import ProblemWorkspace from './ProblemWorkspace'
@@ -16,6 +16,7 @@ import {ProblemStatus} from './ProblemStatus'
 import {accountRequest} from './Account'
 import {captchaProtection,SignupCaptcha,signupSiteKey} from './SignupCaptcha'
 import {ContentMotion} from './ContentMotion'
+import {formatSubmissionPoints} from './submissionPoints'
 
 const renderMath=(source,displayMode)=>katex.renderToString(source,{displayMode,throwOnError:false,trust:false,maxExpand:200,maxSize:12})
 const md=markdownIt({html:false,linkify:false})
@@ -338,15 +339,17 @@ export function Submissions({session,profile,id,problems,problemSlug}){
       const [members,own]=await Promise.all([read(true),read(false)])
       const distinct=new Map([...members,...own].map(row=>[row.id,row]))
       const entries=[...distinct.values()].sort((a,b)=>Date.parse(b.created_at)-Date.parse(a.created_at)).slice(0,listLimit)
-      return {all,entries}
+      return {all,entries:await withSubmissionMaxPoints(entries)}
     }
     const entries=await read(all&&!id)
-    return {all,entries:id?entries.filter(row=>!row.submitter?.is_admin||row.user_id===userId):entries}
+    const visible=id?entries.filter(row=>!row.submitter?.is_admin||row.user_id===userId):entries
+    return {all,entries:await withSubmissionMaxPoints(visible)}
   },[userId,profile?.enabled,id,all,problemSlug,isAdmin],id?1800:6000)
   if(!userId||!profile?.enabled)return <>{!compact&&<PageTitle title={tr("Bài nộp")}/>}<Gate session={session} profile={profile}/></>
   const entries=query.data?.all===all?query.data.entries:null
   const loading=query.loading||(!entries&&!query.error)
   const row=entries?.[0]
+  const numberFormat=new Intl.NumberFormat(language)
   function titleFor(slug){return problems.find(p=>p.slug===slug)?.title||slug}
   async function action(fn){
     if(busy)return
@@ -357,8 +360,19 @@ export function Submissions({session,profile,id,problems,problemSlug}){
     <Alert>{query.error||error}</Alert>
     {!row?<Empty>{query.loading?tr("Đang tải…"):tr("Bài nộp không khả dụng.")}</Empty>:<section className="panel article">
       <div className="inline"><Verdict row={row}/><span>{tr(explanations[row.verdict||row.state])}</span></div>
-      <dl className="submission-facts"><dt>{tr("Người nộp")}</dt><dd><Submitter row={row}/></dd><dt>{tr("Ngôn ngữ")}</dt><dd>{langs[row.language]}</dd><dt>{tr("Trình biên dịch")}</dt><dd>{row.compiler||'—'}</dd><dt>{tr("Thời gian chạy")}</dt><dd>{usage(row.time_ms,'ms')}</dd><dt>{tr("Bộ nhớ đỉnh")}</dt><dd>{row.memory_kb==null?'—':(row.memory_kb/1024).toFixed(1)+' MiB'}</dd><dt>{tr("Điểm")}</dt><dd>{row.score??'—'}</dd><dt>{tr("Thời điểm nộp")}</dt><dd>{dateText(row.created_at,language)}</dd></dl>
-      {!!row.groups?.length&&<div className="scroll"><table><thead><tr><th>{tr("Nhóm test")}</th><th>{tr("Đạt")}</th><th>{tr("Kết quả")}</th><th>{tr("Điểm")}</th></tr></thead><tbody>{row.groups.map(g=><tr key={g.group}><td>{g.group}</td><td>{g.passed}/{g.total}</td><td>{g.verdict}</td><td>{g.score}</td></tr>)}</tbody></table></div>}
+      <dl className="submission-facts">
+        <dt>{tr("Người nộp")}</dt><dd><Submitter row={row}/></dd>
+        <dt>{tr("Ngôn ngữ")}</dt><dd>{langs[row.language]}</dd>
+        <dt>{tr("Trình biên dịch")}</dt><dd>{row.compiler||'—'}</dd>
+        <dt>{tr("Thời gian chạy")}</dt><dd>{usage(row.time_ms,'ms')}</dd>
+        <dt>{tr("Bộ nhớ đỉnh")}</dt><dd>{row.memory_kb==null?'—':(row.memory_kb/1024).toFixed(1)+' MiB'}</dd>
+        <dt>{tr("Điểm")}</dt><dd>{formatSubmissionPoints(row.score,row.maxPoints,numberFormat)}</dd>
+        <dt>{tr("Thời điểm nộp")}</dt><dd>{dateText(row.created_at,language)}</dd>
+      </dl>
+      {!!row.groups?.length&&<div className="scroll"><table><thead><tr><th>{tr("Nhóm test")}</th><th>{tr("Đạt")}</th><th>{tr("Kết quả")}</th><th>{tr("Điểm")}</th></tr></thead><tbody>{row.groups.map(g=><tr key={g.group}>
+        <td>{g.group}</td><td>{g.passed}/{g.total}</td><td>{g.verdict}</td>
+        <td>{formatSubmissionPoints(g.score,row.maxPoints,numberFormat)}</td>
+      </tr>)}</tbody></table></div>}
       <TestcaseProgress progress={row.test_progress} finished={row.state==='Finished'}/>
       <div className="inline submission-actions">
         {(profile.is_admin||row.user_id===session.user.id)&&<button className="button secondary" disabled={busy} onClick={()=>action(async()=>{if(!showSource)setSource(await rpc('source',{p_id:id}));setShowSource(!showSource)})}>{showSource?tr("Ẩn mã nguồn"):tr("Xem mã nguồn")}</button>}
@@ -376,7 +390,8 @@ export function Submissions({session,profile,id,problems,problemSlug}){
       <tbody>{entries?.map(s=><tr key={s.id}>
         <td><Link className="textlink mono" to={'submissions/'+s.id} title={s.id}>{s.id.slice(0,8)}</Link></td>
         {!compact&&<td><Link className="problem-link" to={'problems/'+s.slug+(s.contest_id?'?contest='+encodeURIComponent(s.contest_id):'')}>{titleFor(s.slug)}</Link></td>}
-        <td><Submitter row={s}/></td>{!compact&&<td>{langs[s.language]}</td>}<td><Verdict row={s}/></td>{!compact&&<td>{usage(s.time_ms,'ms')}</td>}<td>{s.score??'—'}</td>{!compact&&<td>{dateText(s.created_at,language)}</td>}
+        <td><Submitter row={s}/></td>{!compact&&<td>{langs[s.language]}</td>}<td><Verdict row={s}/></td>{!compact&&<td>{usage(s.time_ms,'ms')}</td>}
+        <td>{formatSubmissionPoints(s.score,s.maxPoints,numberFormat)}</td>{!compact&&<td>{dateText(s.created_at,language)}</td>}
       </tr>)}</tbody>
     </table></div>
     {!entries?.length&&<Empty>{loading?tr("Đang tải…"):tr("Chưa có bài nộp nào.")}</Empty>}
