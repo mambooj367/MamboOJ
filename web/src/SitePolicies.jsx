@@ -10,9 +10,9 @@ const sections={
     ['Mambo Online Judge','MamboOJ là dự án luyện lập trình độc lập, phi thương mại, được xây dựng cho một cộng đồng nhỏ. Khách có thể đọc đề CSES công khai. Thành viên đã được duyệt có thể nộp lời giải C++ hoặc Python và xem kết quả chấm.'],
   ],
   privacy:[
-    ['Dữ liệu tài khoản','MamboOJ dùng tên đăng nhập và mật khẩu để xác thực. Supabase Auth xử lý mật khẩu. Các tài khoản đã liên kết email có thể dùng địa chỉ đó để khôi phục.'],
+    ['Dữ liệu tài khoản','MamboOJ yêu cầu xác nhận email khi đăng ký. Bạn có thể đăng nhập bằng tên đăng nhập hoặc email đã xác nhận và dùng email để khôi phục tài khoản. Supabase Auth xử lý mật khẩu.'],
     ['Hồ sơ và bài nộp','Thành viên đã được duyệt có thể xem hồ sơ, hoạt động và kết quả của nhau theo quyền truy cập của từng bài. Mã nguồn được lưu để chấm và có thể được xem bởi người nộp và quản trị viên đủ quyền.'],
-    ['Dịch vụ xử lý dữ liệu','Supabase xác thực và lưu dữ liệu. Cloudflare phục vụ website và xác minh CAPTCHA. Resend gửi email khôi phục khi dịch vụ email được cấu hình.'],
+    ['Dịch vụ xử lý dữ liệu','Supabase xác thực và lưu dữ liệu. Cloudflare phục vụ website và xác minh CAPTCHA. Resend gửi email xác nhận và khôi phục tài khoản.'],
     ['Lưu trữ và yêu cầu về dữ liệu','Đăng ký mới bằng mật khẩu được lên lịch xóa nếu chưa qua duyệt sau 7 ngày. Bạn có thể xem và sửa thông tin được hỗ trợ trong Hồ sơ. Với yêu cầu truy cập hoặc xóa dữ liệu, hãy liên hệ riêng với quản trị viên MamboOJ.'],
   ],
   terms:[
