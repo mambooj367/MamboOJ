@@ -16,18 +16,22 @@ const notices={
   registered:'Đã tạo tài khoản. Bạn có thể đăng nhập ngay. Tài khoản sẽ tự xóa nếu chưa được duyệt sau 7 ngày.',
   activated:'Đã tạo tài khoản. Bạn có thể đăng nhập và chờ quản trị viên duyệt quyền tham gia.',
   reset:'Đã cập nhật mật khẩu. Hãy đăng nhập bằng mật khẩu mới.',
+  'email-linked':'Đã xác nhận email. Bạn có thể dùng email này để đăng nhập và khôi phục tài khoản.',
 }
 const errors={
   invalid_login:'Email, tên đăng nhập hoặc mật khẩu không đúng.',
   invalid_input:'Hãy kiểm tra lại thông tin đã nhập.',
   username_taken:'Tên đăng nhập đã được sử dụng.',
-  email_taken:'Email này đã có tài khoản. Hãy đăng nhập hoặc đặt lại mật khẩu.',
+  email_taken:'Email này đã được liên kết với một tài khoản khác.',
+  email_already_linked:'Tài khoản này đã có email xác nhận.',
+  email_link_invalid:'Liên kết không còn hiệu lực hoặc thuộc tài khoản khác. Hãy mở thư mới nhất và đăng nhập đúng tài khoản.',
   invalid_link:'Liên kết đã hết hạn hoặc đã được sử dụng. Hãy yêu cầu liên kết mới.',
   invalid_password:'Mật khẩu cần có chữ cái, chữ số và ký tự đặc biệt, dài ít nhất 6 ký tự và tối đa 72 byte UTF-8.',
   weak_password:'Mật khẩu này dễ đoán. Hãy chọn một mật khẩu khác.',
   activation_failed:'Không thể tạo tài khoản. Hãy thử lại sau.',
   captcha_failed:'Xác minh CAPTCHA chưa thành công. Hãy thử lại.',
   submit_signin:'Hãy đăng nhập lại để nộp bài.',
+  account_signin:'Hãy đăng nhập lại để xác nhận email.',
   reset_failed:'Không thể đặt lại mật khẩu. Hãy yêu cầu liên kết mới và thử mật khẩu khác.',
   mail_unavailable:'MamboOJ hiện chưa gửi được email. Hãy thử lại sau.',
   rate_limited:'Có quá nhiều yêu cầu. Hãy thử lại sau vài phút.',
@@ -52,7 +56,8 @@ export function Account({session,profile,mode,params}){
   const login=current==='login'
   const requiresCaptcha=!finish
   const next=params.get('next')
-  const safeNext=/^(submit|problems|submissions|contests|profile)(\/[A-Za-z0-9_-]+)?(\?[^#\r\n]*)?$/.test(next||'')?next:'profile'
+  const safeNext=/^(submit|problems|submissions|contests|profile)(\/[A-Za-z0-9_-]+)?(\?[^#\r\n]*)?$/.test(next||'')||
+    /^account\/confirm-email\?token=[a-f0-9]{64}$/.test(next||'')?next:'profile'
   const accountPath=target=>'account'+(target==='login'?'':'/'+target)+(next?'?next='+encodeURIComponent(safeNext):'')
   const [note,setNote]=useState(''),[pending,setPending]=useState(false)
   const [captcha,setCaptcha]=useState(''),[captchaAttempt,setCaptchaAttempt]=useState(0)
@@ -107,6 +112,7 @@ export function Account({session,profile,mode,params}){
   return <><PageTitle title={tr("Tài khoản")}/><section className="panel narrow article">
     {!db?<Alert>{tr("Website chưa kết nối Supabase. Tài khoản và bài nộp khả dụng sau khi thiết lập kết nối.")}</Alert>:session&&!finish?
       <><h2><MemberName member={profile} fallback={tr("Tài khoản MamboOJ")}/></h2>
+        {result==='email-linked'&&<Alert>{tr(notices[result])}</Alert>}
         {username.data&&<p>{tr("Tên đăng nhập")} <strong>{username.data}</strong></p>}
         <div className="inline"><Link className="button" to={safeNext}>{tr("Tiếp tục")}</Link><button className="button secondary" onClick={logout}>{tr("Đăng xuất")}</button></div></>:
       <>

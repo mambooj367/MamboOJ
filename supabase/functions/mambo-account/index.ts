@@ -52,7 +52,16 @@ function directory(username: string | null, email: string | null) {
   return rpc<Identity[]>('mambo_account_directory', { p_username: username, p_email: email })
 }
 
+async function signedInUser(authorization: string | null, errorCode: string) {
+  const token = authorization?.match(/^Bearer (\S+)$/i)?.[1]
+  if (!token) throw new AccountError(errorCode, 401)
+  const { data, error } = await publicAuth().auth.getUser(token)
+  if (error || !data.user) throw new AccountError(errorCode, 401)
+  return data.user
+}
+
 const bytesToHex = (bytes: Uint8Array) => Array.from(bytes, n => n.toString(16).padStart(2, '0')).join('')
+const newEmailToken = () => bytesToHex(crypto.getRandomValues(new Uint8Array(32)))
 async function digest(value: string) {
   return bytesToHex(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value))))
 }
@@ -147,6 +156,17 @@ function emailLink(action: string, token: string) {
   return link.toString()
 }
 
+async function saveEmailLink(userId: string, token: string, email: string | null) {
+  const status = await rpc<string>('mambo_account_email_link', {
+    p_user: userId, p_digest: await digest(token), p_email: email,
+  })
+  if (status === 'ok') return
+  if (status === 'email_taken' || status === 'email_already_linked') throw new AccountError(status, 409)
+  if (status === 'invalid_link') throw new AccountError('email_link_invalid', 400)
+  if (status === 'invalid_input') throw new AccountError(status, 400)
+  throw new AccountError('unavailable', 503)
+}
+
 async function handle(body: Record<string, unknown>, origin: string | null, authorization: string | null, ip: string) {
   const action = body.action
   if (action === 'visit') {
@@ -154,14 +174,11 @@ async function handle(body: Record<string, unknown>, origin: string | null, auth
     return { ok: true, visitProof: await createVisitProof(origin) }
   }
   if (action === 'submit') {
-    const token = authorization?.match(/^Bearer (\S+)$/i)?.[1]
-    if (!token) throw new AccountError('submit_signin', 401)
-    const { data, error } = await publicAuth().auth.getUser(token)
-    if (error || !data.user) throw new AccountError('submit_signin', 401)
+    const user = await signedInUser(authorization, 'submit_signin')
     if (ip) await throttle('submit_ip', ip, 60, 120)
     await verifyCaptcha(body.captcha, origin, action)
     const submitted = await admin.rpc('mambo_submit_verified', {
-      p_user: data.user.id, p_slug: body.p_slug, p_language: body.p_language,
+      p_user: user.id, p_slug: body.p_slug, p_language: body.p_language,
       p_source: body.p_source, p_request: body.p_request, p_contest: body.p_contest ?? null,
     })
     if (submitted.error) {
@@ -191,6 +208,32 @@ async function handle(body: Record<string, unknown>, origin: string | null, auth
   const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : ''
   const password = typeof body.password === 'string' ? body.password : ''
   const token = typeof body.token === 'string' ? body.token : ''
+
+  if (action === 'link-email') {
+    const user = await signedInUser(authorization, 'account_signin')
+    if (email.length > 254 || !emailPattern.test(email)) throw new AccountError('invalid_input', 400)
+    const send = mailer()
+    await throttle('email_link_user', user.id, 600, 4)
+    await throttle('mail_global', '*', 3600, 40)
+    await throttle('mail_address', email, 600, 4)
+    const linkToken = newEmailToken()
+    await saveEmailLink(user.id, linkToken, email)
+    await send(email, 'Xác nhận email tài khoản MamboOJ', [
+      'Xác nhận email cho tài khoản MamboOJ tại ' + emailLink('confirm-email', linkToken),
+      'Hãy đăng nhập bằng chính tài khoản đã yêu cầu liên kết email.',
+      'Liên kết có hiệu lực trong 30 phút. Nếu bạn không gửi yêu cầu này, hãy bỏ qua email.',
+    ].join('\n\n'))
+    return accepted
+  }
+
+  if (action === 'confirm-email') {
+    const user = await signedInUser(authorization, 'account_signin')
+    if (!tokenPattern.test(token)) throw new AccountError('email_link_invalid', 400)
+    await throttle('email_link_finish', user.id, 300, 8)
+    await saveEmailLink(user.id, token, null)
+    return accepted
+  }
+
   if (action === 'login') {
     const byEmail = identifier.includes('@')
     const validIdentifier = byEmail ? identifier.length <= 254 && emailPattern.test(identifier) : usernamePattern.test(identifier)
@@ -223,7 +266,7 @@ async function handle(body: Record<string, unknown>, origin: string | null, auth
     if ((await directory(username, null)).length) throw new AccountError('username_taken', 409)
     if ((await directory(null, email)).length) return accepted
 
-    const signupToken = bytesToHex(crypto.getRandomValues(new Uint8Array(32)))
+    const signupToken = newEmailToken()
     await rpc('mambo_signup_challenge', {
       p_digest: await digest(signupToken), p_username: username, p_email: email,
     })
