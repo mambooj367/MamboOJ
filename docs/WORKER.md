@@ -47,7 +47,7 @@ Giải nén mã nguồn trong Ubuntu. Từ thư mục dự án:
 ```bash
 sudo bash scripts/prepare-isolate.sh
 sudo install -d -m 0755 /opt/mambo-oj/judge
-sudo install -m 0644 judge/*.py judge/asktreelib.h judge/asktree_driver.cpp /opt/mambo-oj/judge/
+sudo install -m 0644 judge/*.py judge/asktreelib.h judge/asktree_driver.cpp judge/cses-checkers.zip /opt/mambo-oj/judge/
 sudo -u mambo-judge -H python3 /opt/mambo-oj/judge/main.py doctor
 ```
 
@@ -94,12 +94,14 @@ Lệnh cập nhật dùng distro đã ghép nối và khởi động lại dịc
 Chép mã mới vào `/opt/mambo-oj/judge` từ thư mục dự án trên Ubuntu chấm bài. Nếu đang dùng dịch vụ `mambo-judge.service`, khởi động lại dịch vụ sau khi chép:
 
 ```bash
-sudo install -m 0644 judge/*.py judge/asktreelib.h judge/asktree_driver.cpp /opt/mambo-oj/judge/
+sudo install -m 0644 judge/*.py judge/asktreelib.h judge/asktree_driver.cpp judge/cses-checkers.zip /opt/mambo-oj/judge/
 sudo systemctl restart mambo-judge.service
 sudo journalctl -u mambo-judge.service -n 40 --no-pager
 ```
 
 Worker kiểm tra CSES1642 lúc khởi động. Dòng `SELFTEST CSES1642 alternative answers, distinct indices and IMPOSSIBLE OK` xác nhận ca kiểm thử đã đạt. CSES1642 đang công bố có thể dùng bộ test hiện có. Người nộp có thể dùng **Nộp lại** ở chi tiết bài nộp cũ sau khi worker cập nhật.
+
+Dòng `SELFTEST CSES1070 isolated output checker OK` xác nhận worker đã thử checker C++ với cả đáp án đúng và sai. Worker biên dịch checker trong Isolate và chạy checker trong một sandbox riêng sau lượt chạy bài nộp.
 
 Khi thêm bài có nhiều đáp án đúng, đăng ký checker theo mã bài trong `OUTPUT_CHECKERS` của worker. Checker kiểm tra kết quả theo dữ liệu vào và quy tắc đề bài. Thử ít nhất một đáp án hợp lệ khác đáp án mẫu, một đáp án sai và trường hợp vô nghiệm nếu đề có quy định.
 

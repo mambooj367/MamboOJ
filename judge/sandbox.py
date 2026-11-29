@@ -10,6 +10,7 @@ import tempfile
 import time
 from pathlib import Path
 
+from cses import OUTPUT_CHECKERS as CSES_OUTPUT_CHECKERS, native_slugs, native_source
 from dong import ASKTREE, VLAN, AskTree, play, vlan_accepts
 from mitm import OUTPUT_CHECKERS as MITM_OUTPUT_CHECKERS
 from ndung import OUTPUT_CHECKERS as NDUNG_OUTPUT_CHECKERS, PARTIAL_CHECKERS as NDUNG_PARTIAL_CHECKERS
@@ -17,13 +18,21 @@ from test_input import decode_test_input
 from thuan import PARTIAL_CHECKERS as THUAN_PARTIAL_CHECKERS
 
 PARTIAL_CHECKERS = {**THUAN_PARTIAL_CHECKERS, **NDUNG_PARTIAL_CHECKERS}
-OUTPUT_CHECKERS = {**MITM_OUTPUT_CHECKERS, **NDUNG_OUTPUT_CHECKERS, VLAN: vlan_accepts}
+OUTPUT_CHECKERS = {**CSES_OUTPUT_CHECKERS, **MITM_OUTPUT_CHECKERS, **NDUNG_OUTPUT_CHECKERS, VLAN: vlan_accepts}
 
 SAFE_ENV = {"PATH": "/usr/bin:/bin", "LANG": "C", "LC_ALL": "C"}
 CPP = {f"cpp{n}": f"-std=gnu++{n}" for n in (11, 14, 17, 20, 23)}
 GXX = "/usr/bin/g++"
 PYTHON = "/usr/bin/python3"
 ARTIFACT_LIMIT = 24 * 1024 * 1024
+CHECKER_RUNNER = '''
+/box/checker /box/input /box/output /box/answer >&2
+case "$?" in
+  0) printf AC ;;
+  1|2|4) printf WA ;;
+  *) exit 3 ;;
+esac
+'''
 
 class InfrastructureError(RuntimeError):
     pass
@@ -79,6 +88,8 @@ class Sandbox:
         if os.environ.get("JUDGE_CPP23_QUALIFIED") == "1":
             self.languages["cpp23"] = version
         self.languages["py3"] = tool_version(PYTHON)
+        self.cses_native_slugs = native_slugs() - OUTPUT_CHECKERS.keys()
+        self.cses_checker_binaries = {}
 
     def manage(self, *args, **kwargs):
         return subprocess.run([self.isolate,"--cg",f"--box-id={self.box_id}",*args],
@@ -147,11 +158,45 @@ class Sandbox:
             with (host/"err").open("rb") as err:
                 return v, math.ceil(float(meta["time"])*1000), int(meta["cg-mem"]), out, err.read(2000)
 
+    def compile_cses_checker(self, slug, deadline):
+        if slug in self.cses_checker_binaries:
+            return self.cses_checker_binaries[slug]
+        source, header = native_source(slug)
+        with self.fresh() as box:
+            for name, content in (("checker.cpp", source), ("testlib.h", header)):
+                target = box / name
+                target.write_bytes(content)
+                target.chmod(0o644)
+            argv = [GXX, "-std=gnu++17", "-O2", "-pipe", "-fdiagnostics-color=never",
+                    "/box/checker.cpp", "-o", "/box/checker"]
+            verdict, _, _, _, _ = self.execute(
+                argv, b"", 20, 35, 512, ARTIFACT_LIMIT // 1024, 32768, 24, deadline)
+            if verdict != "AC":
+                raise InfrastructureError(f"CSES checker compilation failed ({slug})")
+            artifact = bounded_binary(box / "checker")
+        self.cses_checker_binaries[slug] = artifact
+        return artifact
+
+    def check_cses_output(self, slug, binary, data, expected, output, deadline):
+        with self.fresh() as box:
+            for name, content in (("checker", binary), ("input", data),
+                                  ("output", output), ("answer", expected.encode())):
+                target = box / name
+                target.write_bytes(content)
+                target.chmod(0o755 if name == "checker" else 0o644)
+            verdict, _, _, result, _ = self.execute(
+                ["/usr/bin/sh", "-c", CHECKER_RUNNER], b"", 4, 10, 256,
+                32, 16384, 2, deadline)
+        if verdict != "AC" or result not in (b"AC", b"WA"):
+            raise InfrastructureError(f"CSES checker failed ({slug})")
+        return result == b"AC"
+
     def judge(self, job, cancelled=lambda:False, report=lambda case:None):
         lang,src,limits=job["language"],job["source"].encode(),job["limits"]
         slug = job.get("slug", "")
         partial = PARTIAL_CHECKERS.get(slug)
         checker = OUTPUT_CHECKERS.get(slug)
+        native_checker = slug in self.cses_native_slugs
         exam = slug.upper().startswith("NCT2627I_")
         run_all = exam or partial is not None
         cpu = limits["time_ms"]/1000
@@ -164,6 +209,8 @@ class Sandbox:
             # Reserve time for compilation, sandbox setup/cleanup and progress reports.
             exam_budget = math.ceil(70 + len(job["cases"]) * (2 * cpu + 30))
             budget = max(budget, exam_budget)
+        if native_checker:
+            budget = max(budget, math.ceil(90 + len(job["cases"]) * (2 * cpu + 24)))
         deadline = time.monotonic() + budget
         if lang not in self.languages or not 32<=limits["memory_mb"]<=self.max_memory:
             raise InfrastructureError("Worker incompatible with this job")
@@ -194,6 +241,7 @@ class Sandbox:
                 return dict(verdict="CE",score=0,time_ms=0,memory_kb=0,groups=[],
                             diagnostic=err.decode("utf-8","replace")[:1600] or "Biên dịch vượt giới hạn hoặc thất bại.")
             artifact=bounded_binary(box/"main") if is_cpp else src
+        checker_binary = self.compile_cses_checker(slug, deadline) if native_checker else None
         first_fail="AC"
         peak_ms=peak_kb=score=0
         groups=[]
@@ -231,8 +279,11 @@ class Sandbox:
                     if verdict=="AC" and fraction<1:
                         verdict="WA"
                 elif verdict=="AC" and not interactive:
-                    valid = (checker(case,out) if checker
-                             else out.split()==case["expected"].encode().split())
+                    if checker_binary is not None:
+                        valid = self.check_cses_output(slug, checker_binary, data, case["expected"], out, deadline)
+                    else:
+                        valid = (checker(case,out) if checker
+                                 else out.split()==case["expected"].encode().split())
                     if not valid:
                         verdict="WA"
                 report(dict(test_no=number,verdict=verdict,time_ms=ms,memory_kb=kb))
