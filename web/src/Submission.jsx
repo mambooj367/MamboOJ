@@ -132,7 +132,7 @@ export function Detail({problem,contest,session,profile,health,stats,fromFolder,
             <div><dt>{tr("Thời gian")}</dt><dd>{(problem.time_ms/1000).toLocaleString(language==='en'?'en-US':'vi-VN')}{tr(" giây")}</dd></div>
             <div><dt>{tr("Bộ nhớ")}</dt><dd>{problem.memory_mb} MiB</dd></div>
             <div><dt>{tr("Điểm")}</dt><dd>{problem.points||100}</dd></div>
-            <div><dt>{tr('Người đăng')}</dt><dd className="attribution">Mambo367</dd></div>
+            <div><dt>{tr('Người đăng')}</dt><dd className="attribution"><Link className="textlink" to={profilePath({username:'Mambo367'})}>Mambo367</Link></dd></div>
             {problem.author&&<div><dt>{tr('Tác giả')}</dt><dd className="attribution">{problem.author}</dd></div>}
             <div><dt>{tr('Nguồn')}</dt><dd className="attribution">{sourceLink?<a className="textlink" href={sourceLink.href} target="_blank" rel="noreferrer">{sourceLink.label}</a>:tr(source||'Chưa ghi nguồn')}</dd></div>
           </dl>
