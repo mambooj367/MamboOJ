@@ -1,17 +1,44 @@
 import {boardBounds,strokePath} from './whiteboardModel.js'
 
-export function eraserPath({from:[x,y],to:[u,v],size,shape}){
+const cutPaths=new WeakMap()
+const clipPaths=new WeakMap()
+
+function eraserPath({from:[x,y],to:[u,v],size,shape}){
   const r=size/2
   if(shape==='square'){
     const dx=u-x,dy=v-y
     // Sweep an axis-aligned square along the segment by connecting its outer corners.
     const sx=dx<0?-r:r,sy=dy<0?-r:r
-    return `M ${x-sx} ${y-sy} L ${x+sx} ${y-sy} ${u+sx} ${v-sy} ${u+sx} ${v+sy} ${u-sx} ${v+sy} ${x-sx} ${y+sy} Z`
+    const corners=[[x-sx,y-sy],[x+sx,y-sy],[u+sx,v-sy],[u+sx,v+sy],[u-sx,v+sy],[x-sx,y+sy]]
+    if(sx*sy<0)corners.reverse()
+    return 'M '+corners.map(point=>point.join(' ')).join(' L ')+' Z'
   }
   const distance=Math.hypot(u-x,v-y)
-  if(!distance)return `M ${x-r} ${y} a ${r} ${r} 0 1 0 ${size} 0 a ${r} ${r} 0 1 0 ${-size} 0 Z`
+  if(!distance)return `M ${x-r} ${y} a ${r} ${r} 0 1 1 ${size} 0 a ${r} ${r} 0 1 1 ${-size} 0 Z`
   const a=(v-y)*r/distance,b=(x-u)*r/distance
   return `M ${x+a} ${y+b} L ${u+a} ${v+b} A ${r} ${r} 0 0 1 ${u-a} ${v-b} L ${x-a} ${y-b} A ${r} ${r} 0 0 1 ${x+a} ${y+b} Z`
+}
+
+function cutPath(cut){
+  if(!cutPaths.has(cut))cutPaths.set(cut,{d:eraserPath(cut)})
+  return cutPaths.get(cut)
+}
+
+function canvasCutPath(cut){
+  const path=cutPath(cut)
+  return path.canvas??=new Path2D(path.d)
+}
+
+export function eraserMaskPaths(cuts){
+  // Cuts with the same transform share a single SVG path. Consistent winding
+  // makes their overlapping subpaths a union under the nonzero fill rule.
+  const groups=new Map()
+  for(const cut of cuts??[]){
+    const transform=cut.transform?'matrix('+cut.transform.join(' ')+')':undefined
+    if(!groups.has(transform))groups.set(transform,[])
+    groups.get(transform).push(cutPath(cut).d)
+  }
+  return [...groups].map(([transform,paths])=>({transform,d:paths.join(' ')}))
 }
 
 export function localEraserCut(cut,transform){
@@ -36,18 +63,19 @@ export function eraserHits(context,item,path,cut,view){
   drawVisibleInk(context,item,path)
   context.restore()
   context.globalCompositeOperation='source-in'
-  context.fill(new Path2D(eraserPath(cut)))
-  const {data}=context.getImageData(0,0,canvas.width,canvas.height)
-  for(let i=3;i<data.length;i+=4)if(data[i])return true
-  return false
+  context.fill(canvasCutPath(cut))
+  return hasInkPixels(context)
 }
 
 function drawVisibleInk(context,item,path){
   context.save()
   for(const layer of item.clipLayers??[]){
-    const clip=new Path2D()
-    for(const rect of layer)clip.rect(...rect)
-    context.clip(clip)
+    if(!clipPaths.has(layer)){
+      const clip=new Path2D()
+      for(const rect of layer)clip.rect(...rect)
+      clipPaths.set(layer,clip)
+    }
+    context.clip(clipPaths.get(layer))
   }
   context.lineWidth=item.width
   context.lineCap=context.lineJoin='round'
@@ -56,7 +84,7 @@ function drawVisibleInk(context,item,path){
   for(const previous of item.cuts??[]){
     context.save()
     if(previous.transform)context.transform(...previous.transform)
-    context.fill(new Path2D(eraserPath(previous)))
+    context.fill(canvasCutPath(previous))
     context.restore()
   }
   context.restore()
@@ -66,83 +94,25 @@ export function inkClipPath(rects){
   return rects.map(([x,y,w,h])=>`M ${x} ${y} h ${w} v ${h} h ${-w} Z`).join(' ')
 }
 
-// Label the visible ink itself so touching loops or branches stay in the same fragment.
-function inkComponents(data,width,height){
-  const labels=new Uint32Array(width*height)
-  const queue=new Uint32Array(labels.length)
-  let count=0
-  for(let i=0;i<labels.length;i++){
-    if(labels[i]||!data[i*4+3])continue
-    labels[i]=++count
-    queue[0]=i
-    let end=1
-    for(let start=0;start<end;start++){
-      const pixel=queue[start],x=pixel%width,y=Math.floor(pixel/width)
-      for(let row=Math.max(0,y-1);row<=Math.min(height-1,y+1);row++){
-        for(let col=Math.max(0,x-1);col<=Math.min(width-1,x+1);col++){
-          const next=row*width+col
-          if(labels[next]||!data[next*4+3])continue
-          labels[next]=count
-          queue[end++]=next
-        }
-      }
-    }
-  }
-  return {labels,count}
+function hasInkPixels(context){
+  const {canvas}=context
+  const {data}=context.getImageData(0,0,canvas.width,canvas.height)
+  for(let i=3;i<data.length;i+=4)if(data[i])return true
+  return false
 }
 
-function componentRects(labels,count,width,height){
-  const layers=Array.from({length:count},()=>[])
-  let previous=new Map()
-  for(let y=0;y<height;y++){
-    const runs=new Map()
-    for(let x=0;x<width;){
-      const label=labels[y*width+x],start=x++
-      while(x<width&&labels[y*width+x]===label)x++
-      if(!label)continue
-      const key=start*width+x-1
-      const rect=previous.get(key)
-      if(rect){rect[3]++;runs.set(key,rect)}
-      else{
-        const next=[start,y,x-start,1]
-        layers[label-1].push(next)
-        runs.set(key,next)
-      }
-    }
-    previous=runs
-  }
-  return layers
-}
-
-export function splitErasedInk(item,context){
+export function hasVisibleInk(item,context){
   const {x,y,width,height}=boardBounds([{...item,transform:undefined}])
   const scale=Math.min(4,4094/Math.max(width,height),Math.sqrt(2_000_000/(width*height)))
   // An extremely large drawing can exceed the useful resolution of the scratch canvas.
-  if(item.width*scale<1)return [item]
+  if(item.width*scale<1)return true
   const left=Math.floor(x*scale)-1,top=Math.floor(y*scale)-1
   const {canvas}=context
   canvas.width=Math.ceil((x+width)*scale)-left+1
   canvas.height=Math.ceil((y+height)*scale)-top+1
   context.setTransform(scale,0,0,scale,-left,-top)
   drawVisibleInk(context,item,inkPath(item))
-  const {data}=context.getImageData(0,0,canvas.width,canvas.height)
-  const {labels,count}=inkComponents(data,canvas.width,canvas.height)
-  if(count<=1)return count?[item]:[]
-  return componentRects(labels,count,canvas.width,canvas.height).map((rects,index)=>({
-    ...item,
-    id:index?crypto.randomUUID():item.id,
-    // Keep the original vector path and cuts. Only the clip separates these shapes.
-    clipLayers:[...(item.clipLayers??[]),rects.map(([bx,by,w,h])=>[
-      (left+bx)/scale,(top+by)/scale,w/scale,h/scale,
-    ])],
-  }))
-}
-
-export function separateLegacyInk(items){
-  if(!items.some(item=>item.kind==='ink'&&item.cuts?.length&&!item.clipLayers))return items
-  const context=document.createElement('canvas').getContext('2d',{willReadFrequently:true})
-  if(!context)return items
-  return items.flatMap(item=>item.kind==='ink'&&item.cuts?.length&&!item.clipLayers?splitErasedInk(item,context):item)
+  return hasInkPixels(context)
 }
 
 export function eraserCovers(bounds,cut){
@@ -175,6 +145,6 @@ export function insideErasedArea(item,point){
     context.resetTransform()
     if(item.transform)context.transform(...item.transform)
     if(cut.transform)context.transform(...cut.transform)
-    return context.isPointInPath(new Path2D(eraserPath(cut)),...point)
+    return context.isPointInPath(canvasCutPath(cut),...point)
   })
 }
