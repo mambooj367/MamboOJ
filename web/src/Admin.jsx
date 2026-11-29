@@ -7,7 +7,7 @@ import {CsesImport,MeetInMiddleImport,NctImport,TddlImport} from './CsesImport'
 import {ContentMotion} from './ContentMotion'
 import {readGzipJson} from './readGzipJson'
 
-const emptyProblem={slug:'',title:'',tags:[],statement:'',input_format:'',output_format:'',constraints:'',samples:[],time_ms:2000,memory_mb:256,output_kb:1024,points:100,editorial:'',complexity:'',source:'',author:''}
+const emptyProblem={slug:'',title:'',tags:[],statement:'',input_format:'',output_format:'',constraints:'',samples:[],time_ms:2000,memory_mb:256,output_kb:1024,editorial:'',complexity:'',source:'',author:''}
 function ProblemForm({item,save,cancel}){
  const {tr,language}=useLanguage()
 
@@ -21,20 +21,20 @@ function ProblemForm({item,save,cancel}){
    await save(async()=>{
     const info={...problem}
     for(const key of ['slug',...problemTextFields,'editorial','complexity','source','author'])info[key]=String(form.get(key)).trim()
-    for(const key of ['time_ms','memory_mb','output_kb','points'])info[key]=Number(form.get(key))
+    for(const key of ['time_ms','memory_mb','output_kb'])info[key]=Number(form.get(key))
     info.tags=String(form.get('tags')).split(',').map(s=>s.trim()).filter(Boolean)
     info.samples=samples.filter(s=>s.input!==''||s.output!=='')
-    const rating=String(form.get('rating')).trim()
+    const rating=Number(form.get('rating'))
     const csesId=String(form.get('cses_id')).trim()
     const csesCategory=String(form.get('cses_group'))
     const en=Object.fromEntries(problemTextFields.map(key=>[key,String(form.get('en_'+key)).trim()]).filter(([,text])=>text))
-    if(rating&&!validRating(Number(rating)))throw new Error(tr('Rating phải từ 800 đến 3500 và là bội số của 100.'))
+    if(!validRating(rating))throw new Error(tr('Rating phải từ 800 đến 3500 và là bội số của 100.'))
     if(csesId&&!csesGroup({cses_id:csesId,cses_group:csesCategory}))throw new Error(tr('Chọn nhóm CSES cho mã bài này.'))
-    delete info.rating
+    info.rating=rating
+    info.points=rating
     delete info.cses_id
     delete info.cses_group
     delete info.en
-    if(rating)info.rating=Number(rating)
     if(csesId)info.cses_id=csesId
     if(csesCategory)info.cses_group=csesCategory
     if(Object.keys(en).length)info.en=en
@@ -50,17 +50,15 @@ function ProblemForm({item,save,cancel}){
     if(file&&!Array.isArray(tests))throw new Error(tr("Tệp test cần danh sách cases."))
     const args={p_info:info,p_tests:tests,p_weights:data?.weights||null,p_publish:form.has('published')}
     const response=await db.rpc('mambo_save_rated_problem',args)
-    if(response.error?.code==='PGRST202'){
-      if(['rating','cses_id','cses_group','en'].some(key=>Object.hasOwn(info,key)||Object.hasOwn(problem,key)))throw new Error(tr('Cần chạy migration 019 trong Supabase để lưu rating, nhóm CSES và bản tiếng Anh.'))
-      await rpc('save_problem',{...args,p_info:{difficulty:'Dễ',...info}})
-    }else await value(response)
+    if(response.error?.code==='PGRST202')throw new Error(tr('Cần chạy migration 019 trong Supabase để lưu rating, nhóm CSES và bản tiếng Anh.'))
+    await value(response)
     cancel()
    },tr("Đã lưu bài tập."))
  }
  return <form className="form-stack padded" onSubmit={submit}>
    <div className="form-row"><label>{tr("Mã bài")}<input name="slug" defaultValue={problem.slug} readOnly={!!item} pattern="[A-Za-z0-9_\-]+" maxLength={48} required/></label><label>{tr("Tên bài")}<input name="title" defaultValue={problem.title} maxLength={160} required/></label></div>
    <div className="form-row">
-     <label>Rating<input name="rating" type="number" min="800" max="3500" step="100" placeholder="800" defaultValue={problem.rating}/><small>{tr('Theo thang Codeforces, 800–3500, bước 100.')}</small></label>
+     <label>Rating<input name="rating" type="number" min="800" max="3500" step="100" defaultValue={problem.rating} required/><small>{tr('Theo thang Codeforces, 800–3500, bước 100.')} {tr('Điểm tối đa bằng rating.')}</small></label>
      <label>{tr("Chủ đề, cách nhau bằng dấu phẩy")}<input name="tags" defaultValue={problem.tags.join(', ')}/></label>
    </div>
    <div className="form-row">
@@ -82,8 +80,10 @@ function ProblemForm({item,save,cancel}){
        {fields.filter(([key])=>problemTextFields.includes(key)).map(([key,label])=><label key={key}>{label}<textarea name={'en_'+key} rows={key==='statement'?5:2} defaultValue={problem.en?.[key]}/></label>)}
      </div>
    </details>
-   <label>{tr("Độ phức tạp")}<input name="complexity" defaultValue={problem.complexity}/></label>
-   <div className="form-row four">{[['time_ms',tr("Thời gian (ms)"),100,15000],['memory_mb',tr("Bộ nhớ (MiB)"),32,4096],['output_kb',tr("Đầu ra (KiB)"),16,8192],['points',tr("Điểm"),1,10000]].map(([k,v,min,max])=><label key={k}>{v}<input name={k} type="number" min={min} max={max} defaultValue={problem[k]||emptyProblem[k]} required/></label>)}</div>
+   <div className="form-row four">
+     <label>{tr("Độ phức tạp")}<input name="complexity" defaultValue={problem.complexity}/></label>
+     {[['time_ms',tr("Thời gian (ms)"),100,15000],['memory_mb',tr("Bộ nhớ (MiB)"),32,4096],['output_kb',tr("Đầu ra (KiB)"),16,8192]].map(([k,v,min,max])=><label key={k}>{v}<input name={k} type="number" min={min} max={max} defaultValue={problem[k]||emptyProblem[k]} required/></label>)}
+   </div>
    {samples.map((s,i)=><div className="form-row" key={i}>{[['input','Input'],['output','Output']].map(([k,label])=><label key={k}>{tr("Ví dụ ")}{i+1} · {label}<textarea value={s[k]} rows={2} onChange={e=>setSamples(samples.map((p,n)=>n===i?{...p,[k]:e.target.value}:p))}/></label>)}</div>)}
    <button className="button secondary" type="button" onClick={()=>setSamples([...samples,{input:'',output:''}])}>{tr("Thêm ví dụ")}</button>
    <label>{tr("Tệp test riêng tư")}<input type="file" accept=".json,.gz,application/json,application/gzip" onChange={e=>setFile(e.target.files[0]||null)}/><small>{tr("Chọn .json hoặc .json.gz. Khi sửa bài, để trống để dùng bộ test hiện có.")}</small></label>

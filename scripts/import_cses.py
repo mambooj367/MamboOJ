@@ -12,19 +12,13 @@ from zipfile import BadZipFile, ZipFile
 
 ROOT = Path(__file__).resolve().parents[1]
 CATALOG = ROOT / "web/src/cses.json"
+RATINGS = ROOT / "web/src/csesRatings.json"
 STATEMENTS = ROOT / "web/src/cses-statements"
 MAX_FILE = 512 * 1024
 MAX_TESTSET = 4 * 1024 * 1024
 BATCH_TARGET = 900 * 1024
 # This task permits any valid pair despite being absent from the source manifest.
 EXTRA_CHECKERS = {"3425"}
-# Editorial estimates on MamboOJ's Codeforces-style scale.
-INTRODUCTORY_RATINGS = {
-    "1068": 800, "1083": 800, "1069": 800, "1094": 800, "1071": 1200,
-    "1072": 1100, "1617": 800, "1618": 900, "1754": 1000, "2205": 1200,
-    "2165": 1100, "1622": 1200, "1623": 1100, "1624": 1300,
-    "2431": 1400, "1625": 1600,
-}
 
 
 class UnsupportedTests(ValueError):
@@ -139,6 +133,7 @@ def main():
         parser.error("output directory must be empty")
     source = args.source.resolve()
     checkers = json.loads((source / "CHECKER_MANIFEST.json").read_text())
+    ratings = json.loads(RATINGS.read_text())
     catalog = {}
     statements = {}
     sql = []
@@ -147,17 +142,17 @@ def main():
     for group, task, path in catalog_for(source):
         catalog[group["id"]] = group
         task_id = task[2]
+        slug = "CSES" + task_id
+        rating = ratings[task_id]
         vi, _, _ = parse_statement(path / "statement_vi.md", task_id)
         vi["title"] = task[1]
         en, time_ms, memory_mb = parse_statement(path / "statement_en.md", task_id)
         problem = {
-            "slug": "CSES" + task_id, **vi, "en": en, "time_ms": time_ms,
-            "memory_mb": memory_mb, "tags": [], "samples": [], "points": 100,
+            "slug": slug, **vi, "en": en, "time_ms": time_ms,
+            "memory_mb": memory_mb, "tags": [], "samples": [], "points": rating, "rating": rating,
             "cses_id": task_id, "cses_group": group["id"], "author": "CSES",
             "source": "https://cses.fi/problemset/task/" + task_id,
         }
-        if task_id in INTRODUCTORY_RATINGS:
-            problem["rating"] = INTRODUCTORY_RATINGS[task_id]
         if task_id in statements:
             raise ValueError(f"Duplicate task ID: {task_id}")
         statements[task_id] = problem
