@@ -3,10 +3,13 @@ import {boardBounds,strokePath} from './whiteboardModel.js'
 const cutPaths=new WeakMap()
 const clipPaths=new WeakMap()
 const inkPaths=new WeakMap()
+const inkComponents=new WeakMap()
+const rasterMasks=new WeakMap()
 const surfacePixelLimit=2_000_000
 const cachePixelLimit=8_000_000
 const hitSurfacePixelLimit=500_000
 export const rasterMaskInterval=256
+let selectionContext
 
 function eraserPath({from:[x,y],to:[u,v],size,shape}){
   const r=size/2
@@ -126,17 +129,22 @@ function hasInkPixels(context){
   return false
 }
 
-function surfaceGeometry(item,pixelLimit=surfacePixelLimit){
+function surfaceGeometry(item,pixelLimit=surfacePixelLimit,minStrokePixels=1){
   const {x,y,width,height}=boardBounds([{...item,transform:undefined}])
   const scale=Math.min(4,4092/Math.max(width,height),Math.sqrt(pixelLimit/(width*height)))
-  if(item.width*scale<1)return null
+  if(item.width*scale<minStrokePixels)return null
   const left=Math.floor(x*scale)-1,top=Math.floor(y*scale)-1
   return {left,top,scale,width:Math.ceil((x+width)*scale)-left+1,height:Math.ceil((y+height)*scale)-top+1}
 }
 
 export function rasterEraserMask(item,count){
   if(!count||typeof document==='undefined')return null
-  const geometry=surfaceGeometry(item)
+  const tail=item.cuts[count-1]
+  const cached=rasterMasks.get(item.points)
+  if(cached?.tail===tail&&cached.width===item.width)return cached.mask
+  // Edited pieces of the same stroke can share the latest full mask.
+  const sharedGeometry=surfaceGeometry({...item,clipLayers:undefined})
+  const geometry=sharedGeometry??(item.clipLayers?.length?surfaceGeometry(item):null)
   if(!geometry)return null
   const {left,top,scale,width,height}=geometry
   const context=document.createElement('canvas').getContext('2d')
@@ -147,14 +155,120 @@ export function rasterEraserMask(item,count){
   context.setTransform(scale,0,0,scale,-left,-top)
   context.globalCompositeOperation='destination-out'
   for(let index=0;index<count;index++)paintCut(context,item.cuts[index])
-  return {x:left/scale,y:top/scale,width:width/scale,height:height/scale,
+  const mask={x:left/scale,y:top/scale,width:width/scale,height:height/scale,
     href:context.canvas.toDataURL()}
+  if(sharedGeometry)rasterMasks.set(item.points,{tail,width:item.width,mask})
+  return mask
 }
 
 function drawSurface(context,item,{left,top,scale,width,height},added){
   resizeScratch(context,width,height)
   context.setTransform(scale,0,0,scale,-left,-top)
   drawVisibleInk(context,item,added)
+}
+
+function runRoot(run){
+  while(run.parent!==run){
+    run.parent=run.parent.parent
+    run=run.parent
+  }
+  return run
+}
+
+function connectedRuns(data,{width,height,left,top,scale}){
+  // Join horizontally adjacent pixels into runs, then link runs touching across rows.
+  const runs=[]
+  let previous=[]
+  for(let y=0;y<height;y++){
+    const current=[]
+    let adjacent=0
+    for(let x=0;x<width;){
+      if(!data[4*(y*width+x)+3]){x++;continue}
+      const start=x++
+      while(x<width&&data[4*(y*width+x)+3])x++
+      while(adjacent<previous.length&&previous[adjacent].end<start)adjacent++
+      const above=previous[adjacent]
+      if(above?.start===start&&above.end===x){
+        above.height++
+        current.push(above)
+        continue
+      }
+      const run={start,end:x,y,height:1}
+      run.parent=run
+      runs.push(run)
+      current.push(run)
+      for(let index=adjacent;index<previous.length&&previous[index].start<=x;index++){
+        runRoot(previous[index]).parent=runRoot(run)
+      }
+    }
+    previous=current
+  }
+  const components=new Map()
+  for(const run of runs){
+    const root=runRoot(run)
+    if(!components.has(root))components.set(root,[])
+    components.get(root).push([(left+run.start)/scale,(top+run.y)/scale,(run.end-run.start)/scale,run.height/scale])
+  }
+  return [...components.values()]
+}
+
+function visibleComponents(item){
+  if(item.kind!=='ink'||!item.cuts?.length&&!item.clipLayers?.length)return null
+  if(inkComponents.has(item))return inkComponents.get(item)
+  // Read the visible ink only when selecting, so erasing never splits a stroke.
+  const geometry=surfaceGeometry(item,surfacePixelLimit,0)
+  if(!geometry)return null
+  selectionContext??=document.createElement('canvas').getContext('2d',{willReadFrequently:true})
+  if(!selectionContext)return null
+  drawSurface(selectionContext,item,geometry)
+  const {data}=selectionContext.getImageData(0,0,geometry.width,geometry.height)
+  const parts=connectedRuns(data,geometry)
+  inkComponents.set(item,parts)
+  return parts
+}
+
+function selectComponents(item,components,chosen){
+  if(!chosen.size)return null
+  if(chosen.size===components.length)return {item}
+  const keep=[],rest=[]
+  for(const rects of components){
+    const target=chosen.has(rects)?keep:rest
+    for(const rect of rects)target.push(rect)
+  }
+  return {
+    source:item,
+    item:{...item,clipLayers:[...(item.clipLayers??[]),keep]},
+    remainder:{...item,id:crypto.randomUUID(),clipLayers:[...(item.clipLayers??[]),rest]},
+  }
+}
+
+export function selectAtPoint(item,point){
+  const components=visibleComponents(item)
+  if(!components)return {item}
+  const {x,y}=item.transform?new DOMMatrix(item.transform).inverse().transformPoint({x:point[0],y:point[1]}):{x:point[0],y:point[1]}
+  let closest=null,distance=Infinity
+  for(const rects of components){
+    for(const [left,top,width,height] of rects){
+      const dx=Math.max(left-x,0,x-left-width),dy=Math.max(top-y,0,y-top-height)
+      const squared=dx*dx+dy*dy
+      if(squared<distance){distance=squared;closest=rects}
+      if(!distance)break
+    }
+    if(!distance)break
+  }
+  return selectComponents(item,components,new Set(closest?[closest]:[]))
+}
+
+export function selectInArea(item,area){
+  const right=area.x+area.width,bottom=area.y+area.height
+  const contains=box=>area.x<=box.x&&right>=box.x+box.width&&area.y<=box.y&&bottom>=box.y+box.height
+  const bounds=boardBounds([item])
+  if(contains(bounds))return {item}
+  if(bounds.x>right||bounds.y>bottom||bounds.x+bounds.width<area.x||bounds.y+bounds.height<area.y)return null
+  const components=visibleComponents(item)
+  if(!components)return null
+  const chosen=new Set(components.filter(rects=>contains(boardBounds([{...item,clipLayers:[rects]}]))))
+  return selectComponents(item,components,chosen)
 }
 
 // Visible-ink bitmaps are temporary. Saved strokes and undo entries keep vector cuts.
