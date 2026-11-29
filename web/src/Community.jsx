@@ -23,10 +23,8 @@ async function allPages(load){
 async function rankings(contestId){
   const entries=await allPages(offset=>standingsPage(contestId,offset))
   const profiles=await profileDisplayInfo(entries.map(row=>row.user_id))
-  const excluded=entries.filter(row=>profiles.get(row.user_id)?.is_admin)
-  return entries.filter(row=>!profiles.get(row.user_id)?.is_admin).map(row=>({
+  return entries.map(row=>({
     ...row,
-    place:Number(row.place)-excluded.filter(admin=>Number(admin.place)<Number(row.place)).length,
     banner_rank:profiles.get(row.user_id)?.banner_rank,
     rating:profiles.get(row.user_id)?.rating??0,
   }))
