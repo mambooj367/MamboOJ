@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { defineConfig } from 'vite'
 
@@ -22,4 +22,6 @@ function siteSecurityHeaders(){
   }
 }
 
-export default defineConfig({ root: 'web', envDir: '..', plugins:[siteSecurityHeaders()], build: { outDir: '../dist', emptyOutDir: true }, server: {host:'0.0.0.0'} })
+const maintenance = existsSync(new URL('./maintenance/index.html', import.meta.url))
+
+export default defineConfig({ root: maintenance ? 'maintenance' : 'web', envDir: '..', plugins:maintenance ? [] : [siteSecurityHeaders()], build: { outDir: '../dist', emptyOutDir: true }, server: {host:'0.0.0.0'} })
