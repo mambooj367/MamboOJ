@@ -3,13 +3,31 @@ import {useCallback, useEffect, useState} from 'react'
 
 const url = import.meta.env.VITE_SUPABASE_URL || ''
 const publicKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || ''
+
+// Native Auth links redirect with credentials in the fragment. Keep them out of
+// the regular app session, including when another account is already signed in.
+function readAuthEmailReturn(){
+  const current=new URL(window.location.href)
+  const purpose=current.searchParams.get('mambo_auth')
+  if(current.pathname!=='/auth/callback'||!['signup','recovery','username'].includes(purpose))return null
+  const params=new URLSearchParams(current.hash.slice(1))
+  const type=params.get('type')
+  const validType=purpose==='signup'?type==='signup'||type==='email':type===(purpose==='username'?'magiclink':'recovery')
+  const accessToken=validType?params.get('access_token'):null
+  const refreshToken=validType?params.get('refresh_token'):null
+  history.replaceState(null,'','/auth/callback')
+  return {purpose,accessToken,refreshToken}
+}
+
+export const authEmailReturn=readAuthEmailReturn()
+
 export function validConfig(origin,key) {
   try {
     const u=new URL(origin)
     return u.protocol==='https:' && !u.username && !u.password && u.pathname==='/' && !u.search && !u.hash && /^sb_publishable_[A-Za-z0-9_-]+$/.test(key)
   } catch { return false }
 }
-export const db=validConfig(url,publicKey)? createClient(url,publicKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}}):null
+export const db=validConfig(url,publicKey)? createClient(url,publicKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}}):null
 export async function value(query) {
   const {data,error}=await query
   if(error) throw new Error(error.message)

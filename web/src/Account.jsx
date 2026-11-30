@@ -8,12 +8,14 @@ import {PolicyLinks} from './SitePolicies'
 const titles={
   login:'Đăng nhập', signup:'Đăng ký', activate:'Xác nhận tài khoản',
   reset:'Đặt lại mật khẩu', 'forgot-password':'Quên mật khẩu', 'forgot-username':'Quên tên đăng nhập',
+  'resend-confirmation':'Gửi lại email xác nhận',
 }
 const notices={
   'forgot-password':'Nếu thông tin khớp với một tài khoản, bạn sẽ nhận được liên kết đặt lại mật khẩu qua email.',
-  'forgot-username':'Nếu email này có tài khoản, bạn sẽ nhận được danh sách tên đăng nhập.',
+  'forgot-username':'Nếu email này có tài khoản, hãy kiểm tra thư để xem tên đăng nhập.',
+  'resend-confirmation':'Nếu tài khoản đang chờ xác nhận, bạn sẽ nhận được thư mới.',
   confirmation:'Nếu email có thể dùng để đăng ký, bạn sẽ nhận được liên kết xác nhận. Mở liên kết để đặt mật khẩu. Hãy kiểm tra cả thư rác.',
-  registered:'Đã tạo tài khoản. Bạn có thể đăng nhập ngay. Tài khoản sẽ tự xóa nếu chưa được duyệt sau 7 ngày.',
+  registered:'Đã tạo tài khoản. Bạn có thể đăng nhập ngay.',
   activated:'Đã tạo tài khoản. Bạn có thể đăng nhập và chờ quản trị viên duyệt quyền tham gia.',
   reset:'Đã cập nhật mật khẩu. Hãy đăng nhập bằng mật khẩu mới.',
   'email-linked':'Đã xác nhận email. Bạn có thể dùng email này để đăng nhập và khôi phục tài khoản.',
@@ -34,14 +36,16 @@ const errors={
   account_signin:'Hãy đăng nhập lại để xác nhận email.',
   reset_failed:'Không thể đặt lại mật khẩu. Hãy yêu cầu liên kết mới và thử mật khẩu khác.',
   mail_unavailable:'MamboOJ hiện chưa gửi được email. Hãy thử lại sau.',
+  confirmation_not_sent:'Đã lưu yêu cầu đăng ký. Hãy dùng Gửi lại email xác nhận để thử lại.',
   rate_limited:'Có quá nhiều yêu cầu. Hãy thử lại sau vài phút.',
   unavailable:'Dịch vụ tài khoản chưa phản hồi. Hãy thử lại sau.',
 }
 const knownModes=new Set(Object.keys(titles))
 const modesWithToken=new Set(['activate','reset'])
 
-export async function accountRequest(body){
-  const {data,error}=await db.functions.invoke('mambo-account',{body})
+export async function accountRequest(body,accessToken){
+  const headers=accessToken?{Authorization:'Bearer '+accessToken}:undefined
+  const {data,error}=await db.functions.invoke('mambo-account',{body,headers})
   if(!error)return data
   const details=await error.context?.json?.().catch(()=>null)
   throw new Error(Object.hasOwn(errors,details?.error)?errors[details.error]:errors.unavailable)
@@ -64,7 +68,7 @@ export function Account({session,profile,mode,params}){
   const signedInId=session?.user.id
   const username=useLoad(()=>signedInId&&db?rpc('my_username'):null,[signedInId])
   const token=finish?params.get('token'):null
-  const hasToken=!finish||/^[a-f0-9]{40,128}$/.test(token||'')
+  const hasToken=!finish||current==='reset'&&/^[a-f0-9]{40,128}$/.test(token||'')
 
   async function submit(event){
     event.preventDefault()
@@ -121,7 +125,7 @@ export function Account({session,profile,mode,params}){
           <Link className={signup?'active':undefined} to={accountPath('signup')}>{tr("Đăng ký")}</Link>
         </div>:<h2>{tr(titles[current])}</h2>}
         {['confirmation','registered','activated','reset'].includes(result)&&<Alert>{tr(notices[result])}</Alert>}
-        {signup&&<><p>{tr("Xác nhận email để đặt mật khẩu. Tài khoản cần được quản trị viên duyệt trong 7 ngày.")}</p><PolicyLinks/></>}
+        {signup&&<><p>{tr("Xác nhận email để đặt mật khẩu. Quản trị viên sẽ duyệt quyền thành viên.")}</p><PolicyLinks/></>}
         {hasToken?<form className="form-stack" onSubmit={submit}>
           {login&&<label>{tr("Email hoặc tên đăng nhập")}<input name="identifier" required maxLength={254}
             autoComplete="username" autoCapitalize="none" spellCheck={false}/></label>}
@@ -142,6 +146,7 @@ export function Account({session,profile,mode,params}){
         <div className="inline account-links">
           {login?<><Link className="textlink" to={accountPath('forgot-password')}>{tr("Quên mật khẩu")}</Link><Link className="textlink" to={accountPath('forgot-username')}>{tr("Quên tên đăng nhập")}</Link></>:
             !signup&&<Link className="textlink" to={accountPath('login')}>{tr("Về đăng nhập")}</Link>}
+          {(login||signup)&&<Link className="textlink" to={accountPath('resend-confirmation')}>{tr("Gửi lại email xác nhận")}</Link>}
           {finish&&<Link className="textlink" to={accountPath(current==='activate'?'signup':'forgot-password')}>{tr("Yêu cầu liên kết mới")}</Link>}
         </div>
       </>}

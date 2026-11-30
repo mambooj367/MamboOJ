@@ -5,5 +5,8 @@ minimum_password_length = 6
 # The Edge Function checks character types without requiring both letter cases.
 password_requirements = ""
 
+[auth.email]
+enable_confirmations = true
+
 [functions.mambo-account]
 verify_jwt = false
