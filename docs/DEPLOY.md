@@ -85,14 +85,21 @@ Dùng [hướng dẫn sao lưu bằng CLI của Supabase](https://supabase.com/d
 
 Trong [cài đặt Email của Supabase Auth](https://supabase.com/dashboard/project/exybmhfdfgjasfxprxdw/auth/providers?provider=Email), đặt **Minimum password length** thành **6**, mức thấp nhất Supabase hỗ trợ. Đặt **Password Requirements** thành **No required characters** để Edge Function áp dụng quy tắc của MamboOJ: mật khẩu phải có chữ cái (hoa hoặc thường), chữ số và ký tự đặc biệt, tối đa 72 byte UTF-8. MamboOJ cũng từ chối mật khẩu dễ đoán.
 
-1. Áp dụng `db/035_email_signup.sql` và `db/036_existing_account_email.sql` sau các migration trước đó. Tài khoản mới dùng email riêng và được tạo sau khi mở thư xác nhận và đặt mật khẩu. Tài khoản cũ chưa có email sẽ được yêu cầu liên kết email khi đăng nhập. Liên kết xác nhận phải được mở khi đăng nhập đúng tài khoản. Nếu nhiều tài khoản cũ đã dùng chung email, đăng nhập bằng username và nhập thêm username khi yêu cầu đặt lại mật khẩu.
-2. Trong Supabase Dashboard, mở **Edge Functions → Secrets** và đặt `MAMBO_RESEND_API_KEY` cùng `MAMBO_MAIL_FROM` theo `supabase/.env.example`. Dùng địa chỉ gửi thuộc tên miền đã xác minh trong Resend để gửi cho thành viên. Địa chỉ thử nghiệm `onboarding@resend.dev` chỉ gửi được tới email của tài khoản Resend. Tắt click tracking trên thư xác thực. `MAMBO_SITE_URL` mặc định là `https://mambooj.pages.dev`. Dùng `MAMBO_AUTH_ORIGINS` để cho phép origin thử nghiệm.
-3. Deploy Edge Function từ thư mục gốc với Supabase CLI đã đăng nhập. Giữ `verify_jwt = false` để người chưa đăng nhập có thể gọi API. Edge Function xác minh CAPTCHA, giới hạn tần suất ở PostgreSQL và dùng Supabase Auth để đăng nhập hoặc đổi mật khẩu qua mã khôi phục.
+1. Áp dụng đến `db/037_native_auth_email.sql`. Bản cập nhật lưu email thật trong Supabase Auth cho tài khoản đăng ký mới. Việc xác nhận email và đặt mật khẩu vẫn để tài khoản ở trạng thái chờ quản trị viên duyệt. Migration tạm dừng lịch xóa tài khoản cũ chưa được duyệt để giữ dữ liệu trong giai đoạn chuyển đổi.
+2. Giữ bật **Confirm email**. Trong Supabase Authentication, dùng **Custom SMTP** của Brevo và giữ `{{ .ConfirmationURL }}` trong mẫu **Confirm sign up**, **Reset password** và **Magic link**. Đặt **Site URL** trùng với `MAMBO_SITE_URL` (mặc định là `https://mambooj.pages.dev`). Nếu phục vụ từ origin khác, thêm URL callback tương ứng vào **Redirect URLs**. Tắt theo dõi lượt bấm vào liên kết xác thực. [Cấu hình SMTP và mẫu email](https://supabase.com/docs/guides/auth/auth-smtp)
+3. Kiểm tra build và test. Triển khai giao diện hỗ trợ `/auth/callback` trước khi Edge Function bắt đầu gửi liên kết mới. Sau đó deploy Edge Function từ thư mục gốc với Supabase CLI đã đăng nhập. Giữ `verify_jwt = false` cho các thao tác công khai. Các thao tác liên kết tài khoản vẫn xác thực JWT với Supabase Auth.
 
    ```bash
    supabase functions deploy mambo-account --project-ref exybmhfdfgjasfxprxdw
    ```
 
-4. Deploy bản frontend mới. Dùng inbox thử nghiệm của dự án để xác nhận đăng ký, đăng nhập bằng cả email và username, nhận lại username và đặt lại mật khẩu. Kiểm tra tài khoản mới vẫn chờ quản trị viên duyệt quyền nộp bài.
+4. Dùng hộp thư thử nghiệm của dự án để kiểm tra thư đăng ký, gửi lại thư xác nhận, đăng nhập bằng email và username, xem lại username và đặt lại mật khẩu. Kiểm tra tài khoản đã xác nhận email vẫn cần quản trị viên duyệt để được nộp bài.
 
-Quản trị viên có thể kiểm tra lỗi gửi thư trong nhật ký Edge Function và bảng điều khiển Resend. Các yêu cầu khôi phục trả thông báo chung để tránh lộ địa chỉ nào đã đăng ký.
+Kiểm tra lỗi gửi thư trong nhật ký Supabase Auth, Edge Function và Brevo. Các yêu cầu gửi lại thư và khôi phục trả thông báo chung để giữ kín địa chỉ đã đăng ký. Giữ `MAMBO_RESEND_API_KEY` và `MAMBO_MAIL_FROM` trong Edge Function Secrets cho các tài khoản cũ dùng địa chỉ nội bộ trong thời gian chuyển đổi.
+
+### Chuyển email cho tài khoản cũ
+
+1. Sao lưu Auth và dữ liệu MamboOJ, rồi kiểm tra bản sao trên môi trường riêng. Lập danh sách UID có email thuộc `@accounts.mambo.invalid`. Với mỗi UID, ghi nhận email liên hệ đã xác nhận, số bài nộp, rating và quyền hiện tại. Tách riêng địa chỉ trùng hoặc chưa được xác nhận để xử lý thủ công.
+2. Người dùng chưa có email đăng nhập bằng username và xác nhận email qua form liên kết hiện có. Kiểm tra mỗi địa chỉ thuộc đúng một tài khoản và còn trống trong Auth. Nếu một email liên quan đến nhiều UID, yêu cầu một địa chỉ riêng đã xác nhận cho từng tài khoản trước khi chuyển.
+3. Thử trên một tài khoản kiểm thử. Sau khi có bằng chứng sở hữu email, dùng Supabase Auth Admin API từ máy chủ để gọi `updateUserById(uid, { email, email_confirm: true })` trên chính UID đó. Thao tác này cập nhật email và identity đăng nhập của Auth. Giữ nguyên hồ sơ, username và dữ liệu tham chiếu UID. [API cập nhật người dùng](https://supabase.com/docs/reference/javascript/auth-admin-updateuserbyid)
+4. Kiểm tra đăng nhập bằng cả hai cách, đặt lại mật khẩu, số bài nộp, rating và quyền thành viên trước khi tiếp tục từng nhóm nhỏ. Nếu một trường hợp sai, dừng nhóm và đối chiếu bản sao. Có thể phục hồi địa chỉ cũ cho UID đó qua Admin API theo biên bản chuyển đổi. Khi toàn bộ tài khoản đã chuyển, xác nhận có thể gỡ cơ chế gửi thư cũ.

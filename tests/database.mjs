@@ -359,6 +359,53 @@ async function exercise() {
       FROM auth.users u JOIN mambo_private.account_logins a ON a.user_id=u.id WHERE u.id=$1`, [legacy]), original);
     await db.query('DELETE FROM auth.users WHERE id IN ($1,$2)', [legacy, other]);
   });
+  await test('native Auth email is unique, leaves member approval pending, and preserves legacy identity', async () => {
+    await asOwner();
+    const native = randomUUID();
+    const legacy = randomUUID();
+    const email = 'native-test@example.com';
+    const legacyAddress = 'a' + legacy.replaceAll('-', '') + '@accounts.mambo.invalid';
+    const migratedAddress = 'migrated-test@example.com';
+    const newLogin = JSON.stringify({mambo_login:{method:'native_email',username:'NativeTest'}});
+    await assert.rejects(() => db.query(`INSERT INTO auth.users (id, email, raw_user_meta_data)
+      VALUES ($1, $2, $3::jsonb)`, [native, email, newLogin]), {code:'42501'});
+    await db.transaction(async tx => {
+      await tx.query('INSERT INTO auth.users (id, email) VALUES ($1,$2)', [native,email]);
+      await tx.query('UPDATE auth.users SET raw_app_meta_data=$1::jsonb WHERE id=$2', [newLogin,native]);
+    });
+    await assert.rejects(() => db.query(`INSERT INTO auth.users (id,email,raw_app_meta_data)
+      VALUES ($1,$2,'{"mambo_login":{"method":"native_email","username":"DuplicateEmail"}}')`,
+      [randomUUID(),email.toUpperCase()]), {code:'23505'});
+    assert.deepEqual(await one('SELECT * FROM public.mambo_account_directory(NULL,$1)', [email]),
+      {username:'NativeTest',auth_email:email,contact_email:null});
+    await db.query('UPDATE auth.users SET email_confirmed_at=now() WHERE id=$1', [native]);
+    await asMember(native);
+    assert.equal(await value('SELECT public.mambo_my_username()'), 'NativeTest');
+    assert.equal(await value('SELECT public.mambo_my_email_verified()'), true);
+    assert.equal(await value('SELECT public.mambo_member()'), false);
+    await rejectsPermission(() => db.query('UPDATE public.mambo_profiles SET enabled=true, is_admin=true WHERE id=$1', [native]));
+    await rejectsPermission(() => value('SELECT public.mambo_set_member($1,true)', [native]));
+    await asMember(admin);
+    await value('SELECT public.mambo_set_member($1,true)', [native]);
+    await asMember(native);
+    assert.equal(await value('SELECT public.mambo_member()'), true);
+
+    await asOwner();
+    await db.query(`INSERT INTO auth.users (id,email,email_confirmed_at,raw_user_meta_data)
+      VALUES ($1,$2,now(),'{"display_name":"NativeMigration"}')`, [legacy,legacyAddress]);
+    await db.query("UPDATE public.mambo_profiles SET enabled=true, banner_rank='orz', rating=1600 WHERE id=$1", [legacy]);
+    await value('SELECT public.mambo_account_email_link($1,$2,$3)', [legacy,'5'.repeat(64),migratedAddress]);
+    await value('SELECT public.mambo_account_email_link($1,$2,NULL)', [legacy,'5'.repeat(64)]);
+    await assert.rejects(() => db.query(`INSERT INTO auth.users (id,email,raw_app_meta_data)
+      VALUES ($1,$2,'{"mambo_login":{"method":"native_email","username":"ReservedEmail"}}')`,
+      [randomUUID(),migratedAddress]), {code:'23505'});
+    await db.query('UPDATE auth.users SET email=$1, email_confirmed_at=now() WHERE id=$2', [migratedAddress,legacy]);
+    assert.deepEqual(await one('SELECT * FROM public.mambo_account_directory(NULL,$1)', [migratedAddress]),
+      {username:'NativeMigration',auth_email:migratedAddress,contact_email:migratedAddress});
+    assert.deepEqual(await one('SELECT enabled,banner_rank,rating FROM public.mambo_profiles WHERE id=$1', [legacy]),
+      {enabled:true,banner_rank:'orz',rating:1600});
+    await db.query('DELETE FROM auth.users WHERE id IN ($1,$2)', [native,legacy]);
+  });
   await test('username profile links and avatar changes obey membership and ownership', async () => {
     const png = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+gv4QAAAAASUVORK5CYII=';
     await role('anon');

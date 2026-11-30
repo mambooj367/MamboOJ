@@ -1,12 +1,13 @@
 import {LanguageProvider,useLanguage} from './language'
 import React,{lazy,Suspense,useEffect,useMemo,useState} from 'react'
 import {createRoot} from 'react-dom/client'
-import {db,profilePath,readRoute,rows,rpc,useLoad,value} from './api'
+import {authEmailReturn,db,profilePath,readRoute,rows,rpc,useLoad,value} from './api'
 import {Alert,Empty,Icon,Link,MemberName,MotionToggle,Theme} from './ui'
 import {Home,Problemset} from './Problems'
 import {Contest,Members,Standings} from './Community'
 import {Account} from './Account'
 import {AccountEmail} from './AccountEmail'
+import {AuthEmailReturn} from './AuthEmailReturn'
 import {Admin} from './Admin'
 import {VisitCaptcha} from './VisitCaptcha'
 import {PolicyLinks,SitePolicy,policyTitles} from './SitePolicies'
@@ -299,4 +300,6 @@ document.addEventListener('keydown',event=>{
  delete focusRoot.dataset.pointerFocus
 },true)
 
-createRoot(document.getElementById('root')).render(<LanguageProvider><MotionProvider><VisitCaptcha><App/></VisitCaptcha></MotionProvider></LanguageProvider>)
+createRoot(document.getElementById('root')).render(<LanguageProvider><MotionProvider>
+  {authEmailReturn?<AuthEmailReturn proof={authEmailReturn}/>:<VisitCaptcha><App/></VisitCaptcha>}
+</MotionProvider></LanguageProvider>)
