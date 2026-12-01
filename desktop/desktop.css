@@ -32,8 +32,15 @@
   .desktop-graph .graph-stage{padding-top:0}
 }
 
-.desktop-update{max-width:720px;display:grid;gap:16px}
-.desktop-update h2{display:flex;align-items:center;gap:7px}
+.desktop-update-dialog{
+  width:min(560px,calc(100% - 32px));max-height:calc(100dvh - 32px);margin:auto;
+  overflow:auto;overscroll-behavior:contain;color:var(--text);
+}
+.desktop-update-dialog::backdrop{background:#100e1980}
+.desktop-update{display:grid;gap:16px;overflow-wrap:anywhere}
+.desktop-update-header{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.desktop-update-header h2{display:flex;align-items:center;gap:7px;margin:0}
+.desktop-update-header .icon-btn{flex:none}
 .desktop-update dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:7px 16px;margin:0}
 .desktop-update dt{color:var(--muted)}
 .desktop-update dd{margin:0}

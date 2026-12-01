@@ -22,13 +22,13 @@ const tools=[
 
 function currentTool(){
   const [page,tool]=readRoute().parts
-  if(page==='settings')return 'settings'
   return page==='tools'&&tools.some(([id])=>id===tool)?tool:'workspace'
 }
 
 function Desktop(){
   const {language,setLanguage,tr}=useLanguage()
   const [tool,setTool]=useState(currentTool)
+  const [settingsOpen,setSettingsOpen]=useState(false)
   const update=useSoftwareUpdate()
   useEffect(()=>{
     const update=()=>setTool(currentTool())
@@ -52,18 +52,20 @@ function Desktop(){
           <option value="vi">Tiếng Việt</option><option value="en">English</option>
         </select>
         <Theme/><MotionToggle/>
-        <Link className="button secondary" to="settings" aria-current={tool==='settings'?'page':undefined}>
+        <button type="button" className="button secondary" aria-haspopup="dialog" aria-expanded={settingsOpen}
+          onClick={()=>setSettingsOpen(true)}>
           {tr('Cài đặt')}{update.state.status==='available'&&<span className="desktop-update-badge">{tr('Có bản cập nhật')}</span>}
-        </Link>
+        </button>
       </div>
     </header>
     <main className={'main desktop-main'+(['whiteboard','graph'].includes(tool)?' desktop-'+tool:'')}>
       <Suspense fallback={<Empty>{tr('Đang tải…')}</Empty>}>
-        {tool==='settings'?<SoftwareUpdate update={update}/>:tool==='whiteboard'?<Whiteboard fillWindow/>:tool==='graph'?<GraphEditor hideHeading/>:
+        {tool==='whiteboard'?<Whiteboard fillWindow active={!settingsOpen}/>:tool==='graph'?<GraphEditor hideHeading/>:
           <ProblemWorkspace standalone title={tr('Không gian tiện ích')}/>}
       </Suspense>
     </main>
     {tool==='workspace'&&<footer className="desktop-notices"><a href="/NOTICES.txt" download>{tr('Giấy phép thư viện')}</a></footer>}
+    {settingsOpen&&<SoftwareUpdate update={update} onClose={()=>setSettingsOpen(false)}/>}
   </>
 }
 

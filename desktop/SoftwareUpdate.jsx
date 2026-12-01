@@ -1,6 +1,6 @@
-import React,{useEffect,useState} from 'react'
+import React,{useEffect,useLayoutEffect,useRef,useState} from 'react'
 import {useLanguage} from '../web/src/language'
-import {Alert,Icon,PageTitle} from '../web/src/ui'
+import {Alert,Icon} from '../web/src/ui'
 import release from './release.json'
 
 const labels={
@@ -67,8 +67,13 @@ export function useSoftwareUpdate(){
   return {state,action,pending,error}
 }
 
-export function SoftwareUpdate({update}){
+export function SoftwareUpdate({update,onClose}){
   const {tr,language}=useLanguage()
+  const dialog=useRef(null)
+  useLayoutEffect(()=>{
+    dialog.current.showModal()
+  },[])
+
   const {state,action,pending,error}=update
   const {current,latest,status,received=0,bytesPerSec=0}=state
   const hasUpdate=status==='available'||status==='downloading'||status==='verifying'||status==='ready'||status==='installing'
@@ -79,10 +84,14 @@ export function SoftwareUpdate({update}){
   const fraction=latest?.size?Math.min(1,received/latest.size):0
   const log=latest?.changelog?.[language]??latest?.changelog?.en??[]
 
-  return <>
-    <PageTitle title={tr('Cài đặt')}/>
-    <section className="panel article desktop-update">
-      <h2><Icon name="refresh" size={18}/> {tr('Cập nhật phần mềm')}</h2>
+  return <dialog ref={dialog} className="panel article desktop-update-dialog"
+    aria-labelledby="desktop-update-title" onClose={onClose}>
+    <div className="desktop-update">
+      <div className="desktop-update-header">
+        <h2 id="desktop-update-title"><Icon name="refresh" size={18}/> {tr('Cập nhật phần mềm')}</h2>
+        <button type="button" className="icon-btn" aria-label={tr('Đóng')} title={tr('Đóng')}
+          onClick={()=>dialog.current.close()}><Icon name="close" size={18}/></button>
+      </div>
       <dl>
         <dt>{tr('Phiên bản hiện tại')}</dt><dd>{current}</dd>
         <dt>{tr('Phiên bản mới nhất')}</dt><dd>{latest?.version??'—'}</dd>
@@ -108,6 +117,6 @@ export function SoftwareUpdate({update}){
         {status==='ready'&&<button type="button" className="button" disabled={pending} onClick={()=>action('install')}>{tr('Cài đặt và khởi động lại')}</button>}
         {(error||status==='failed'||status==='offline')&&<button type="button" className="button" disabled={pending} onClick={()=>action('retry')}>{tr('Thử lại')}</button>}
       </div>
-    </section>
-  </>
+    </div>
+  </dialog>
 }
