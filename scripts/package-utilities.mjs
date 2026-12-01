@@ -7,9 +7,16 @@ const repo = fileURLToPath(new URL('..', import.meta.url))
 const downloads = resolve(repo, 'dist', 'downloads')
 const executable = resolve(downloads, 'MamboOJ-Utilities-win-x64.exe')
 mkdirSync(downloads, { recursive: true })
-const build = spawnSync('go', ['build', '-buildvcs=false', '-trimpath', '-ldflags=-s -w -H=windowsgui', '-o', executable, '.'], {
+const key = (process.env.MAMBO_UPDATE_PUBLIC_KEY ?? '').trim()
+if (key && (Buffer.from(key, 'base64').length !== 32 || Buffer.from(key, 'base64').toString('base64') !== key)) {
+  throw new Error('MAMBO_UPDATE_PUBLIC_KEY must be a Base64 raw Ed25519 public key')
+}
+const linking = '-s -w -H=windowsgui' + (key ? ' -X=main.updatePublicKey=' + key : '')
+const env = { ...process.env, GOOS: 'windows', GOARCH: 'amd64', CGO_ENABLED: '0' }
+delete env.MAMBO_UPDATE_SIGNING_KEY
+const build = spawnSync('go', ['build', '-buildvcs=false', '-trimpath', '-ldflags=' + linking, '-o', executable, '.'], {
   cwd: resolve(repo, 'desktop'),
-  env: { ...process.env, GOOS: 'windows', GOARCH: 'amd64', CGO_ENABLED: '0' },
+  env,
   stdio: 'inherit',
 })
 if (build.error) throw build.error

@@ -9,7 +9,7 @@ import (
 )
 
 func TestEmbeddedUtilities(t *testing.T) {
-	handler := utilityHandler()
+	handler := utilityHandler(nil, "")
 	index := httptest.NewRecorder()
 	handler.ServeHTTP(index, httptest.NewRequest(http.MethodGet, "http://"+address+"/", nil))
 	if index.Code != http.StatusOK || !strings.Contains(index.Body.String(), "MamboOJ") {
@@ -24,7 +24,7 @@ func TestEmbeddedUtilities(t *testing.T) {
 	if entry.Code != http.StatusOK || !strings.HasPrefix(entry.Header().Get("Content-Type"), "text/javascript") {
 		t.Fatalf("embedded script not served as JavaScript: %d %s", entry.Code, entry.Header().Get("Content-Type"))
 	}
-	if policy := entry.Header().Get("Content-Security-Policy"); !strings.Contains(policy, "connect-src 'none'") {
+	if policy := entry.Header().Get("Content-Security-Policy"); !strings.Contains(policy, "connect-src 'self'") {
 		t.Fatalf("expected offline content policy, got %q", policy)
 	}
 	requests := []struct {

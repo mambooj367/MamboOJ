@@ -5,3 +5,10 @@
   Referrer-Policy: strict-origin-when-cross-origin
   X-Frame-Options: DENY
   Permissions-Policy: camera=(), microphone=(), geolocation=()
+
+/updates/latest.json
+  Cache-Control: no-store
+/updates/:version/MamboOJ-Utilities-win-x64.exe
+  Cache-Control: public, max-age=31536000, immutable
+/downloads/MamboOJ-Utilities-win-x64.exe
+  Cache-Control: no-cache
