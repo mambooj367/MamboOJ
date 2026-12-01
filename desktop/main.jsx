@@ -51,13 +51,13 @@ function Desktop(){
         <Theme/><MotionToggle/>
       </div>
     </header>
-    <main className={'main desktop-main'+(tool==='whiteboard'?' desktop-whiteboard':'')}>
+    <main className={'main desktop-main'+(tool==='workspace'?'':' desktop-'+tool)}>
       <Suspense fallback={<Empty>{tr('Đang tải…')}</Empty>}>
         {tool==='whiteboard'?<Whiteboard fillWindow/>:tool==='graph'?<GraphEditor hideHeading/>:
           <ProblemWorkspace standalone title={tr('Không gian tiện ích')}/>}
       </Suspense>
     </main>
-    {tool!=='whiteboard'&&<footer className="desktop-notices"><a href="/NOTICES.txt" download>{tr('Giấy phép thư viện')}</a></footer>}
+    {tool==='workspace'&&<footer className="desktop-notices"><a href="/NOTICES.txt" download>{tr('Giấy phép thư viện')}</a></footer>}
   </>
 }
 
