@@ -567,5 +567,9 @@
   "Toàn bộ testcase": "All testcases",
   "Đi tới kết quả chấm": "Jump to judging results",
   "Tải bản Windows (.exe)": "Download for Windows (.exe)",
-  "Giấy phép thư viện": "Third-party licenses"
+  "Giấy phép thư viện": "Third-party licenses",
+  "Định dạng tải xuống": "Download format",
+  "Xuất PNG nền trong suốt": "Export transparent PNG",
+  "Whiteboard chưa có nội dung để xuất.": "The Whiteboard is empty.",
+  "Không thể xuất ảnh Whiteboard.": "Could not export the Whiteboard image."
 }

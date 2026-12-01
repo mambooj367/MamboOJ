@@ -109,3 +109,14 @@
 }
 .whiteboard-object-selection circle[data-rotate]{cursor:grab}
 .whiteboard-marquee{fill:color-mix(in srgb,var(--primary) 16%,transparent);stroke-dasharray:4 3}
+
+.whiteboard-save{display:flex;align-items:stretch;gap:2px}
+.whiteboard-save details{position:relative}
+.whiteboard-save summary{height:100%;cursor:pointer;list-style:none}
+.whiteboard-save summary::-webkit-details-marker{display:none}
+.whiteboard-save-options{
+  position:absolute;z-index:3;inset-inline-end:0;top:calc(100% + 5px);
+  width:max-content;max-width:calc(100vw - 28px);padding:4px;
+  border:1px solid var(--line);border-radius:8px;background:var(--panel);box-shadow:0 8px 24px var(--shadow);
+}
+.whiteboard-save-options button{width:100%;justify-content:flex-start;color:var(--text)}

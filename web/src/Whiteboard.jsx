@@ -7,6 +7,7 @@ import {
   moveItem,readColorSlots,resizeBox,resizeImage,saveColorSlots,selectionBox,strokePath,tableGridLimit,transformItem,validTableSize,
 } from './whiteboardModel'
 import {useDraftSave,useToolDraft} from './toolDraft'
+import {exportWhiteboardPNG} from './whiteboardExport'
 import {useToolViewport,viewTransform,wheelZoomFactor} from './toolViewport'
 import {
   EraserCache,eraserBounds,eraserCovers,eraserMaskPaths,inkClipPath,insideErasedArea,localEraserCut,rasterEraserMask,rasterMaskInterval,
@@ -222,7 +223,8 @@ function WhiteboardEditor({embedded=false,active=true,fillWindow=false,storage})
   const [selected,setSelected]=useState(()=>restored?.selected instanceof Map
     ?restored.selected:new Map(Array.from(restored?.selected??[],id=>[id,null])))
   const [editing,setEditing]=useState(restored?.editing??null)
-  const textInput=useRef(null)
+  const textInput=useRef(null),artwork=useRef(null),saveMenu=useRef(null)
+  const [exporting,setExporting]=useState(false)
   const [error,setError]=useState(''),[filename,setFilename]=useState(restored?.filename??'whiteboard')
   const [draftError,setDraftError]=useState(storage===null?'Không lưu được bản nháp trên trình duyệt này.':'')
   const board=useRef(null),canvas=useRef(null),fileInput=useRef(null),gesture=useRef(null),documentVersion=useRef(0)
@@ -410,22 +412,44 @@ function WhiteboardEditor({embedded=false,active=true,fillWindow=false,storage})
     }catch(error){if(version===documentVersion.current)setError(error.message)}
   }
 
-  function saveFile(){
+  function documentItems(){
     let content=items
     if(editing){
       if(!editing.text.trim())content=items.filter(item=>item.id!==editing.id)
       else if(items.some(item=>item.id===editing.id))content=items.map(item=>item.id===editing.id?editing:item)
       else content=[...items,editing]
     }
-    const file=new Blob([encodeBoard(content)],{type:'application/json'})
-    if(file.size>boardFileLimit){setError('Tệp Whiteboard vượt quá 40 MiB.');return}
-    setError('')
+    return content
+  }
+
+  function downloadFile(file,extension){
     const url=URL.createObjectURL(file)
     const link=document.createElement('a')
     link.href=url
-    link.download=(filename||'whiteboard')+'.mambo-board'
+    link.download=(filename||'whiteboard')+extension
     link.click()
     setTimeout(()=>URL.revokeObjectURL(url),1000)
+  }
+
+  function saveFile(){
+    const file=new Blob([encodeBoard(documentItems())],{type:'application/json'})
+    if(file.size>boardFileLimit){setError('Tệp Whiteboard vượt quá 40 MiB.');return}
+    setError('')
+    downloadFile(file,'.mambo-board')
+  }
+
+  async function savePNG(){
+    if(exporting||gesture.current)return
+    setExporting(true)
+    setError('')
+    try{
+      const layer=artwork.current
+      const content=documentItems()
+      const file=await exportWhiteboardPNG(layer,content)
+      downloadFile(file,'.png')
+    }catch(error){
+      setError(error.message==='Whiteboard chưa có nội dung để xuất.'?error.message:'Không thể xuất ảnh Whiteboard.')
+    }finally{setExporting(false)}
   }
 
   function eraseAt(drag,{point:to,size,shape,wholeStroke}){
@@ -753,7 +777,27 @@ function WhiteboardEditor({embedded=false,active=true,fillWindow=false,storage})
           <ToolButton icon="undo" label={tr('Hoàn tác')} disabled={!past.length} onClick={()=>replayHistory('undo')}/>
           <ToolButton icon="redo" label={tr('Làm lại')} disabled={!future.length} onClick={()=>replayHistory('redo')}/>
           <ToolButton icon="folder" label={tr('Mở tệp')} onClick={()=>fileInput.current.click()}>{tr('Mở tệp')}</ToolButton>
-          <ToolButton icon="download" label={tr('Lưu tệp')} data-primary onClick={saveFile}>{tr('Lưu tệp')}</ToolButton>
+          <div className="whiteboard-save">
+            <ToolButton icon="download" label={tr('Lưu tệp')} data-primary onClick={saveFile}>{tr('Lưu tệp')}</ToolButton>
+            <details ref={saveMenu} onBlur={event=>{
+              if(!event.currentTarget.contains(event.relatedTarget))event.currentTarget.open=false
+            }} onKeyDown={event=>{
+              if(event.key!=='Escape'||!event.currentTarget.open)return
+              event.stopPropagation()
+              event.currentTarget.querySelector('summary').focus()
+              event.currentTarget.open=false
+            }}>
+              <summary className="whiteboard-button" data-primary title={tr('Định dạng tải xuống')}
+                aria-label={tr('Định dạng tải xuống')}><span aria-hidden="true">▾</span></summary>
+              <div className="whiteboard-save-options">
+                <button type="button" className="whiteboard-button" disabled={exporting} onClick={()=>{
+                  saveMenu.current.querySelector('summary').focus()
+                  saveMenu.current.open=false
+                  void savePNG()
+                }}>{tr('Xuất PNG nền trong suốt')}</button>
+              </div>
+            </details>
+          </div>
           <input ref={fileInput} type="file" accept=".mambo-board,.json,application/json" hidden onChange={openFile}/>
         </div>
       </div>
@@ -787,15 +831,17 @@ function WhiteboardEditor({embedded=false,active=true,fillWindow=false,storage})
           onPointerLeave={clearEraserCursor}
           onPointerCancel={event=>finish(event,false)} onLostPointerCapture={event=>finish(event,false)}>
           <g ref={scene}>
-            <BoardItems items={displayed} editingId={editing?.id} selectable={mode==='select'} erased={erased}/>
+            <g ref={artwork}>
+              <BoardItems items={displayed} editingId={editing?.id} selectable={mode==='select'} erased={erased}/>
+              {editing&&<g transform={editing.transform?'matrix('+editing.transform.join(' ')+')':undefined}>
+                <TextBox item={editing} editing inputRef={textInput} label={tr('Nội dung ô chữ')}
+                  onChange={text=>setEditing({...editing,text})} onKeyDown={event=>{
+                    if(event.key==='Escape'){event.preventDefault();setEditing(null);canvas.current.focus()}
+                    if(event.key==='Enter'&&(event.ctrlKey||event.metaKey)){event.preventDefault();completeText();canvas.current.focus()}
+                  }}/>
+              </g>}
+            </g>
             {preview?.item?.kind==='ink'&&<LiveInk item={preview.item}/>}
-            {editing&&<g transform={editing.transform?'matrix('+editing.transform.join(' ')+')':undefined}>
-              <TextBox item={editing} editing inputRef={textInput} label={tr('Nội dung ô chữ')}
-                onChange={text=>setEditing({...editing,text})} onKeyDown={event=>{
-                  if(event.key==='Escape'){event.preventDefault();setEditing(null);canvas.current.focus()}
-                  if(event.key==='Enter'&&(event.ctrlKey||event.metaKey)){event.preventDefault();completeText();canvas.current.focus()}
-                }}/>
-            </g>}
             {selectionBounds&&<g className="whiteboard-object-selection">
               <rect {...selectionBounds} data-selection-move=""/>
               <line x1={selectionBounds.x+selectionBounds.width/2} x2={selectionBounds.x+selectionBounds.width/2}
