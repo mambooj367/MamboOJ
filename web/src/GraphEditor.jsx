@@ -57,7 +57,10 @@ function retainEdgeColors(colors,previous,next){
 export function Utilities(){
   const {tr}=useLanguage()
   return <>
-    <PageTitle title={tr('Tiện ích')}/>
+    <PageTitle title={tr('Tiện ích')} action={<a className="button"
+      href="/downloads/MamboOJ-Utilities-win-x64.exe" download>
+      <Icon name="download" size={18}/>{tr('Tải bản Windows (.exe)')}
+    </a>}/>
     <div className="tiles graph-tools">
       <Link className="panel tile graph-tool" to="tools/graph">
         <span className="square violet"><Icon name="graph" size={24}/></span>

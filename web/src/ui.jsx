@@ -1,6 +1,6 @@
 import {useLanguage} from './language'
 import React,{useEffect,useState} from 'react'
-import {go,href} from './api'
+import {go,href} from './route'
 import {validRating} from './problemMetadata'
 import {ratingAppearance} from './memberRating'
 import {useMotion} from './motion'

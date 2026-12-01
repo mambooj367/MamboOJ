@@ -1,0 +1,65 @@
+import React,{lazy,Suspense,useEffect,useState} from 'react'
+import {createRoot} from 'react-dom/client'
+import {readRoute} from '../web/src/route'
+import {LanguageProvider,useLanguage} from '../web/src/language'
+import {MotionProvider} from '../web/src/motion'
+import {Empty,Link,MotionToggle,Theme} from '../web/src/ui'
+import ProblemWorkspace from '../web/src/ProblemWorkspace'
+import '../web/src/style.css'
+import '../web/src/interface.css'
+import './desktop.css'
+
+const GraphEditor=lazy(()=>import('../web/src/GraphEditor'))
+const Whiteboard=lazy(()=>import('../web/src/Whiteboard'))
+
+const tools=[
+  ['whiteboard','Whiteboard'],
+  ['graph','Graph Editor'],
+  ['workspace','Không gian tiện ích'],
+]
+
+function currentTool(){
+  const [page,tool]=readRoute().parts
+  return page==='tools'&&tools.some(([id])=>id===tool)?tool:'workspace'
+}
+
+function Desktop(){
+  const {language,setLanguage,tr}=useLanguage()
+  const [tool,setTool]=useState(currentTool)
+  useEffect(()=>{
+    const update=()=>setTool(currentTool())
+    window.addEventListener('hashchange',update)
+    window.addEventListener('popstate',update)
+    return ()=>{
+      window.removeEventListener('hashchange',update)
+      window.removeEventListener('popstate',update)
+    }
+  },[])
+
+  return <>
+    <header className="topbar desktop-topbar">
+      <strong>MamboOJ</strong>
+      <nav aria-label={tr('Tiện ích')}>
+        {tools.map(([id,label])=><Link key={id} to={'tools/'+id} className="button secondary"
+          aria-current={tool===id?'page':undefined}>{tr(label)}</Link>)}
+      </nav>
+      <div className="top-actions">
+        <select className="language-select" aria-label={tr('Ngôn ngữ')} value={language} onChange={event=>setLanguage(event.target.value)}>
+          <option value="vi">Tiếng Việt</option><option value="en">English</option>
+        </select>
+        <Theme/><MotionToggle/>
+      </div>
+    </header>
+    <main className="main desktop-main">
+      <Suspense fallback={<Empty>{tr('Đang tải…')}</Empty>}>
+        {tool==='whiteboard'?<Whiteboard/>:tool==='graph'?<GraphEditor/>:
+          <ProblemWorkspace standalone title={tr('Không gian tiện ích')}/>}
+      </Suspense>
+    </main>
+    <footer className="desktop-notices"><a href="/NOTICES.txt" download>{tr('Giấy phép thư viện')}</a></footer>
+  </>
+}
+
+createRoot(document.getElementById('root')).render(
+  <LanguageProvider><MotionProvider><Desktop/></MotionProvider></LanguageProvider>
+)

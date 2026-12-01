@@ -43,6 +43,8 @@ export function GraphCanvas({
   const bounds=useRef(graphSize)
   const lastArrangement=useRef(arrangement),lastPlacement=useRef(null)
   const loaded=useRef(initialDraft)
+
+  useEffect(()=>()=>cancelAnimationFrame(gesture.current?.frame??0),[])
   const [view,setView]=useState(initialDraft?.view??defaultView)
   const [positions,setPositions]=useState(()=>placeNodes(graph.vertices))
   const edges=useMemo(()=>groupEdges(graph.edges),[graph.edges])
@@ -169,22 +171,32 @@ export function GraphCanvas({
     else onClearSelection()
   }
 
-  function move(event){
-    const drag=gesture.current
-    if(!drag||drag.pointerId!==event.pointerId)return
-    const point=eventPoint(svg.current,event)
+  function moveTo(drag,point){
     const dx=point.x-drag.start.x,dy=point.y-drag.start.y
     if(drag.vertex!=null&&nodes.current.has(drag.vertex)){
       moveNode(nodes.current.get(drag.vertex),drag.x+dx/view.scale,drag.y+dy/view.scale,bounds.current)
       redraw()
       wake.current()
     }else if(drag.vertex==null){
-      setView({...view,x:drag.x+dx,y:drag.y+dy})
+      setView(current=>({...current,x:drag.x+dx,y:drag.y+dy}))
     }
   }
 
+  function move(event){
+    const drag=gesture.current
+    if(!drag||drag.pointerId!==event.pointerId)return
+    drag.point=eventPoint(svg.current,event)
+    if(drag.frame==null)drag.frame=requestAnimationFrame(()=>{
+      drag.frame=null
+      moveTo(drag,drag.point)
+    })
+  }
+
   function stop(event){
-    if(gesture.current?.pointerId!==event.pointerId)return
+    const drag=gesture.current
+    if(drag?.pointerId!==event.pointerId)return
+    if(drag.frame!=null)cancelAnimationFrame(drag.frame)
+    if(event.type==='pointerup'&&drag.point)moveTo(drag,eventPoint(svg.current,event))
     gesture.current=null
     wake.current()
   }

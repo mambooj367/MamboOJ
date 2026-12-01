@@ -565,5 +565,7 @@
   "Đã xác nhận email liên hệ. Dùng tên đăng nhập và email này để khôi phục mật khẩu.": "Contact email confirmed. Use your username and this email to reset your password.",
   "Đang kiểm tra liên kết…": "Checking the link…",
   "Toàn bộ testcase": "All testcases",
-  "Đi tới kết quả chấm": "Jump to judging results"
+  "Đi tới kết quả chấm": "Jump to judging results",
+  "Tải bản Windows (.exe)": "Download for Windows (.exe)",
+  "Giấy phép thư viện": "Third-party licenses"
 }

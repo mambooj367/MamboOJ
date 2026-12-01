@@ -10,9 +10,11 @@ export const imageFileLimit=8*1024*1024
 export const slotCount=6
 export const tableGridLimit=50
 export const historyLimit=20
+export const desktopHistoryLimit=512
+const desktopHistoryReferences=2_000_000
 export const blankHistory={past:[],items:[],future:[]}
 
-export function boardHistory(state,action){
+export function boardHistory(state,action,limit=historyLimit){
   const {items,past,future}=state
   if(action.type==='undo'){
     return past.length?{past:past.slice(0,-1),items:past.at(-1),future:[items,...future]}:state
@@ -28,7 +30,17 @@ export function boardHistory(state,action){
   if(action.type==='update')next=items.map(item=>item.id===action.item.id?action.item:item)
   if(action.type==='replace')next=items.flatMap(item=>action.items.get(item.id)??item)
   if(next===items)return state
-  return {past:[...past.slice(1-historyLimit),items],items:next,future:[]}
+  let start=Math.max(0,past.length+1-limit)
+  if(limit===desktopHistoryLimit){
+    // Snapshots share their items. Bound the number of references in retained arrays
+    // when the same large board is edited many times.
+    let references=items.length
+    for(let index=past.length-1;index>=start;index--){
+      references+=past[index].length
+      if(references>desktopHistoryReferences){start=index+1;break}
+    }
+  }
+  return {past:[...past.slice(start),items],items:next,future:[]}
 }
 
 export function encodeBoard(items){

@@ -37,6 +37,15 @@ jobs:
           test -n "$VITE_SUPABASE_URL" && test -n "$VITE_SUPABASE_PUBLISHABLE_KEY"
           npm run build
 
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: desktop/go.mod
+          cache-dependency-path: desktop/go.sum
+      - name: Build Windows utilities
+        run: |
+          npm run package:windows
+          go -C desktop test ./...
+
       - name: Deploy to Cloudflare Pages
         shell: bash
         env:
