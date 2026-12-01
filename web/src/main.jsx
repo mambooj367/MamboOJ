@@ -1,13 +1,12 @@
 import {LanguageProvider,useLanguage} from './language'
 import React,{lazy,Suspense,useEffect,useMemo,useState} from 'react'
 import {createRoot} from 'react-dom/client'
-import {authEmailReturn,db,profilePath,readRoute,rows,rpc,useLoad,value} from './api'
+import {db,profilePath,readRoute,rows,rpc,useLoad,value} from './api'
 import {Alert,Empty,Icon,Link,MemberName,MotionToggle,Theme} from './ui'
 import {Home,Problemset} from './Problems'
 import {Contest,Members,Standings} from './Community'
 import {Account} from './Account'
 import {AccountEmail} from './AccountEmail'
-import {AuthEmailReturn} from './AuthEmailReturn'
 import {Admin} from './Admin'
 import {VisitCaptcha} from './VisitCaptcha'
 import {PolicyLinks,SitePolicy,policyTitles} from './SitePolicies'
@@ -233,8 +232,9 @@ function App(){
  }
  const links=[...nav,[profilePath(profile),'Hồ sơ','user'],...(profile?.is_admin?[['admin','Quản trị','gear']]:[]),['credits',policyTitles.credits,'list']]
  const confirmingEmail=page==='account'&&id==='confirm-email'
+ const finishingEmail=page==='account'&&['activate','reset','change-password'].includes(id)
  const ownEmailStatus=emailStatus.data?.userId===userId?emailStatus.data:null
- if(confirmingEmail||userId&&ownEmailStatus?.verified!==true){
+ if(confirmingEmail||!finishingEmail&&userId&&ownEmailStatus?.verified!==true){
    return <AccountEmail key={userId??'guest'} session={session}
      token={confirmingEmail?route.params.get('token')??'':null}
      checking={!authReady||!confirmingEmail&&!ownEmailStatus&&!emailStatus.error}
@@ -301,5 +301,5 @@ document.addEventListener('keydown',event=>{
 },true)
 
 createRoot(document.getElementById('root')).render(<LanguageProvider><MotionProvider>
-  {authEmailReturn?<AuthEmailReturn proof={authEmailReturn}/>:<VisitCaptcha><App/></VisitCaptcha>}
+  <VisitCaptcha><App/></VisitCaptcha>
 </MotionProvider></LanguageProvider>)

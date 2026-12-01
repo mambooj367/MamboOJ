@@ -553,5 +553,14 @@
   "Rank banner": "Banner rank",
   "Không có rank": "No rank",
   "Đã cập nhật rank banner.": "Banner rank updated.",
-  "Vui lòng chờ {seconds} trước khi nộp bài tiếp theo.": "Please wait {seconds} before submitting again."
+  "Vui lòng chờ {seconds} trước khi nộp bài tiếp theo.": "Please wait {seconds} before submitting again.",
+  "Đổi mật khẩu": "Change password",
+  "Đã đổi mật khẩu.": "Your password was updated.",
+  "Tên đăng nhập hoặc mật khẩu không đúng.": "Incorrect username or password.",
+  "Không thể đổi mật khẩu. Hãy thử lại.": "Could not change your password. Please try again.",
+  "Hãy đăng nhập để đổi mật khẩu.": "Sign in to change your password.",
+  "Mật khẩu hiện tại": "Current password",
+  "Email liên hệ": "Contact email",
+  "Nếu yêu cầu hợp lệ, bạn sẽ nhận được liên kết xác nhận để đặt mật khẩu. Hãy kiểm tra cả thư rác.": "If the request is valid, you will receive a confirmation link to set your password. Check your spam folder too.",
+  "Đã xác nhận email liên hệ. Dùng tên đăng nhập và email này để khôi phục mật khẩu.": "Contact email confirmed. Use your username and this email to reset your password."
 }

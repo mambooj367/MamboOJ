@@ -5,8 +5,8 @@ declare const EdgeRuntime: { waitUntil(promise: Promise<unknown>): void }
 const url = Deno.env.get('SUPABASE_URL')!
 const anonKey = Deno.env.get('SUPABASE_ANON_KEY')!
 const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
-const site = new URL(Deno.env.get('MAMBO_SITE_URL') || 'https://mambooj.pages.dev')
-const allowedOrigins = new Set([site.origin, ...(Deno.env.get('MAMBO_AUTH_ORIGINS') || '').split(',').map(s => s.trim()).filter(Boolean)])
+const site = new URL(Deno.env.get('MAMBO_SITE_URL') || 'https://mambooj.io.vn')
+const allowedOrigins = new Set([site.origin, 'https://mambooj.io.vn', 'https://mambooj.pages.dev', ...(Deno.env.get('MAMBO_AUTH_ORIGINS') || '').split(',').map(s => s.trim()).filter(Boolean)])
 const options = { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } }
 const admin = createClient(url, serviceKey, options)
 const publicAuth = () => createClient(url, anonKey, options)
@@ -115,91 +115,95 @@ async function createVisitProof(origin: string | null) {
   return `${claim}.${bytesToHex(new Uint8Array(signature))}`
 }
 
-async function createAccount(username: string, email: string) {
-  const { error } = await admin.auth.admin.createUser({
-    email,
-    email_confirm: false,
-    user_metadata: { display_name: username },
-    app_metadata: { mambo_login: { username, method: 'native_email' } },
+type Activation = { username: string; email: string; user_id: string | null }
+
+async function activate(token: string, password: string) {
+  const [activation] = await rpc<Activation[]>('mambo_consume_account_activation', {
+    p_digest: await digest(token),
   })
-  if (error) {
-    if (error.code === 'email_exists' || (await directory(null, email)).length) return
-    if ((await directory(username, null)).length) throw new AccountError('username_taken', 409)
-    console.error('MamboOJ Auth account creation failed', error.code ?? error.status)
+  if (!activation) throw new AccountError('invalid_link', 400)
+
+  const { username, email, user_id } = activation
+  const result = user_id
+    ? await admin.auth.admin.updateUserById(user_id, { password, email_confirm: true })
+    : await admin.auth.admin.createUser({
+      email: 'a' + crypto.randomUUID().replaceAll('-', '') + '@accounts.mambo.invalid',
+      password,
+      // Ownership of the contact address was proven by consuming the challenge.
+      email_confirm: true,
+      user_metadata: { display_name: username },
+      app_metadata: { mambo_login: { username, email, method: 'shared_email' } },
+    })
+  if (result.error || !result.data.user) {
+    console.error('MamboOJ account activation failed', result.error?.code ?? result.error?.status)
     throw new AccountError('activation_failed', 422)
   }
-  await resendConfirmation(email)
-}
-
-function authReturn(purpose: 'signup' | 'recovery' | 'username') {
-  const redirect = new URL(site)
-  redirect.pathname = '/auth/callback'
-  redirect.searchParams.set('mambo_auth', purpose)
-  return redirect.toString()
-}
-
-async function resendConfirmation(email: string) {
-  const { error } = await publicAuth().auth.resend({
-    type: 'signup', email, options: { emailRedirectTo: authReturn('signup') },
-  })
-  if (error) {
-    console.error('MamboOJ Auth confirmation delivery failed', error.code ?? error.status)
-    throw new AccountError(error.status === 429 ? 'rate_limited' : 'confirmation_not_sent', error.status === 429 ? 429 : 503)
-  }
-}
-
-async function finishEmailAuth(body: Record<string, unknown>, authorization: string | null) {
-  const accessToken = bearerToken(authorization)
-  const refreshToken = typeof body.refreshToken === 'string' ? body.refreshToken : ''
-  if (!accessToken || !refreshToken) throw new AccountError('invalid_link', 400)
-  if (body.purpose !== 'signup' && body.purpose !== 'recovery' && body.purpose !== 'username') {
-    throw new AccountError('invalid_input', 400)
-  }
-  const usernameOnly = body.purpose === 'username'
-  const password = typeof body.password === 'string' ? body.password : ''
-  if (!usernameOnly) validateNewPassword(password)
-  const client = publicAuth()
-  const { data, error } = await client.auth.setSession({ access_token: accessToken, refresh_token: refreshToken })
-  if (error || !data.session || !data.user?.email_confirmed_at) throw new AccountError('invalid_link', 400)
-  // setSession has validated these claims with Supabase Auth.
-  const payload = data.session.access_token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')
-  const { amr } = JSON.parse(atob(payload))
-  if (!Array.isArray(amr) || !amr.some(method => method?.method === 'otp')) {
-    throw new AccountError('invalid_link', 400)
-  }
-
-  if (usernameOnly) {
-    const { data: username, error: usernameError } = await client.rpc('mambo_my_username')
-    if (usernameError || !username) throw new AccountError('unavailable', 503)
-    await client.auth.signOut({ scope: 'local' })
-    return { username }
-  }
-
-  const { error: updateError } = await client.auth.updateUser({ password })
-  if (updateError) throw new AccountError('reset_failed', 422)
-  await client.auth.signOut({ scope: 'local' })
   return accepted
 }
 
-function mailer() {
-  const from = Deno.env.get('MAMBO_MAIL_FROM')
-  const key = Deno.env.get('MAMBO_RESEND_API_KEY')
-  if (!from || !key) throw new AccountError('mail_unavailable', 503)
-  return async (recipient: string, subject: string, message: string) => {
-    const result = await fetch('https://api.resend.com/emails', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key },
-      body: JSON.stringify({ from, to: [recipient], subject, text: message }),
-      signal: AbortSignal.timeout(9000),
-    }).catch(() => {
-      console.error('MamboOJ could not reach mail provider')
-      throw new AccountError('mail_unavailable', 503)
-    })
-    if (!result.ok) {
-      console.error('MamboOJ mail provider HTTP status', result.status)
-      throw new AccountError('mail_unavailable', 503)
-    }
+async function sendMail(recipient: string, subject: string, textContent: string) {
+  const key = Deno.env.get('MAMBO_BREVO_API_KEY')
+  if (!key) throw new AccountError('mail_unavailable', 503)
+  const result = await fetch('https://api.brevo.com/v3/smtp/email', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'api-key': key },
+    body: JSON.stringify({
+      sender: { name: 'MamboOJ', email: 'noreply@mambooj.io.vn' },
+      to: [{ email: recipient }],
+      subject,
+      textContent,
+    }),
+    signal: AbortSignal.timeout(9000),
+  }).catch(() => {
+    console.error('MamboOJ could not reach mail provider')
+    throw new AccountError('mail_unavailable', 503)
+  })
+  if (!result.ok) {
+    console.error('MamboOJ mail provider HTTP status', result.status)
+    throw new AccountError('mail_unavailable', 503)
   }
+}
+
+async function limitMail(ip: string, email: string, account: string) {
+  await throttle('mail_ip', ip || 'unknown', 600, 12)
+  if (account) await throttle('mail_account', account.toLowerCase(), 600, 5)
+  await throttle('mail_address', email, 600, 5)
+  await throttle('mail_global', '*', 3600, 100)
+}
+
+async function sendAccountEmail(action: string, username: string, email: string) {
+  if (action === 'signup' || action === 'resend-confirmation') {
+    const token = newEmailToken()
+    const issued = await rpc<boolean>('mambo_issue_account_activation', {
+      p_username: username, p_email: email, p_digest: await digest(token),
+      p_resend: action === 'resend-confirmation',
+    })
+    if (issued) await sendMail(email, 'Xác nhận đăng ký MamboOJ', [
+      'Xác nhận địa chỉ email cho tên đăng nhập ' + username + ':',
+      emailLink('activate', token),
+      'Liên kết có hiệu lực trong 30 phút và chỉ dùng một lần. Nếu bạn không gửi yêu cầu này, hãy bỏ qua email.',
+    ].join('\n\n'))
+    return
+  }
+
+  const identities = (await directory(username || null, email))
+    .filter(identity => identity.contact_email === email)
+  if (action === 'forgot-username') {
+    if (identities.length) await sendMail(email, 'Tên đăng nhập MamboOJ',
+      'Các tên đăng nhập đã xác nhận địa chỉ email này:\n\n' +
+      identities.map(identity => identity.username).join('\n'))
+    return
+  }
+
+  const [identity] = identities
+  if (!identity) return
+  const { data, error } = await admin.auth.admin.generateLink({ type: 'recovery', email: identity.auth_email })
+  if (error || !data.properties?.hashed_token) throw new Error('generate_recovery_link')
+  await sendMail(email, 'Đặt lại mật khẩu MamboOJ', [
+    'Bạn đã yêu cầu đặt lại mật khẩu cho tài khoản ' + identity.username + '.',
+    'Đặt mật khẩu mới tại ' + emailLink('reset', data.properties.hashed_token),
+    'Liên kết chỉ dùng một lần. Nếu bạn không gửi yêu cầu này, hãy bỏ qua email.',
+  ].join('\n\n'))
 }
 
 function emailLink(action: string, token: string) {
@@ -213,7 +217,7 @@ async function saveEmailLink(userId: string, token: string, email: string | null
     p_user: userId, p_digest: await digest(token), p_email: email,
   })
   if (status === 'ok') return
-  if (status === 'email_taken' || status === 'email_already_linked') throw new AccountError(status, 409)
+  if (status === 'email_already_linked') throw new AccountError(status, 409)
   if (status === 'invalid_link') throw new AccountError('email_link_invalid', 400)
   if (status === 'invalid_input') throw new AccountError(status, 400)
   throw new AccountError('unavailable', 503)
@@ -225,7 +229,6 @@ async function handle(body: Record<string, unknown>, origin: string | null, auth
     await verifyCaptcha(body.captcha, origin, action)
     return { ok: true, visitProof: await createVisitProof(origin) }
   }
-  if (action === 'finish-email-auth') return finishEmailAuth(body, authorization)
   if (action === 'submit') {
     const user = await signedInUser(authorization, 'submit_signin')
     if (ip) await throttle('submit_ip', ip, 60, 120)
@@ -265,13 +268,11 @@ async function handle(body: Record<string, unknown>, origin: string | null, auth
   if (action === 'link-email') {
     const user = await signedInUser(authorization, 'account_signin')
     if (email.length > 254 || !emailPattern.test(email) || internalEmail.test(email)) throw new AccountError('invalid_input', 400)
-    const send = mailer()
-    await throttle('email_link_user', user.id, 600, 4)
-    await throttle('mail_global', '*', 3600, 40)
-    await throttle('mail_address', email, 600, 4)
+    await verifyCaptcha(body.captcha, origin, action)
+    await limitMail(ip, email, user.id)
     const linkToken = newEmailToken()
     await saveEmailLink(user.id, linkToken, email)
-    await send(email, 'Xác nhận email tài khoản MamboOJ', [
+    await sendMail(email, 'Xác nhận email tài khoản MamboOJ', [
       'Xác nhận email cho tài khoản MamboOJ tại ' + emailLink('confirm-email', linkToken),
       'Hãy đăng nhập bằng chính tài khoản đã yêu cầu liên kết email.',
       'Liên kết có hiệu lực trong 30 phút. Nếu bạn không gửi yêu cầu này, hãy bỏ qua email.',
@@ -288,16 +289,14 @@ async function handle(body: Record<string, unknown>, origin: string | null, auth
   }
 
   if (action === 'login') {
-    const byEmail = identifier.includes('@')
-    const validIdentifier = byEmail ? identifier.length <= 254 && emailPattern.test(identifier) : usernamePattern.test(identifier)
-    if (!validIdentifier || !password || passwordEncoder.encode(password).length > 4096) {
+    if (!usernamePattern.test(identifier) || !password || passwordEncoder.encode(password).length > 4096) {
       throw new AccountError('invalid_login', 401)
     }
     await verifyCaptcha(body.captcha, origin, action)
+    await throttle('login_ip', ip || 'unknown', 300, 30)
     await throttle('login_global', '*', 300, 300)
-    const identities = byEmail ? await directory(null, identifier.toLowerCase()) : await directory(identifier, null)
-    const identity = identities.length === 1 ? identities[0] : null
-    await throttle('login_username', (identity?.username ?? identifier).toLowerCase(), 300, 12)
+    await throttle('login_username', identifier.toLowerCase(), 300, 12)
+    const [identity] = await directory(identifier, null)
     const { data, error } = await publicAuth().auth.signInWithPassword({
       email: identity?.auth_email || 'unknown@accounts.mambo.invalid', password,
     })
@@ -306,74 +305,52 @@ async function handle(body: Record<string, unknown>, origin: string | null, auth
     return { access_token: data.session.access_token, refresh_token: data.session.refresh_token }
   }
 
-  if (action === 'signup') {
-    if (!usernamePattern.test(username) || username.length > 32 || username.toLowerCase().startsWith('mambo-legacy-')) {
-      throw new AccountError('invalid_input', 400)
+  if (action === 'change-password') {
+    const user = await signedInUser(authorization, 'account_signin')
+    const currentPassword = typeof body.currentPassword === 'string' ? body.currentPassword : ''
+    if (!user.email || !currentPassword || passwordEncoder.encode(currentPassword).length > 4096) {
+      throw new AccountError('invalid_login', 401)
     }
-    if (email.length > 254 || !emailPattern.test(email) || internalEmail.test(email)) throw new AccountError('invalid_input', 400)
+    validateNewPassword(password)
     await verifyCaptcha(body.captcha, origin, action)
-    await throttle('signup_username', username.toLowerCase(), 600, 4)
-    await throttle('mail_global', '*', 3600, 40)
-    await throttle('mail_address', email, 600, 4)
-    if ((await directory(null, email)).length) return accepted
-    if ((await directory(username, null)).length) throw new AccountError('username_taken', 409)
-    await createAccount(username, email)
+    await throttle('password_change_ip', ip || 'unknown', 600, 20)
+    await throttle('password_change_user', user.id, 600, 5)
+    const client = publicAuth()
+    const { data, error } = await client.auth.signInWithPassword({ email: user.email, password: currentPassword })
+    if (error?.status === 429) throw new AccountError('rate_limited', 429)
+    if (error || !data.session || data.user?.id !== user.id) throw new AccountError('invalid_login', 401)
+    try {
+      const updated = await client.auth.updateUser({ password, current_password: currentPassword })
+      if (updated.error) throw new AccountError('password_change_failed', 422)
+    } finally {
+      await client.auth.signOut({ scope: 'local' })
+    }
     return accepted
   }
 
-  if (action === 'resend-confirmation' || action === 'forgot-password' || action === 'forgot-username') {
+  if (action === 'signup' || action === 'resend-confirmation' ||
+      action === 'forgot-password' || action === 'forgot-username') {
     if (email.length > 254 || !emailPattern.test(email) || internalEmail.test(email)) throw new AccountError('invalid_input', 400)
-    if (action === 'forgot-password' && username && !usernamePattern.test(username)) {
+    if (action !== 'forgot-username' && !usernamePattern.test(username)) throw new AccountError('invalid_input', 400)
+    if ((action === 'signup' || action === 'resend-confirmation') &&
+        (username.length > 32 || username.toLowerCase().startsWith('mambo-legacy-'))) {
       throw new AccountError('invalid_input', 400)
     }
     await verifyCaptcha(body.captcha, origin, action)
-    await throttle('mail_global', '*', 3600, 40)
-    await throttle('mail_address', email, 600, 4)
-
-    EdgeRuntime.waitUntil((async () => {
-      const identities = await directory(action === 'forgot-password' && username ? username : null, email)
-      if (action === 'resend-confirmation') {
-        if (identities.some(identity => !internalEmail.test(identity.auth_email) && !identity.contact_email)) {
-          await resendConfirmation(email)
-        }
-        return
-      }
-      const [identity] = identities
-      if (!identity) return
-      if (identities.length === 1 && !internalEmail.test(identity.auth_email)) {
-        if (!identity.contact_email) return
-        const auth = publicAuth().auth
-        const { error } = action === 'forgot-password'
-          ? await auth.resetPasswordForEmail(identity.auth_email, { redirectTo: authReturn('recovery') })
-          : await auth.signInWithOtp({ email: identity.auth_email, options: { shouldCreateUser: false, emailRedirectTo: authReturn('username') } })
-        if (error) console.error('MamboOJ Auth email delivery failed', error.code ?? error.status)
-        return
-      }
-
-      // Keep recovery for older accounts until their verified addresses move to Auth.
-      const verified = identities.filter(account => account.contact_email)
-      if (action === 'forgot-username' && verified.length) {
-        await mailer()(email, 'Tên đăng nhập MamboOJ', 'Các tên đăng nhập dùng địa chỉ email này:\n\n' +
-          verified.map(account => account.username).join('\n'))
-      } else if (action === 'forgot-password' && identities.length === 1 && identity.contact_email) {
-        const { data, error } = await admin.auth.admin.generateLink({ type: 'recovery', email: identity.auth_email })
-        if (error || !data.properties?.hashed_token) throw new Error('generate_recovery_link')
-        await mailer()(email, 'Đặt lại mật khẩu MamboOJ', [
-          'Bạn đã yêu cầu đặt lại mật khẩu cho tài khoản ' + identity.username + '.',
-          'Đặt mật khẩu mới tại ' + emailLink('reset', data.properties.hashed_token),
-          'Nếu bạn không gửi yêu cầu này, hãy bỏ qua email.',
-        ].join('\n\n'))
-      }
-    })().catch(() => console.error('MamboOJ account email failed')))
+    const account = action === 'forgot-username' ? '' : username
+    await limitMail(ip, email, account)
+    EdgeRuntime.waitUntil(sendAccountEmail(action, account, email)
+      .catch(() => console.error('MamboOJ account email failed')))
     return accepted
   }
 
-  if (action === 'activate') throw new AccountError('invalid_link', 400)
-  if (action !== 'reset') throw new AccountError('invalid_input', 400)
-  if (!recoveryTokenPattern.test(token)) throw new AccountError('invalid_link', 400)
+  if (action !== 'activate' && action !== 'reset') throw new AccountError('invalid_input', 400)
+  if (!(action === 'activate' ? tokenPattern : recoveryTokenPattern).test(token)) throw new AccountError('invalid_link', 400)
   validateNewPassword(password)
+  await throttle('finish_ip', ip || 'unknown', 300, 20)
   await throttle('finish_global', '*', 300, 150)
   await throttle('finish_token', token, 300, 8)
+  if (action === 'activate') return activate(token, password)
 
   const client = publicAuth()
   const { error: tokenError, data } = await client.auth.verifyOtp({ token_hash: token, type: 'recovery' })
@@ -406,8 +383,9 @@ Deno.serve(async request => {
     if (!body || typeof body !== 'object' || Array.isArray(body)) return json({ error: 'invalid_input' }, 400)
     const fields = body as Record<string, unknown>
     if (raw.length > 8192 && fields.action !== 'submit') return json({ error: 'invalid_input' }, 400)
-    const ip = request.headers.get('cf-connecting-ip')?.trim() ||
-      request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || ''
+    const trustedIp = request.headers.get('cf-connecting-ip')?.trim()
+    const submitIp = fields.action === 'submit' ? request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() : ''
+    const ip = trustedIp || submitIp || ''
     return json(await handle(fields, origin, request.headers.get('Authorization'), ip))
   } catch (error) {
     if (error instanceof AccountError) return json({ error: error.code }, error.status)

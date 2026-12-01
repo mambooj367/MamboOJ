@@ -4,22 +4,12 @@ import {useCallback, useEffect, useState} from 'react'
 const url = import.meta.env.VITE_SUPABASE_URL || ''
 const publicKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || ''
 
-// Native Auth links redirect with credentials in the fragment. Keep them out of
-// the regular app session, including when another account is already signed in.
-function readAuthEmailReturn(){
-  const current=new URL(window.location.href)
-  const purpose=current.searchParams.get('mambo_auth')
-  if(current.pathname!=='/auth/callback'||!['signup','recovery','username'].includes(purpose))return null
-  const params=new URLSearchParams(current.hash.slice(1))
-  const type=params.get('type')
-  const validType=purpose==='signup'?type==='signup'||type==='email':type===(purpose==='username'?'magiclink':'recovery')
-  const accessToken=validType?params.get('access_token'):null
-  const refreshToken=validType?params.get('refresh_token'):null
-  history.replaceState(null,'','/auth/callback')
-  return {purpose,accessToken,refreshToken}
+// Retire pre-cutover Auth links without storing their session in this browser.
+if(window.location.pathname==='/auth/callback'){
+  const purpose=new URLSearchParams(window.location.search).get('mambo_auth')
+  const route=purpose==='signup'?'resend-confirmation':purpose==='username'?'forgot-username':'forgot-password'
+  history.replaceState(null,'','/#/account/'+route+'?result=old-link')
 }
-
-export const authEmailReturn=readAuthEmailReturn()
 
 export function validConfig(origin,key) {
   try {

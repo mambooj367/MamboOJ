@@ -174,7 +174,7 @@ async function setup() {
 
 async function exercise() {
   await setup();
-  await test('seed, Auth trigger/backfill, RLS on all 19 Mambo tables', async () => {
+  await test('seed, Auth trigger/backfill, RLS on all 20 Mambo tables', async () => {
     await asOwner();
     assert.equal(await value('SELECT count(*)::int FROM public.mambo_profiles'), 5);
     assert.equal(await value('SELECT count(*)::int FROM public.mambo_problems WHERE published'), 24);
@@ -182,7 +182,7 @@ async function exercise() {
       WHERE revision=1 AND info->>'author'='Mambo367' AND info->>'source'=''`), 24);
     assert.equal(await value('SELECT sum(jsonb_array_length(cases))::int FROM mambo_private.testsets'), 168);
     assert.equal(await value(`SELECT count(*)::int FROM pg_class c JOIN pg_namespace n ON c.relnamespace=n.oid
-      WHERE c.relkind='r' AND c.relrowsecurity AND ((n.nspname='public' AND c.relname LIKE 'mambo_%') OR n.nspname='mambo_private')`), 19);
+      WHERE c.relkind='r' AND c.relrowsecurity AND ((n.nspname='public' AND c.relname LIKE 'mambo_%') OR n.nspname='mambo_private')`), 20);
     await role('anon');
     assert.equal(await value('SELECT count(*)::int FROM public.mambo_problems'), 0);
     await rejectsPermission(() => rows('SELECT * FROM public.mambo_problem_catalogs'));
@@ -279,29 +279,44 @@ async function exercise() {
     await asOwner();
     await db.query('DELETE FROM auth.users WHERE id IN ($1, $2)', newAccounts.map(([, id]) => id));
   });
-  await test('new email signups need a confirmed, available address and still expire pending approval', async () => {
+  await test('verified synthetic signups can share a contact and remain pending approval', async () => {
     await asOwner();
     const id = randomUUID();
     const email = 'new-signup@example.com';
     function signup(userId, username, address, confirmed = true) {
       return db.query(`INSERT INTO auth.users (id, raw_app_meta_data, email, email_confirmed_at)
         VALUES ($1, $2::jsonb, $3, CASE WHEN $4::boolean THEN now() END)`, [
-        userId, JSON.stringify({ mambo_login: { username, email: address, method: 'email' } }),
+        userId, JSON.stringify({ mambo_login: { username, email: address, method: 'shared_email' } }),
         'a' + userId.replaceAll('-', '') + '@accounts.mambo.invalid', confirmed
       ]);
     }
     await assert.rejects(() => signup(randomUUID(), 'MissingAddress', undefined), /Invalid MamboOJ login metadata/);
-    await assert.rejects(() => signup(randomUUID(), 'Unconfirmed', email, false), /Invalid MamboOJ login metadata/);
-    await assert.rejects(() => signup(randomUUID(), 'ExistingAddress', 'TESTER@example.com'), { code: '23505' });
-    await signup(id, 'EmailSignup', 'NEW-SIGNUP@example.com');
-    await assert.rejects(() => signup(randomUUID(), 'DuplicateAddress', email), { code: '23505' });
-    assert.equal(await value('SELECT signup_expires_at > now() AND email_signup FROM mambo_private.account_logins WHERE user_id=$1', [id]), true);
+    const other = randomUUID();
+    const staged = randomUUID();
+    const address = 'a' + staged.replaceAll('-', '') + '@accounts.mambo.invalid';
+    await signup(id, 'EmailSignup', email);
+    await signup(other, 'OtherSignup', email);
+    // Supabase writes trusted app metadata after inserting its Auth row.
+    await db.transaction(async tx => {
+      await tx.query('INSERT INTO auth.users (id,email,raw_user_meta_data) VALUES ($1,$2,$3::jsonb)',
+        [staged, address, JSON.stringify({mambo_login:{username:'ForgedName',email:'forged@example.com'}})]);
+      await tx.query('UPDATE auth.users SET raw_app_meta_data=$1::jsonb WHERE id=$2',
+        [JSON.stringify({mambo_login:{username:'StagedSignup',email,method:'shared_email'}}),staged]);
+    });
     await role('service_role');
-    assert.deepEqual((await rows('SELECT * FROM public.mambo_account_directory(NULL, $1)', [email])).map(row => row.username), ['EmailSignup']);
+    assert.deepEqual((await rows('SELECT * FROM public.mambo_account_directory(NULL, $1)', [email])).map(row => row.username), ['EmailSignup','OtherSignup']);
+    assert.deepEqual(await rows('SELECT * FROM public.mambo_account_directory(NULL, $1)', ['forged@example.com']), []);
+    await asOwner();
+    await db.query('UPDATE auth.users SET email_confirmed_at=now() WHERE id=$1', [staged]);
+    await role('service_role');
+    assert.deepEqual((await rows('SELECT * FROM public.mambo_account_directory(NULL,$1)',[email])).map(row=>row.username),
+      ['EmailSignup','OtherSignup','StagedSignup']);
     await asMember(id);
     assert.equal(await value('SELECT public.mambo_my_username()'), 'EmailSignup');
+    assert.equal(await value('SELECT public.mambo_member()'), false);
     await asOwner();
-    await db.query('DELETE FROM auth.users WHERE id=$1', [id]);
+    assert.equal(await value('SELECT signup_expires_at IS NULL FROM mambo_private.account_logins WHERE user_id=$1', [id]), true);
+    await db.query('DELETE FROM auth.users WHERE id IN ($1,$2,$3)', [id,other,staged]);
   });
   await test('legacy email links are account-bound, expire, and leave account identity intact', async () => {
     await asOwner();
@@ -330,7 +345,7 @@ async function exercise() {
     await role('anon');
     await rejectsPermission(() => value('SELECT public.mambo_my_email_verified()'));
     await role('service_role');
-    assert.equal(await link(legacy, digest, 'TESTER@example.com'), 'email_taken');
+    assert.equal(await link(legacy, digest, 'TESTER@example.com'), 'ok');
     assert.equal(await link(legacy, digest, ' FIRST-LINK@EXAMPLE.COM '), 'ok');
     assert.equal(await link(other, digest), 'invalid_link');
     await asMember(legacy);
@@ -345,15 +360,15 @@ async function exercise() {
     assert.equal(await link(legacy, digest), 'invalid_link');
     assert.equal(await link(legacy, newestDigest), 'ok');
     assert.equal(await link(legacy, newestDigest), 'invalid_link');
-    assert.equal(await link(other, otherDigest), 'email_taken');
+    assert.equal(await link(other, otherDigest), 'ok');
     assert.equal(await link(legacy, digest, 'replacement@example.com'), 'email_already_linked');
-    assert.deepEqual(await one('SELECT * FROM public.mambo_account_directory(NULL,$1)', [publicEmail]),
-      {username:'LinkLegacy',auth_email:original.email,contact_email:publicEmail});
+    assert.deepEqual((await rows('SELECT * FROM public.mambo_account_directory(NULL,$1)', [publicEmail])).map(row=>row.username),
+      ['LinkLegacy','LinkOther']);
     await asMember(legacy);
     assert.equal(await value('SELECT public.mambo_my_email_verified()'), true);
     assert.equal(await value('SELECT public.mambo_my_username()'), 'LinkLegacy');
     await asMember(other);
-    assert.equal(await value('SELECT public.mambo_my_email_verified()'), false);
+    assert.equal(await value('SELECT public.mambo_my_email_verified()'), true);
     await asOwner();
     assert.deepEqual(await one(`SELECT u.email, a.signup_expires_at, a.username
       FROM auth.users u JOIN mambo_private.account_logins a ON a.user_id=u.id WHERE u.id=$1`, [legacy]), original);
@@ -396,9 +411,6 @@ async function exercise() {
     await db.query("UPDATE public.mambo_profiles SET enabled=true, banner_rank='orz', rating=1600 WHERE id=$1", [legacy]);
     await value('SELECT public.mambo_account_email_link($1,$2,$3)', [legacy,'5'.repeat(64),migratedAddress]);
     await value('SELECT public.mambo_account_email_link($1,$2,NULL)', [legacy,'5'.repeat(64)]);
-    await assert.rejects(() => db.query(`INSERT INTO auth.users (id,email,raw_app_meta_data)
-      VALUES ($1,$2,'{"mambo_login":{"method":"native_email","username":"ReservedEmail"}}')`,
-      [randomUUID(),migratedAddress]), {code:'23505'});
     await db.query('UPDATE auth.users SET email=$1, email_confirmed_at=now() WHERE id=$2', [migratedAddress,legacy]);
     assert.deepEqual(await one('SELECT * FROM public.mambo_account_directory(NULL,$1)', [migratedAddress]),
       {username:'NativeMigration',auth_email:migratedAddress,contact_email:migratedAddress});
@@ -486,8 +498,6 @@ async function exercise() {
       assert.equal((await one('SELECT * FROM public.mambo_account_directory($1, NULL)', [username])).contact_email, null);
     }
     await db.query("UPDATE mambo_private.account_logins SET signup_expires_at=now()-interval '1 second' WHERE user_id IN ($1,$2)", [expired, approved]);
-    await db.exec(await readFile(join(root, 'db', '009_password_signup.sql'), 'utf8'));
-    await db.exec(await readFile(join(root, 'db', '035_email_signup.sql'), 'utf8'));
     await asMember(admin);
     await value('SELECT public.mambo_set_member($1,true)', [approved]);
     await value('SELECT public.mambo_set_member($1,false)', [approved]);
@@ -518,6 +528,41 @@ async function exercise() {
     assert.deepEqual(await rows('SELECT * FROM public.mambo_signup_challenge($1, NULL, NULL)', [expiredDigest]), []);
     const attempt = () => value("SELECT public.mambo_account_throttle('test', 'shared-key', 3600, 2)");
     assert.deepEqual([await attempt(), await attempt(), await attempt()], [true, true, false]);
+  });
+
+  await test('activation stays private, binds native UIDs, and rotates and consumes challenges once', async () => {
+    const email = 'activation@example.com';
+    const native = randomUUID();
+    const digest = digit => digit.repeat(64);
+    const issue = (username, address, token, resend = false) => value(
+      'SELECT public.mambo_issue_account_activation($1,$2,$3,$4)', [username,address,token,resend]);
+    const consume = token => rows('SELECT * FROM public.mambo_consume_account_activation($1)', [token]);
+    await asOwner();
+    await db.query(`INSERT INTO auth.users (id,email,raw_app_meta_data) VALUES
+      ($1,$2,'{"mambo_login":{"username":"NativePending","method":"native_email"}}')`, [native,email]);
+    await role('anon');
+    await rejectsPermission(() => issue('Activation',email,digest('1')));
+    await rejectsPermission(() => consume(digest('1')));
+    await asMember(native);
+    await rejectsPermission(() => rows('SELECT * FROM mambo_private.account_activations'));
+    await role('service_role');
+    assert.equal(await issue('Activation',email,digest('1'),true), false);
+    assert.equal(await issue('Activation',email,digest('1')), true);
+    assert.equal(await issue('ACTIVATION',email,digest('2'),true), true);
+    assert.equal(await issue('NativePending','wrong@example.com',digest('3'),true), false);
+    assert.equal(await issue('NativePending',email,digest('3'),true), true);
+    assert.equal(await issue('ExpiredActivation',email,digest('4')), true);
+    await asOwner();
+    await db.query("UPDATE mambo_private.account_activations SET expires_at=now()-interval '1 second' WHERE digest=$1",[digest('4')]);
+    await role('service_role');
+    assert.deepEqual(await consume(digest('1')), []);
+    assert.deepEqual(await consume(digest('2')), [{username:'Activation',email,user_id:null}]);
+    assert.deepEqual(await consume(digest('2')), []);
+    assert.deepEqual(await consume(digest('3')), [{username:'NativePending',email,user_id:native}]);
+    assert.deepEqual(await consume(digest('4')), []);
+    await asOwner();
+    assert.equal(await value('SELECT email_confirmed_at IS NULL FROM auth.users WHERE id=$1',[native]), true);
+    await db.query('DELETE FROM auth.users WHERE id=$1',[native]);
   });
 
   let first, second;

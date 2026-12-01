@@ -81,25 +81,29 @@ Dùng [hướng dẫn sao lưu bằng CLI của Supabase](https://supabase.com/d
 
 [Tài liệu Direct Upload](https://developers.cloudflare.com/pages/get-started/direct-upload/) · [Bảo vệ preview bằng Cloudflare Access](https://developers.cloudflare.com/pages/configuration/preview-deployments/) · [Supabase Project Pausing](https://supabase.com/docs/guides/platform/free-project-pausing) 
 
-## Tài khoản và email
+## Tài khoản và email dùng chung
 
-Trong [cài đặt Email của Supabase Auth](https://supabase.com/dashboard/project/exybmhfdfgjasfxprxdw/auth/providers?provider=Email), đặt **Minimum password length** thành **6**, mức thấp nhất Supabase hỗ trợ. Đặt **Password Requirements** thành **No required characters** để Edge Function áp dụng quy tắc của MamboOJ: mật khẩu phải có chữ cái (hoa hoặc thường), chữ số và ký tự đặc biệt, tối đa 72 byte UTF-8. MamboOJ cũng từ chối mật khẩu dễ đoán.
+Tài khoản mới chỉ được tạo sau khi người dùng mở liên kết xác nhận và đặt mật khẩu. Supabase Auth lưu một email nội bộ duy nhất cho mỗi tài khoản mới. Email liên hệ được lưu trong bảng riêng và có thể dùng chung. Tài khoản đã có giữ nguyên UID, email Auth, username, mật khẩu và trạng thái duyệt. Tài khoản Supabase cũ chờ xác nhận có thể dùng form gửi lại với đúng username và địa chỉ đã đăng ký. Với yêu cầu đăng ký mới quá 7 ngày, gửi lại từ form đăng ký.
 
-1. Áp dụng đến `db/037_native_auth_email.sql`. Bản cập nhật lưu email thật trong Supabase Auth cho tài khoản đăng ký mới. Việc xác nhận email và đặt mật khẩu vẫn để tài khoản ở trạng thái chờ quản trị viên duyệt. Migration tạm dừng lịch xóa tài khoản cũ chưa được duyệt để giữ dữ liệu trong giai đoạn chuyển đổi.
-2. Giữ bật **Confirm email**. Trong Supabase Authentication, dùng **Custom SMTP** của Brevo và giữ `{{ .ConfirmationURL }}` trong mẫu **Confirm sign up**, **Reset password** và **Magic link**. Đặt **Site URL** trùng với `MAMBO_SITE_URL` (mặc định là `https://mambooj.pages.dev`). Nếu phục vụ từ origin khác, thêm URL callback tương ứng vào **Redirect URLs**. Tắt theo dõi lượt bấm vào liên kết xác thực. [Cấu hình SMTP và mẫu email](https://supabase.com/docs/guides/auth/auth-smtp)
-3. Kiểm tra build và test. Triển khai giao diện hỗ trợ `/auth/callback` trước khi Edge Function bắt đầu gửi liên kết mới. Sau đó deploy Edge Function từ thư mục gốc với Supabase CLI đã đăng nhập. Giữ `verify_jwt = false` cho các thao tác công khai. Các thao tác liên kết tài khoản vẫn xác thực JWT với Supabase Auth.
+### Cấu hình thủ công
+
+1. **Brevo**. Xác thực miền `mambooj.io.vn` bằng các bản ghi DNS Brevo cung cấp rồi xác nhận địa chỉ gửi `noreply@mambooj.io.vn`. Tạo API key dành cho Transactional Email. Tắt theo dõi lượt bấm cho thư tài khoản để liên kết không bị viết lại. [Gửi thư qua Brevo API](https://developers.brevo.com/reference/sendtransacemail)
+2. **Supabase → Edge Functions → Secrets**. Lưu API key vào `MAMBO_BREVO_API_KEY`. Đặt `MAMBO_SITE_URL=https://mambooj.io.vn` và giữ `MAMBO_TURNSTILE_SECRET` khớp với site key của widget. Chỉ thêm origin phát triển cần thiết qua `MAMBO_AUTH_ORIGINS`. Giữ mọi khóa bí mật trong backend. Edge Function dùng khóa Supabase do nền tảng cung cấp. [Edge Function Secrets](https://supabase.com/docs/guides/functions/secrets)
+3. **Supabase → Authentication**. Giữ bật nhà cung cấp Email và **Confirm email**. Tắt **Allow new users to sign up** cho đăng ký trực tiếp vào Auth. MamboOJ tạo tài khoản qua Admin API sau khi xác minh email. Đặt **Site URL** thành `https://mambooj.io.vn`, **Email OTP Expiration** thành 1.800 giây, **Minimum password length** thành 6 và **Password Requirements** thành **No required characters**. MamboOJ kiểm tra chữ cái, chữ số, ký tự đặc biệt và giới hạn 72 byte ở backend. [Cấu hình Auth](https://supabase.com/docs/guides/auth/general-configuration)
+4. **Supabase → Authentication → Hooks**. Tạo cấu hình **Send Email Hook → HTTPS** cho `https://exybmhfdfgjasfxprxdw.supabase.co/functions/v1/mambo-send-email-hook`. Sao chép bí mật ký có tiền tố `v1,whsec_` vào Edge Function Secrets với tên `MAMBO_SEND_EMAIL_HOOK_SECRET`. Kích hoạt hook trong bước chuyển đổi bên dưới. Hook xác minh chữ ký và chặn luồng gửi thư trực tiếp qua Supabase Auth. `mambo-account` gửi thư qua Brevo API sau các kiểm tra CAPTCHA và giới hạn yêu cầu. Luồng tài khoản này dùng API key Brevo. [Send Email Hook](https://supabase.com/docs/guides/auth/auth-hooks/send-email-hook)
+5. **Cloudflare Turnstile**. Kiểm tra widget cho phép hostname `mambooj.io.vn` và site key đang dùng trong GitHub Actions. Xem [cấu hình Turnstile](TURNSTILE.md).
+
+### Thứ tự triển khai
+
+1. Sao lưu database và Auth, gồm schema `mambo_private`. Chạy `npm ci`, `npm run test:db`, `deno test --no-lock --node-modules-dir=none --allow-env tests/auth-edge.test.ts` và `npm run build`. Diễn tập trên dự án riêng với hộp thư kiểm thử và ít nhất hai tài khoản dùng chung email.
+2. Kiểm tra production có migration `037_native_auth_email.sql` rồi áp dụng `db/038_shared_contact_email.sql` qua SQL Editor. Migration không xóa hoặc chuyển đổi tài khoản. Giữ lịch `mambo-expired-signups` ở trạng thái dừng như migration 037.
+3. Triển khai hai Edge Functions với cấu hình JWT trong `supabase/config.toml`. Sau khi đã đặt khóa Brevo và khóa ký hook, triển khai giao diện và bật Send Email Hook trong cùng đợt chuyển đổi. Nếu mở liên kết Supabase cũ sau đợt chuyển đổi, người dùng được hướng dẫn yêu cầu thư mới.
 
    ```bash
+   supabase functions deploy mambo-send-email-hook --project-ref exybmhfdfgjasfxprxdw
    supabase functions deploy mambo-account --project-ref exybmhfdfgjasfxprxdw
    ```
 
-4. Dùng hộp thư thử nghiệm của dự án để kiểm tra thư đăng ký, gửi lại thư xác nhận, đăng nhập bằng email và username, xem lại username và đặt lại mật khẩu. Kiểm tra tài khoản đã xác nhận email vẫn cần quản trị viên duyệt để được nộp bài.
+4. Sau khi GitHub Actions triển khai Cloudflare Pages, xác minh trên `mambooj.io.vn` bằng hai tài khoản có cùng hộp thư. Kiểm tra gửi lại và từ chối liên kết hết hạn hoặc đã dùng, đăng nhập riêng theo username, quên username chỉ gửi danh sách qua thư, và đặt lại mật khẩu chỉ đổi đúng tài khoản. Kiểm tra đổi mật khẩu cần mật khẩu hiện tại, tài khoản cũ giữ UID và dữ liệu, quản trị viên vẫn duyệt và từ chối được thành viên. Dùng nhật ký Edge Functions và Brevo để kiểm tra giao thư.
 
-Kiểm tra lỗi gửi thư trong nhật ký Supabase Auth, Edge Function và Brevo. Các yêu cầu gửi lại thư và khôi phục trả thông báo chung để giữ kín địa chỉ đã đăng ký. Giữ `MAMBO_RESEND_API_KEY` và `MAMBO_MAIL_FROM` trong Edge Function Secrets cho các tài khoản cũ dùng địa chỉ nội bộ trong thời gian chuyển đổi.
-
-### Chuyển email cho tài khoản cũ
-
-1. Sao lưu Auth và dữ liệu MamboOJ, rồi kiểm tra bản sao trên môi trường riêng. Lập danh sách UID có email thuộc `@accounts.mambo.invalid`. Với mỗi UID, ghi nhận email liên hệ đã xác nhận, số bài nộp, rating và quyền hiện tại. Tách riêng địa chỉ trùng hoặc chưa được xác nhận để xử lý thủ công.
-2. Người dùng chưa có email đăng nhập bằng username và xác nhận email qua form liên kết hiện có. Kiểm tra mỗi địa chỉ thuộc đúng một tài khoản và còn trống trong Auth. Nếu một email liên quan đến nhiều UID, yêu cầu một địa chỉ riêng đã xác nhận cho từng tài khoản trước khi chuyển.
-3. Thử trên một tài khoản kiểm thử. Sau khi có bằng chứng sở hữu email, dùng Supabase Auth Admin API từ máy chủ để gọi `updateUserById(uid, { email, email_confirm: true })` trên chính UID đó. Thao tác này cập nhật email và identity đăng nhập của Auth. Giữ nguyên hồ sơ, username và dữ liệu tham chiếu UID. [API cập nhật người dùng](https://supabase.com/docs/reference/javascript/auth-admin-updateuserbyid)
-4. Kiểm tra đăng nhập bằng cả hai cách, đặt lại mật khẩu, số bài nộp, rating và quyền thành viên trước khi tiếp tục từng nhóm nhỏ. Nếu một trường hợp sai, dừng nhóm và đối chiếu bản sao. Có thể phục hồi địa chỉ cũ cho UID đó qua Admin API theo biên bản chuyển đổi. Khi toàn bộ tài khoản đã chuyển, xác nhận có thể gỡ cơ chế gửi thư cũ.
+Nếu phải quay lại mã trước khi có đăng ký dùng chung, phục hồi cấu hình Auth Hooks và Edge Functions cùng bản giao diện tương ứng. Sau khi có tài khoản dùng chung, giữ migration 038 và sửa tiến vì khôi phục ràng buộc email duy nhất sẽ xung đột với các tài khoản đó.

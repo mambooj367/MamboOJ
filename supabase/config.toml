@@ -1,12 +1,17 @@
 project_id = "mambo-oj"
 
 [auth]
+enable_signup = false
 minimum_password_length = 6
 # The Edge Function checks character types without requiring both letter cases.
 password_requirements = ""
 
 [auth.email]
 enable_confirmations = true
+otp_expiry = 1800
 
 [functions.mambo-account]
+verify_jwt = false
+
+[functions.mambo-send-email-hook]
 verify_jwt = false

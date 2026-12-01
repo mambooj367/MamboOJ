@@ -1,6 +1,6 @@
 # Bật Turnstile khi vào web và nộp bài
 
-1. Trong Cloudflare Turnstile, dùng widget **Managed** có hostname `mambooj.pages.dev`. Đặt site key vào biến **GitHub → Settings → Secrets and variables → Actions → Variables → `VITE_TURNSTILE_SITE_KEY`**. Đặt secret key của cùng widget vào **Supabase → Edge Functions → Secrets → `MAMBO_TURNSTILE_SECRET`**. Có thể dùng lại widget đăng ký.
+1. Trong Cloudflare Turnstile, dùng widget **Managed** có hostname `mambooj.io.vn` và `mambooj.pages.dev` nếu vẫn phục vụ tên miền phụ. Đặt site key vào biến **GitHub → Settings → Secrets and variables → Actions → Variables → `VITE_TURNSTILE_SITE_KEY`**. Đặt secret key của cùng widget vào **Supabase → Edge Functions → Secrets → `MAMBO_TURNSTILE_SECRET`**. Có thể dùng lại widget đăng ký.
 2. Triển khai Edge Function từ thư mục gốc trước khi bật chế độ xác minh trên frontend.
 
    ```sh

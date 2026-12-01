@@ -1,6 +1,7 @@
 import React,{useEffect,useState} from 'react'
 import {accountRequest} from './Account'
 import {db,go,value} from './api'
+import {SignupCaptcha,signupSiteKey} from './SignupCaptcha'
 import {useLanguage} from './language'
 import {Alert,Link,PageTitle} from './ui'
 
@@ -9,6 +10,7 @@ export function AccountEmail({session,token,checking,failed,refresh}){
   const [sent,setSent]=useState(false)
   const [pending,setPending]=useState(false)
   const [note,setNote]=useState('')
+  const [captcha,setCaptcha]=useState(''),[captchaAttempt,setCaptchaAttempt]=useState(0)
   const confirming=token!==null
   const validToken=confirming&&/^[a-f0-9]{64}$/.test(token)
 
@@ -27,7 +29,7 @@ export function AccountEmail({session,token,checking,failed,refresh}){
 
   async function verify(event){
     event.preventDefault()
-    if(pending)return
+    if(pending||!confirming&&!captcha)return
     const form=new FormData(event.currentTarget)
     const address=String(form.get('email')??'').trim().toLowerCase()
     if(!confirming&&address!==String(form.get('repeatEmail')).trim().toLowerCase()){
@@ -37,7 +39,7 @@ export function AccountEmail({session,token,checking,failed,refresh}){
     setNote('')
     setPending(true)
     try{
-      await accountRequest(confirming?{action:'confirm-email',token}:{action:'link-email',email:address})
+      await accountRequest(confirming?{action:'confirm-email',token}:{action:'link-email',email:address,captcha},session?.access_token)
       if(confirming){
         refresh()
         go('account?result=email-linked',{replace:true})
@@ -48,7 +50,10 @@ export function AccountEmail({session,token,checking,failed,refresh}){
     }catch(error){
       setNote(error.message)
       if(!confirming)refresh()
-    }finally{setPending(false)}
+    }finally{
+      if(!confirming){setCaptcha('');setCaptchaAttempt(n=>n+1)}
+      setPending(false)
+    }
   }
 
   async function signOut(){
@@ -73,7 +78,10 @@ export function AccountEmail({session,token,checking,failed,refresh}){
                 onChange={()=>{setSent(false);setNote('')}}/></label>
               <label>{tr('Nhập lại email')}<input name="repeatEmail" type="email" required maxLength={254} autoComplete="off" disabled={pending}/></label>
             </>}
-            <button className="button" disabled={pending}>{tr(pending?'Đang xử lý…':confirming?'Xác nhận email':sent?'Gửi lại thư xác nhận':'Gửi thư xác nhận')}</button>
+            {!confirming&&(signupSiteKey?
+              <SignupCaptcha action="link-email" onToken={setCaptcha} attempt={captchaAttempt}/>:
+              <Alert>{tr('CAPTCHA chưa được cấu hình.')}</Alert>)}
+            <button className="button" disabled={pending||!confirming&&!captcha}>{tr(pending?'Đang xử lý…':confirming?'Xác nhận email':sent?'Gửi lại thư xác nhận':'Gửi thư xác nhận')}</button>
           </form>
         </>}
       {failed&&!confirming&&<><Alert>{tr('Không kiểm tra được trạng thái email. Hãy thử lại.')}</Alert>
