@@ -16,8 +16,27 @@ import (
 	"golang.org/x/sys/windows"
 )
 
+func enableHighDPI() {
+	// Set this before creating the host window or starting WebView2. Otherwise
+	// Windows can stretch the whole window bitmap on a scaled display.
+	setContext := windows.NewLazySystemDLL("user32.dll").NewProc("SetProcessDpiAwarenessContext")
+	if setContext.Find() == nil {
+		const perMonitorV2 = ^uintptr(3) // DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2 (-4).
+		if ok, _, _ := setContext.Call(perMonitorV2); ok != 0 {
+			return
+		}
+	}
+
+	setAwareness := windows.NewLazySystemDLL("shcore.dll").NewProc("SetProcessDpiAwareness")
+	if setAwareness.Find() == nil {
+		const perMonitor = 2 // PROCESS_PER_MONITOR_DPI_AWARE.
+		_, _, _ = setAwareness.Call(perMonitor)
+	}
+}
+
 func main() {
 	runtime.LockOSThread()
+	enableHighDPI()
 	if err := run(); err != nil {
 		title, _ := windows.UTF16PtrFromString("MamboOJ Tiện ích")
 		message, _ := windows.UTF16PtrFromString(err.Error())

@@ -1,21 +1,16 @@
 package main
 
 import (
-	"bytes"
 	"embed"
 	"io/fs"
 	"net/http"
 	"path"
-	"time"
 )
 
 const address = "127.0.0.1:38948"
 
 //go:embed dist
 var assets embed.FS
-
-//go:embed NOTICES.txt
-var notices []byte
 
 func utilityHandler() http.Handler {
 	files, err := fs.Sub(assets, "dist")
@@ -37,15 +32,13 @@ func utilityHandler() http.Handler {
 		w.Header().Set("X-Content-Type-Options", "nosniff")
 		w.Header().Set("Cross-Origin-Resource-Policy", "same-origin")
 		w.Header().Set("Cache-Control", "no-store")
-		if r.URL.Path == "/NOTICES.txt" {
-			http.ServeContent(w, r, "NOTICES.txt", time.Time{}, bytes.NewReader(notices))
-			return
-		}
 		switch path.Ext(r.URL.Path) {
 		case ".js":
 			w.Header().Set("Content-Type", "text/javascript; charset=utf-8")
 		case ".css":
 			w.Header().Set("Content-Type", "text/css; charset=utf-8")
+		case ".woff2":
+			w.Header().Set("Content-Type", "font/woff2")
 		}
 		static.ServeHTTP(w, r)
 	})
