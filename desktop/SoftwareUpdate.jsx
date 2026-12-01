@@ -71,8 +71,26 @@ export function SoftwareUpdate({update,onClose}){
   const {tr,language}=useLanguage()
   const dialog=useRef(null)
   useLayoutEffect(()=>{
-    dialog.current.showModal()
+    const element=dialog.current
+    element.showModal()
+    // Apply the transparent starting style before starting the transition.
+    getComputedStyle(element).opacity
+    element.setAttribute('data-visible','')
   },[])
+
+  function close(event){
+    event.preventDefault()
+    const element=dialog.current
+    if(!element.hasAttribute('data-visible'))return
+
+    element.removeAttribute('data-visible')
+    const transitions=element.getAnimations()
+    if(!transitions.length){
+      element.close()
+      return
+    }
+    void Promise.allSettled(transitions.map(transition=>transition.finished)).then(()=>element.close())
+  }
 
   const {state,action,pending,error}=update
   const {current,latest,status,received=0,bytesPerSec=0}=state
@@ -85,12 +103,12 @@ export function SoftwareUpdate({update,onClose}){
   const log=latest?.changelog?.[language]??latest?.changelog?.en??[]
 
   return <dialog ref={dialog} className="panel article desktop-update-dialog"
-    aria-labelledby="desktop-update-title" onClose={onClose}>
+    aria-labelledby="desktop-update-title" onCancel={close} onClose={onClose}>
     <div className="desktop-update">
       <div className="desktop-update-header">
         <h2 id="desktop-update-title"><Icon name="refresh" size={18}/> {tr('Cập nhật phần mềm')}</h2>
         <button type="button" className="icon-btn" aria-label={tr('Đóng')} title={tr('Đóng')}
-          onClick={()=>dialog.current.close()}><Icon name="close" size={18}/></button>
+          onClick={close}><Icon name="close" size={18}/></button>
       </div>
       <dl>
         <dt>{tr('Phiên bản hiện tại')}</dt><dd>{current}</dd>
