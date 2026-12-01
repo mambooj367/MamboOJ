@@ -31,3 +31,12 @@
 @media(max-width:710px) and (max-height:590px){
   .desktop-graph .graph-stage{padding-top:0}
 }
+
+.desktop-update{max-width:720px;display:grid;gap:16px}
+.desktop-update h2{display:flex;align-items:center;gap:7px}
+.desktop-update dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:7px 16px;margin:0}
+.desktop-update dt{color:var(--muted)}
+.desktop-update dd{margin:0}
+.desktop-update-notes ul{margin:6px 0 0;padding-inline-start:24px}
+.desktop-update-progress progress{width:100%;accent-color:var(--accent)}
+.desktop-update-badge{color:var(--mint);font-size:11px}

@@ -4,6 +4,15 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      release_utilities:
+        description: Publish the new Windows Utilities version in desktop/release.json
+        type: boolean
+        default: false
+      first_utility_release:
+        description: Initialize the signed update feed only on the first release
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -42,9 +51,31 @@ jobs:
           go-version-file: desktop/go.mod
           cache-dependency-path: desktop/go.sum
       - name: Build Windows utilities
+        env:
+          MAMBO_UPDATE_PUBLIC_KEY: ${{ vars.MAMBO_UPDATE_PUBLIC_KEY }}
         run: |
           npm run package:windows
           go -C desktop test ./...
+
+      - name: Keep current signed Windows release
+        if: ${{ !inputs.release_utilities && vars.MAMBO_UPDATE_PUBLIC_KEY != '' }}
+        env:
+          MAMBO_UPDATE_PUBLIC_KEY: ${{ vars.MAMBO_UPDATE_PUBLIC_KEY }}
+        run: node scripts/release-utilities.mjs restore
+
+      - name: Prepare new signed Windows release
+        if: ${{ inputs.release_utilities }}
+        env:
+          MAMBO_UPDATE_PUBLIC_KEY: ${{ vars.MAMBO_UPDATE_PUBLIC_KEY }}
+          MAMBO_UPDATE_SIGNING_KEY: ${{ secrets.MAMBO_UPDATE_SIGNING_KEY }}
+          FIRST_UTILITY_RELEASE: ${{ inputs.first_utility_release }}
+        run: |
+          test "$GITHUB_REF" = refs/heads/main
+          if [ "$FIRST_UTILITY_RELEASE" = true ]; then
+            node scripts/release-utilities.mjs release --first-release
+          else
+            node scripts/release-utilities.mjs release
+          fi
 
       - name: Deploy to Cloudflare Pages
         shell: bash

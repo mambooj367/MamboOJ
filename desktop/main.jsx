@@ -4,6 +4,7 @@ import {readRoute} from '../web/src/route'
 import {LanguageProvider,useLanguage} from '../web/src/language'
 import {MotionProvider} from '../web/src/motion'
 import {Empty,Link,MotionToggle,Theme} from '../web/src/ui'
+import {SoftwareUpdate,useSoftwareUpdate} from './SoftwareUpdate'
 import ProblemWorkspace from '../web/src/ProblemWorkspace'
 import '../web/public/assets/fonts.css'
 import '../web/src/style.css'
@@ -21,12 +22,14 @@ const tools=[
 
 function currentTool(){
   const [page,tool]=readRoute().parts
+  if(page==='settings')return 'settings'
   return page==='tools'&&tools.some(([id])=>id===tool)?tool:'workspace'
 }
 
 function Desktop(){
   const {language,setLanguage,tr}=useLanguage()
   const [tool,setTool]=useState(currentTool)
+  const update=useSoftwareUpdate()
   useEffect(()=>{
     const update=()=>setTool(currentTool())
     window.addEventListener('hashchange',update)
@@ -49,11 +52,14 @@ function Desktop(){
           <option value="vi">Tiếng Việt</option><option value="en">English</option>
         </select>
         <Theme/><MotionToggle/>
+        <Link className="button secondary" to="settings" aria-current={tool==='settings'?'page':undefined}>
+          {tr('Cài đặt')}{update.state.status==='available'&&<span className="desktop-update-badge">{tr('Có bản cập nhật')}</span>}
+        </Link>
       </div>
     </header>
-    <main className={'main desktop-main'+(tool==='workspace'?'':' desktop-'+tool)}>
+    <main className={'main desktop-main'+(['whiteboard','graph'].includes(tool)?' desktop-'+tool:'')}>
       <Suspense fallback={<Empty>{tr('Đang tải…')}</Empty>}>
-        {tool==='whiteboard'?<Whiteboard fillWindow/>:tool==='graph'?<GraphEditor hideHeading/>:
+        {tool==='settings'?<SoftwareUpdate update={update}/>:tool==='whiteboard'?<Whiteboard fillWindow/>:tool==='graph'?<GraphEditor hideHeading/>:
           <ProblemWorkspace standalone title={tr('Không gian tiện ích')}/>}
       </Suspense>
     </main>
