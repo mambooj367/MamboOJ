@@ -37,6 +37,14 @@
   overflow:auto;overscroll-behavior:contain;color:var(--text);
 }
 .desktop-update-dialog::backdrop{background:#100e1980}
+:root[data-motion=full] .desktop-update-dialog,
+:root[data-motion=full] .desktop-update-dialog::backdrop{
+  opacity:0;transition:opacity 140ms ease-out;
+}
+:root[data-motion=full] .desktop-update-dialog[data-visible],
+:root[data-motion=full] .desktop-update-dialog[data-visible]::backdrop{
+  opacity:1;transition-duration:180ms;
+}
 .desktop-update{display:grid;gap:16px;overflow-wrap:anywhere}
 .desktop-update-header{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .desktop-update-header h2{display:flex;align-items:center;gap:7px;margin:0}
