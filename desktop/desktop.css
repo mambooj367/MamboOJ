@@ -3,3 +3,9 @@
 .desktop-topbar [aria-current="page"]{border-color:var(--primary);color:var(--primary)}
 .desktop-main{max-width:none}
 .desktop-notices{padding:0 20px 12px;color:var(--muted);text-align:right;font-size:12px}
+#root:has(>.desktop-whiteboard){display:flex;flex-direction:column;height:100dvh}
+#root:has(>.desktop-whiteboard)>.desktop-topbar{flex:none}
+.desktop-main.desktop-whiteboard{display:flex;flex:1;min-height:0;width:100%;margin:0;padding:0}
+.desktop-whiteboard>.whiteboard{display:flex;flex:1;flex-direction:column;min-width:0;min-height:0;border-radius:0}
+.desktop-whiteboard .whiteboard-stage{flex:1;min-height:0}
+.desktop-whiteboard .whiteboard-canvas{position:absolute;inset:0;height:100%}

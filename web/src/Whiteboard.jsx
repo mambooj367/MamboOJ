@@ -207,7 +207,7 @@ export default function Whiteboard({persistDraft=true,...props}){
   return <WhiteboardEditor {...props} storage={persistDraft?storage:undefined}/>
 }
 
-function WhiteboardEditor({embedded=false,active=true,storage}){
+function WhiteboardEditor({embedded=false,active=true,fillWindow=false,storage}){
   const restored=storage?.draft
   const {tr}=useLanguage()
   const [history,dispatch]=useReducer(reduceHistory,restored?.history??{...blankHistory,items:restored?.items??[]})
@@ -390,18 +390,6 @@ function WhiteboardEditor({embedded=false,active=true,storage}){
     window.addEventListener('paste',paste)
     return ()=>window.removeEventListener('paste',paste)
   },[active,addImage,completeText,embedded,selection,stopMotion])
-
-  async function pasteImage(){
-    completeText()
-    try {
-      const entries=await navigator.clipboard.read()
-      for(const entry of entries){
-        const type=entry.types.find(type=>/^image\/(png|jpeg|webp|gif)$/.test(type))
-        if(type){await addImage(await entry.getType(type));return}
-      }
-      setError('Clipboard chưa có ảnh.')
-    }catch{setError('Bấm Ctrl+V hoặc ⌘+V để dán ảnh.')}
-  }
 
   async function openFile(event){
     const file=event.target.files[0]
@@ -748,7 +736,7 @@ function WhiteboardEditor({embedded=false,active=true,storage}){
   }
 
   return <>
-    {!embedded&&<><Link to="tools" className="textlink">‹ {tr('Tiện ích')}</Link>
+    {!embedded&&!fillWindow&&<><Link to="tools" className="textlink">‹ {tr('Tiện ích')}</Link>
     <PageTitle title="Whiteboard"/></>}
     <section ref={board} className="panel whiteboard" onKeyDown={event=>{keyboard(event);previewShiftResize(event)}} onKeyUp={previewShiftResize}
       onCopy={event=>copySelection(event,false)} onCut={event=>copySelection(event,true)}>
@@ -764,7 +752,6 @@ function WhiteboardEditor({embedded=false,active=true,storage}){
         <div className="whiteboard-actions">
           <ToolButton icon="undo" label={tr('Hoàn tác')} disabled={!past.length} onClick={()=>replayHistory('undo')}/>
           <ToolButton icon="redo" label={tr('Làm lại')} disabled={!future.length} onClick={()=>replayHistory('redo')}/>
-          <ToolButton icon="image" label={tr('Dán ảnh')} onClick={pasteImage}>{tr('Dán ảnh')}</ToolButton>
           <ToolButton icon="folder" label={tr('Mở tệp')} onClick={()=>fileInput.current.click()}>{tr('Mở tệp')}</ToolButton>
           <ToolButton icon="download" label={tr('Lưu tệp')} data-primary onClick={saveFile}>{tr('Lưu tệp')}</ToolButton>
           <input ref={fileInput} type="file" accept=".mambo-board,.json,application/json" hidden onChange={openFile}/>
@@ -791,10 +778,7 @@ function WhiteboardEditor({embedded=false,active=true,storage}){
         </label>
         <small>{tr('Giữ Shift để xóa cả nét')}</small>
       </div>}
-      {error==='Clipboard chưa có ảnh.'?<div className="notice whiteboard-clipboard-notice">
-        <span role="status">{tr(error)}</span>
-        <ToolButton icon="close" label={tr('Đóng thông báo')} onClick={()=>setError('')}/>
-      </div>:<Alert>{tr(error||draftError)}</Alert>}
+      <Alert>{tr(error||draftError)}</Alert>
       <div className="whiteboard-stage">
         <svg ref={canvas} className={'whiteboard-canvas whiteboard-'+mode} role="group" tabIndex={0} aria-label={tr('Bảng vẽ')}
           aria-keyshortcuts="Control+A Meta+A Control+C Meta+C Control+X Meta+X Control+V Meta+V"

@@ -81,14 +81,14 @@ export function Utilities(){
   </>
 }
 
-export default function GraphEditor({embedded=false,persistDraft=true}){
+export default function GraphEditor({embedded=false,persistDraft=true,hideHeading=false}){
   const {tr}=useLanguage()
   const storage=useToolDraft('graph',persistDraft)
   if(storage===undefined)return <p className="empty" role="status">{tr('Đang tải…')}</p>
-  return <GraphEditorView embedded={embedded} startBlank={!persistDraft} storage={persistDraft?storage:undefined}/>
+  return <GraphEditorView embedded={embedded} hideHeading={hideHeading} startBlank={!persistDraft} storage={persistDraft?storage:undefined}/>
 }
 
-function GraphEditorView({embedded,startBlank,storage}){
+function GraphEditorView({embedded,hideHeading,startBlank,storage}){
   const restored=storage?.draft
   const canvasDraft=useRef(restored?.canvas)
   const [draftSaveError,setDraftSaveError]=useState(storage===null?'Không lưu được bản nháp trên trình duyệt này.':'')
@@ -204,7 +204,7 @@ function GraphEditorView({embedded,startBlank,storage}){
   const selectedColor=selectedEdge?edgeColors.get(selectedEdge.id):vertexColors.get(selectedVertex)
 
   return <>
-    {!embedded&&<><Link to="tools" className="textlink">‹ {tr('Tiện ích')}</Link>
+    {!embedded&&!hideHeading&&<><Link to="tools" className="textlink">‹ {tr('Tiện ích')}</Link>
     <PageTitle title="Graph Editor"/></>}
     <div className="graph-editor"
       onKeyDown={event=>{
