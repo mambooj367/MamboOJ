@@ -7,6 +7,7 @@ import {
   moveItem,readColorSlots,resizeBox,resizeImage,saveColorSlots,selectionBox,strokePath,tableGridLimit,transformItem,validTableSize,
 } from './whiteboardModel'
 import {useDraftSave,useToolDraft} from './toolDraft'
+import {useToolZoom,viewTransform,wheelZoomFactor} from './toolZoom'
 import {
   EraserCache,eraserBounds,eraserCovers,eraserMaskPaths,inkClipPath,insideErasedArea,localEraserCut,rasterEraserMask,rasterMaskInterval,
   selectAtPoint,selectInArea,
@@ -217,7 +218,7 @@ function WhiteboardEditor({embedded=false,active=true,storage}){
   const [eraserCursor,setEraserCursor]=useState(null)
   const [showShapes,setShowShapes]=useState(restored?.showShapes??false)
   const [showPenColors,setShowPenColors]=useState(restored?.showPenColors??false)
-  const [view,setView]=useState(restored?.view??initialView),[preview,setPreview]=useState(null)
+  const [preview,setPreview]=useState(null)
   const [selected,setSelected]=useState(()=>restored?.selected instanceof Map
     ?restored.selected:new Map(Array.from(restored?.selected??[],id=>[id,null])))
   const [editing,setEditing]=useState(restored?.editing??null)
@@ -226,6 +227,20 @@ function WhiteboardEditor({embedded=false,active=true,storage}){
   const [draftError,setDraftError]=useState(storage===null?'Không lưu được bản nháp trên trình duyệt này.':'')
   const board=useRef(null),canvas=useRef(null),fileInput=useRef(null),gesture=useRef(null),documentVersion=useRef(0)
   const eraserCache=useRef(null),cursorFrame=useRef({})
+  const scene=useRef(null),zoomLabel=useRef(null)
+  const drawView=useCallback(next=>{
+    scene.current?.setAttribute('transform',viewTransform(next))
+    if(canvas.current){
+      const step=(28*next.scale)+'px'
+      canvas.current.style.backgroundSize=step+' '+step
+      canvas.current.style.backgroundPosition=next.x+'px '+next.y+'px'
+    }
+    if(zoomLabel.current){
+      const label=Math.round(next.scale*100)+'%'
+      if(zoomLabel.current.textContent!==label)zoomLabel.current.textContent=label
+    }
+  },[])
+  const {view,visible:liveView,setView,zoom,stopZoom}=useToolZoom(restored?.view??initialView,drawView)
   const {items,past,future}=history
   // The desktop can keep a much deeper live history without serializing it on every edit.
   const savedHistory=useMemo(()=>({...blankHistory,items}),[items])
@@ -267,6 +282,7 @@ function WhiteboardEditor({embedded=false,active=true,storage}){
   }
 
   function insertTable(rows,columns){
+    const view=stopZoom()
     const box=canvas.current.getBoundingClientRect()
     const tableWidth=Math.min(44*columns,box.width*.76/view.scale)
     const tableHeight=Math.min(32*rows,box.height*.76/view.scale)
@@ -278,20 +294,14 @@ function WhiteboardEditor({embedded=false,active=true,storage}){
   }
 
   function worldPoint(event,box=canvas.current.getBoundingClientRect()){
+    const view=liveView.current
     return [(event.clientX-box.left-view.x)/view.scale,(event.clientY-box.top-view.y)/view.scale]
   }
 
-  function zoomAt(x,y,factor){
-    setView(current=>{
-      const scale=Math.max(minZoom,Math.min(maxZoom,current.scale*factor))
-      const ratio=scale/current.scale
-      return {scale,x:x-(x-current.x)*ratio,y:y-(y-current.y)*ratio}
-    })
-  }
-
   function zoomCenter(factor){
+    if(gesture.current)return
     const box=canvas.current.getBoundingClientRect()
-    zoomAt(box.width/2,box.height/2,factor)
+    zoom({x:box.width/2,y:box.height/2},factor,minZoom,maxZoom)
   }
 
   useEffect(()=>{
@@ -302,16 +312,15 @@ function WhiteboardEditor({embedded=false,active=true,storage}){
         if(event.deltaY)setEraserSize(size=>Math.max(4,Math.min(160,size-4*Math.sign(event.deltaY))))
         return
       }
-      if(event.ctrlKey||event.metaKey)return
+      if(event.ctrlKey||event.metaKey||!event.deltaY||Math.abs(event.deltaX)>Math.abs(event.deltaY))return
       event.preventDefault()
       if(gesture.current)return
       const box=element.getBoundingClientRect()
-      const units=event.deltaMode===1?16:event.deltaMode===2?box.height:1
-      zoomAt(event.clientX-box.left,event.clientY-box.top,Math.exp(Math.max(-.6,Math.min(.6,-event.deltaY*units*.002))))
+      zoom({x:event.clientX-box.left,y:event.clientY-box.top},wheelZoomFactor(event,box.height),minZoom,maxZoom)
     }
     element.addEventListener('wheel',wheel,{passive:false})
     return ()=>element.removeEventListener('wheel',wheel)
-  },[mode])
+  },[mode,zoom])
 
   function fitBoard(elements=items){
     if(!elements.length){setView(initialView);return}
@@ -327,6 +336,7 @@ function WhiteboardEditor({embedded=false,active=true,storage}){
     try {
       const bitmap=await readBoardImage(file)
       if(version!==documentVersion.current)return
+      const view=stopZoom()
       const box=canvas.current.getBoundingClientRect()
       const scale=Math.min(1,box.width*.64/view.scale/bitmap.width,box.height*.64/view.scale/bitmap.height,16000/Math.max(bitmap.width,bitmap.height))
       const width=bitmap.width*scale,height=bitmap.height*scale
@@ -337,7 +347,7 @@ function WhiteboardEditor({embedded=false,active=true,storage}){
       setSelected(new Map([[item.id,null]]))
       canvas.current.focus({preventScroll:true})
     }catch(error){setError(error.message)}
-  },[view])
+  },[stopZoom])
 
   useEffect(()=>{
     if(!active)return
@@ -352,6 +362,7 @@ function WhiteboardEditor({embedded=false,active=true,storage}){
         if(!copied.length)return
 
         const bounds=boardBounds(copied),anchor=boardBounds(selection)??bounds
+        const view=stopZoom()
         const {width,height}=canvas.current.getBoundingClientRect()
         const x=(anchor.x+anchor.width/2)*view.scale+view.x+24
         const y=(anchor.y+anchor.height/2)*view.scale+view.y+24
@@ -378,7 +389,7 @@ function WhiteboardEditor({embedded=false,active=true,storage}){
     }
     window.addEventListener('paste',paste)
     return ()=>window.removeEventListener('paste',paste)
-  },[active,addImage,completeText,embedded,selection,view])
+  },[active,addImage,completeText,embedded,selection,stopZoom])
 
   async function pasteImage(){
     completeText()
@@ -466,7 +477,7 @@ function WhiteboardEditor({embedded=false,active=true,storage}){
   }
 
   function eraseSample(event,box,wholeStroke=event.shiftKey){
-    return {point:worldPoint(event,box),size:eraserSize/view.scale,shape:eraserShape,wholeStroke}
+    return {point:worldPoint(event,box),size:eraserSize/liveView.current.scale,shape:eraserShape,wholeStroke}
   }
 
   function flushErase(drag){
@@ -497,6 +508,7 @@ function WhiteboardEditor({embedded=false,active=true,storage}){
     if(editing){completeText();return}
     const target=event.currentTarget
     const pointerId=event.pointerId
+    const view=stopZoom()
     const point=worldPoint(event)
     target.focus({preventScroll:true})
     if(event.button===1||mode==='pan'){
@@ -638,7 +650,7 @@ function WhiteboardEditor({embedded=false,active=true,storage}){
     }
     if(drag.kind==='marquee'){
       const area=selectionBox(drag.point,worldPoint(event))
-      if(area.width*view.scale<3&&area.height*view.scale<3)return
+      if(area.width*liveView.current.scale<3&&area.height*liveView.current.scale<3)return
       const enclosed=new Map()
       for(const item of items){
         const part=selectInArea(item,area)
@@ -782,11 +794,10 @@ function WhiteboardEditor({embedded=false,active=true,storage}){
         <svg ref={canvas} className={'whiteboard-canvas whiteboard-'+mode} role="group" tabIndex={0} aria-label={tr('Bảng vẽ')}
           aria-keyshortcuts="Control+A Meta+A Control+C Meta+C Control+X Meta+X Control+V Meta+V"
           data-eraser-cursor={mode==='eraser'&&eraserCursor?'':undefined}
-          style={{backgroundSize:(28*view.scale)+'px '+(28*view.scale)+'px',backgroundPosition:view.x+'px '+view.y+'px'}}
           onPointerEnter={trackEraser} onPointerDown={start} onPointerMove={move} onPointerUp={event=>finish(event,true)}
           onPointerLeave={clearEraserCursor}
           onPointerCancel={event=>finish(event,false)} onLostPointerCapture={event=>finish(event,false)}>
-          <g transform={`translate(${view.x} ${view.y}) scale(${view.scale})`}>
+          <g ref={scene}>
             <BoardItems items={displayed} editingId={editing?.id} selectable={mode==='select'} erased={erased}/>
             {preview?.item?.kind==='ink'&&<LiveInk item={preview.item}/>}
             {editing&&<g transform={editing.transform?'matrix('+editing.transform.join(' ')+')':undefined}>
@@ -834,7 +845,7 @@ function WhiteboardEditor({embedded=false,active=true,storage}){
         </div>}
         <div className="whiteboard-actions whiteboard-zoom" role="group" aria-label={tr('Khung nhìn')}>
           <ToolButton icon="minus" label={tr('Thu nhỏ')} onClick={()=>zoomCenter(.8)}/>
-          <span>{Math.round(view.scale*100)}%</span>
+          <span ref={zoomLabel}/>
           <ToolButton icon="plus" label={tr('Phóng to')} onClick={()=>zoomCenter(1.25)}/>
           <ToolButton icon="fit" label={tr('Vừa khung')} onClick={()=>fitBoard()}/>
         </div>

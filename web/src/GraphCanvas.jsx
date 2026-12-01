@@ -1,5 +1,6 @@
 import React,{useCallback,useEffect,useId,useLayoutEffect,useMemo,useRef,useState} from 'react'
 import {useLanguage} from './language'
+import {useToolZoom,viewTransform,wheelZoomFactor} from './toolZoom'
 import {edgeShape,graphSize,groupEdges,moveNode,nodeRadius,placeNodes,placeTree,tickGraph} from './graphModel'
 
 const defaultView={x:0,y:0,scale:1}
@@ -12,12 +13,6 @@ function eventPoint(svg,event){
 function fitView(bounds){
   const scale=Math.min(graphSize.width/bounds.width,graphSize.height/bounds.height)
   return {scale,x:(graphSize.width-bounds.width*scale)/2,y:(graphSize.height-bounds.height*scale)/2}
-}
-
-function zoomAt(view,point,factor,bounds){
-  const scale=Math.max(Math.min(.45,fitView(bounds).scale),Math.min(3,view.scale*factor))
-  const ratio=scale/view.scale
-  return {scale,x:point.x-(point.x-view.x)*ratio,y:point.y-(point.y-view.y)*ratio}
 }
 
 function keyboardActivate(event,action){
@@ -40,12 +35,13 @@ export function GraphCanvas({
   const {tr}=useLanguage()
   const arrow=useId()
   const svg=useRef(null),nodes=useRef(null),gesture=useRef(null),wake=useRef(noWake)
-  const bounds=useRef(graphSize)
-  const lastArrangement=useRef(arrangement),lastPlacement=useRef(null)
+  const bounds=useRef(graphSize),scene=useRef(null)
+  const lastArrangement=useRef(arrangement),lastPlacement=useRef(null),lastViewCommand=useRef(null)
   const loaded=useRef(initialDraft)
 
   useEffect(()=>()=>cancelAnimationFrame(gesture.current?.frame??0),[])
-  const [view,setView]=useState(initialDraft?.view??defaultView)
+  const drawView=useCallback(next=>scene.current?.setAttribute('transform',viewTransform(next)),[])
+  const {view,setView,zoom,stopZoom}=useToolZoom(initialDraft?.view??defaultView,drawView)
   const [positions,setPositions]=useState(()=>placeNodes(graph.vertices))
   const edges=useMemo(()=>groupEdges(graph.edges),[graph.edges])
   const redraw=useCallback(()=>{
@@ -89,7 +85,7 @@ export function GraphCanvas({
     lastPlacement.current=placement
     if(!restored&&(!reuse||resize))setView(fitView(bounds.current))
     redraw()
-  },[graph,arrangement,placement,redraw])
+  },[graph,arrangement,placement,redraw,setView])
 
   useLayoutEffect(()=>{
     if(!draftRef)return
@@ -138,10 +134,12 @@ export function GraphCanvas({
   },[lockCommand,redraw])
 
   useLayoutEffect(()=>{
-    if(!viewCommand)return
-    if(viewCommand.action==='reset')setView(fitView(bounds.current))
-    else setView(current=>zoomAt(current,{x:graphSize.width/2,y:graphSize.height/2},viewCommand.action==='in'?1.25:.8,bounds.current))
-  },[viewCommand])
+    if(!viewCommand||lastViewCommand.current===viewCommand)return
+    lastViewCommand.current=viewCommand
+    const fitted=fitView(bounds.current)
+    if(viewCommand.action==='reset')setView(fitted)
+    else zoom({x:graphSize.width/2,y:graphSize.height/2},viewCommand.action==='in'?1.25:.8,Math.min(.45,fitted.scale),3)
+  },[viewCommand,setView,zoom])
 
   useEffect(()=>{
     const canvas=svg.current
@@ -150,13 +148,12 @@ export function GraphCanvas({
       const point=eventPoint(canvas,event)
       if(point.x<0||point.y<0||point.x>graphSize.width||point.y>graphSize.height)return
       event.preventDefault()
-      const delta=event.deltaY*(event.deltaMode===1?16:event.deltaMode===2?graphSize.height:1)
-      const factor=Math.exp(-Math.max(-.6,Math.min(.6,delta*.002)))
-      setView(current=>zoomAt(current,point,factor,bounds.current))
+      if(gesture.current)return
+      zoom(point,wheelZoomFactor(event,canvas.clientHeight),Math.min(.45,fitView(bounds.current).scale),3)
     }
     canvas.addEventListener('wheel',wheel,{passive:false})
     return ()=>canvas.removeEventListener('wheel',wheel)
-  },[])
+  },[zoom])
 
   function start(event){
     if(mode!=='move'||event.button!==0||gesture.current||event.target.closest('[data-edge]'))return
@@ -164,7 +161,8 @@ export function GraphCanvas({
     const vertex=vertexElement?.dataset.vertex
     const start=eventPoint(svg.current,event)
     const node=vertex==null?null:nodes.current.get(vertex)
-    gesture.current={pointerId:event.pointerId,vertex,start,x:node?.x??view.x,y:node?.y??view.y}
+    const view=stopZoom()
+    gesture.current={pointerId:event.pointerId,vertex,start,view,x:node?.x??view.x,y:node?.y??view.y}
     const pointerTarget=vertexElement??svg.current
     pointerTarget.setPointerCapture(event.pointerId)
     if(node){onVertex(vertex);wake.current()}
@@ -174,11 +172,11 @@ export function GraphCanvas({
   function moveTo(drag,point){
     const dx=point.x-drag.start.x,dy=point.y-drag.start.y
     if(drag.vertex!=null&&nodes.current.has(drag.vertex)){
-      moveNode(nodes.current.get(drag.vertex),drag.x+dx/view.scale,drag.y+dy/view.scale,bounds.current)
+      moveNode(nodes.current.get(drag.vertex),drag.x+dx/drag.view.scale,drag.y+dy/drag.view.scale,bounds.current)
       redraw()
       wake.current()
     }else if(drag.vertex==null){
-      setView(current=>({...current,x:drag.x+dx,y:drag.y+dy}))
+      setView({...drag.view,x:drag.x+dx,y:drag.y+dy})
     }
   }
 
@@ -205,6 +203,7 @@ export function GraphCanvas({
     if(mode!=='vertex')return
     const point=eventPoint(svg.current,event)
     if(point.x<0||point.y<0||point.x>graphSize.width||point.y>graphSize.height)return
+    const view=stopZoom()
     const x=(point.x-view.x)/view.scale,y=(point.y-view.y)/view.scale
     onAdd({x,y})
   }
@@ -228,7 +227,7 @@ export function GraphCanvas({
         <path d="M0 0 8 4 0 8z" className="graph-arrow"/>
       </marker>
     </defs>
-    <g transform={`translate(${view.x} ${view.y}) scale(${view.scale})`}>
+    <g ref={scene}>
       {edges.map(edge=>{
         const a=positions.get(edge.from),b=positions.get(edge.to)
         if(!a||!b)return null
