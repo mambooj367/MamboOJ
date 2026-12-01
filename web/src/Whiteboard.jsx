@@ -7,7 +7,7 @@ import {
   moveItem,readColorSlots,resizeBox,resizeImage,saveColorSlots,selectionBox,strokePath,tableGridLimit,transformItem,validTableSize,
 } from './whiteboardModel'
 import {useDraftSave,useToolDraft} from './toolDraft'
-import {useToolZoom,viewTransform,wheelZoomFactor} from './toolZoom'
+import {useToolViewport,viewTransform,wheelZoomFactor} from './toolViewport'
 import {
   EraserCache,eraserBounds,eraserCovers,eraserMaskPaths,inkClipPath,insideErasedArea,localEraserCut,rasterEraserMask,rasterMaskInterval,
   selectAtPoint,selectInArea,
@@ -240,7 +240,7 @@ function WhiteboardEditor({embedded=false,active=true,storage}){
       if(zoomLabel.current.textContent!==label)zoomLabel.current.textContent=label
     }
   },[])
-  const {view,visible:liveView,setView,zoom,stopZoom}=useToolZoom(restored?.view??initialView,drawView)
+  const {view,visible:liveView,setView,zoom,panTo,stopMotion}=useToolViewport(restored?.view??initialView,drawView)
   const {items,past,future}=history
   // The desktop can keep a much deeper live history without serializing it on every edit.
   const savedHistory=useMemo(()=>({...blankHistory,items}),[items])
@@ -282,7 +282,7 @@ function WhiteboardEditor({embedded=false,active=true,storage}){
   }
 
   function insertTable(rows,columns){
-    const view=stopZoom()
+    const view=stopMotion()
     const box=canvas.current.getBoundingClientRect()
     const tableWidth=Math.min(44*columns,box.width*.76/view.scale)
     const tableHeight=Math.min(32*rows,box.height*.76/view.scale)
@@ -336,7 +336,7 @@ function WhiteboardEditor({embedded=false,active=true,storage}){
     try {
       const bitmap=await readBoardImage(file)
       if(version!==documentVersion.current)return
-      const view=stopZoom()
+      const view=stopMotion()
       const box=canvas.current.getBoundingClientRect()
       const scale=Math.min(1,box.width*.64/view.scale/bitmap.width,box.height*.64/view.scale/bitmap.height,16000/Math.max(bitmap.width,bitmap.height))
       const width=bitmap.width*scale,height=bitmap.height*scale
@@ -347,7 +347,7 @@ function WhiteboardEditor({embedded=false,active=true,storage}){
       setSelected(new Map([[item.id,null]]))
       canvas.current.focus({preventScroll:true})
     }catch(error){setError(error.message)}
-  },[stopZoom])
+  },[stopMotion])
 
   useEffect(()=>{
     if(!active)return
@@ -362,7 +362,7 @@ function WhiteboardEditor({embedded=false,active=true,storage}){
         if(!copied.length)return
 
         const bounds=boardBounds(copied),anchor=boardBounds(selection)??bounds
-        const view=stopZoom()
+        const view=stopMotion()
         const {width,height}=canvas.current.getBoundingClientRect()
         const x=(anchor.x+anchor.width/2)*view.scale+view.x+24
         const y=(anchor.y+anchor.height/2)*view.scale+view.y+24
@@ -389,7 +389,7 @@ function WhiteboardEditor({embedded=false,active=true,storage}){
     }
     window.addEventListener('paste',paste)
     return ()=>window.removeEventListener('paste',paste)
-  },[active,addImage,completeText,embedded,selection,stopZoom])
+  },[active,addImage,completeText,embedded,selection,stopMotion])
 
   async function pasteImage(){
     completeText()
@@ -508,7 +508,7 @@ function WhiteboardEditor({embedded=false,active=true,storage}){
     if(editing){completeText();return}
     const target=event.currentTarget
     const pointerId=event.pointerId
-    const view=stopZoom()
+    const view=stopMotion()
     const point=worldPoint(event)
     target.focus({preventScroll:true})
     if(event.button===1||mode==='pan'){
@@ -570,13 +570,16 @@ function WhiteboardEditor({embedded=false,active=true,storage}){
     target.setPointerCapture(pointerId)
   }
 
+  function movePan(drag,event){
+    panTo(drag.view.x+event.clientX-drag.x,drag.view.y+event.clientY-drag.y)
+  }
+
   function move(event){
     trackEraser(event)
     const drag=gesture.current
     if(!drag||drag.pointerId!==event.pointerId)return
     if(drag.kind==='pan'){
-      drag.viewNext={...drag.view,x:drag.view.x+event.clientX-drag.x,y:drag.view.y+event.clientY-drag.y}
-      paintFrame(drag,()=>setView(drag.viewNext))
+      movePan(drag,event)
     }else if(drag.kind==='ink'){
       const coalesced=event.nativeEvent.getCoalescedEvents?.()??[]
       const box=canvas.current.getBoundingClientRect()
@@ -614,6 +617,11 @@ function WhiteboardEditor({embedded=false,active=true,storage}){
     if(!drag||drag.pointerId!==event.pointerId)return
     gesture.current=null
     stopFrame(drag)
+    if(drag.kind==='pan'){
+      if(commit)movePan(drag,event)
+      else stopMotion()
+      return
+    }
     if(drag.kind==='erase'){
       if(commit){
         flushErase(drag)
@@ -633,9 +641,6 @@ function WhiteboardEditor({embedded=false,active=true,storage}){
     }
     setPreview(null)
     if(!commit)return
-    if(drag.kind==='pan'&&drag.viewNext){
-      setView({...drag.view,x:drag.view.x+event.clientX-drag.x,y:drag.view.y+event.clientY-drag.y})
-    }
     if(drag.kind==='ink'){
       const end=worldPoint(event)
       const points=drag.straight||event.shiftKey?[drag.points[0],end]:drag.points

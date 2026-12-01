@@ -1,6 +1,6 @@
 import React,{useCallback,useEffect,useId,useLayoutEffect,useMemo,useRef,useState} from 'react'
 import {useLanguage} from './language'
-import {useToolZoom,viewTransform,wheelZoomFactor} from './toolZoom'
+import {useToolViewport,viewTransform,wheelZoomFactor} from './toolViewport'
 import {edgeShape,graphSize,groupEdges,moveNode,nodeRadius,placeNodes,placeTree,tickGraph} from './graphModel'
 
 const defaultView={x:0,y:0,scale:1}
@@ -41,7 +41,7 @@ export function GraphCanvas({
 
   useEffect(()=>()=>cancelAnimationFrame(gesture.current?.frame??0),[])
   const drawView=useCallback(next=>scene.current?.setAttribute('transform',viewTransform(next)),[])
-  const {view,setView,zoom,stopZoom}=useToolZoom(initialDraft?.view??defaultView,drawView)
+  const {view,setView,zoom,panTo,stopMotion}=useToolViewport(initialDraft?.view??defaultView,drawView)
   const [positions,setPositions]=useState(()=>placeNodes(graph.vertices))
   const edges=useMemo(()=>groupEdges(graph.edges),[graph.edges])
   const redraw=useCallback(()=>{
@@ -156,17 +156,19 @@ export function GraphCanvas({
   },[zoom])
 
   function start(event){
-    if(mode!=='move'||event.button!==0||gesture.current||event.target.closest('[data-edge]'))return
-    const vertexElement=event.target.closest('[data-vertex]')
+    const middle=event.button===1
+    if(gesture.current||(!middle&&(mode!=='move'||event.button!==0||event.target.closest('[data-edge]'))))return
+    if(middle)event.preventDefault()
+    const vertexElement=middle?null:event.target.closest('[data-vertex]')
     const vertex=vertexElement?.dataset.vertex
     const start=eventPoint(svg.current,event)
     const node=vertex==null?null:nodes.current.get(vertex)
-    const view=stopZoom()
+    const view=stopMotion()
     gesture.current={pointerId:event.pointerId,vertex,start,view,x:node?.x??view.x,y:node?.y??view.y}
     const pointerTarget=vertexElement??svg.current
     pointerTarget.setPointerCapture(event.pointerId)
     if(node){onVertex(vertex);wake.current()}
-    else onClearSelection()
+    else if(!middle)onClearSelection()
   }
 
   function moveTo(drag,point){
@@ -176,7 +178,7 @@ export function GraphCanvas({
       redraw()
       wake.current()
     }else if(drag.vertex==null){
-      setView({...drag.view,x:drag.x+dx,y:drag.y+dy})
+      panTo(drag.x+dx,drag.y+dy)
     }
   }
 
@@ -184,6 +186,7 @@ export function GraphCanvas({
     const drag=gesture.current
     if(!drag||drag.pointerId!==event.pointerId)return
     drag.point=eventPoint(svg.current,event)
+    if(drag.vertex==null){moveTo(drag,drag.point);return}
     if(drag.frame==null)drag.frame=requestAnimationFrame(()=>{
       drag.frame=null
       moveTo(drag,drag.point)
@@ -194,7 +197,8 @@ export function GraphCanvas({
     const drag=gesture.current
     if(drag?.pointerId!==event.pointerId)return
     if(drag.frame!=null)cancelAnimationFrame(drag.frame)
-    if(event.type==='pointerup'&&drag.point)moveTo(drag,eventPoint(svg.current,event))
+    if(event.type==='pointerup'&&(drag.vertex==null||drag.point))moveTo(drag,eventPoint(svg.current,event))
+    else if(drag.vertex==null)stopMotion()
     gesture.current=null
     wake.current()
   }
@@ -203,7 +207,7 @@ export function GraphCanvas({
     if(mode!=='vertex')return
     const point=eventPoint(svg.current,event)
     if(point.x<0||point.y<0||point.x>graphSize.width||point.y>graphSize.height)return
-    const view=stopZoom()
+    const view=stopMotion()
     const x=(point.x-view.x)/view.scale,y=(point.y-view.y)/view.scale
     onAdd({x,y})
   }
