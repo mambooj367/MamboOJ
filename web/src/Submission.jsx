@@ -280,15 +280,15 @@ function TestcaseProgress({progress,finished}){
 
   if(!progress?.total)return null
   const byNumber=new Map(progress.cases.map(test=>[test.test_no,test]))
-  return <section>
-    <h2>Testcase</h2>
+  return <section id="submission-testcases" tabIndex={-1} className="submission-jump-target">
+    <h2>{tr("Toàn bộ testcase")}</h2>
     <p>{progress.cases.length}/{progress.total}{tr(" đã chạy")}</p>
     <progress aria-label={tr("Tiến độ chấm testcase")} max={progress.total} value={progress.cases.length}/>
     <div className="scroll"><table>
       <thead><tr><th>Test</th><th>{tr("Nhóm")}</th><th>{tr("Kết quả")}</th><th>{tr("Thời gian")}</th><th>{tr("Bộ nhớ")}</th></tr></thead>
       <tbody>{Array.from({length:progress.total},(_,i)=>{
         const number=i+1,test=byNumber.get(number)
-        return <tr key={number}><td>{number}</td><td>{test?.group_no??'—'}</td>
+        return <tr key={number} id={'submission-testcase-'+number} tabIndex={-1} className="submission-jump-target"><td>{number}</td><td>{test?.group_no??'—'}</td>
           <td>{test?<Verdict row={{...test,state:'Finished'}}/>:finished?tr("Chưa chạy"):tr("Đang chờ")}</td>
           <td>{usage(test?.time_ms,'ms')}</td><td>{test?usage(test.memory_kb,'KiB'):'—'}</td></tr>
       })}</tbody>
@@ -350,10 +350,31 @@ export function Submissions({session,profile,id,problems,problemSlug}){
     setError('');setBusy(true)
     try {await fn()}catch(e){setError(e.message)}finally{setBusy(false)}
   }
-  if(id) return <><Link to="submissions" className="textlink">{tr("‹ Lịch sử bài nộp")}</Link><PageTitle title={row?titleFor(row.slug):tr("Chi tiết bài nộp")} subtitle={id}/>
+  const groups=row?.groups??[]
+  const progress=row?.test_progress
+  function jumpTo(id){
+    const target=document.getElementById(id)
+    target?.focus({preventScroll:true})
+    target?.scrollIntoView({block:'start'})
+  }
+  if(id) return <><Link to="submissions" className="textlink">{tr("‹ Lịch sử bài nộp")}</Link><PageTitle title={row?<Link className="submission-title-link" to={'problems/'+row.slug+(row.contest_id?'?contest='+encodeURIComponent(row.contest_id):'')}>{titleFor(row.slug)}</Link>:tr("Chi tiết bài nộp")} subtitle={id}/>
     <Alert>{query.error||error}</Alert>
     {!row?<Empty>{query.loading?tr("Đang tải…"):tr("Bài nộp không khả dụng.")}</Empty>:<section className="panel article">
       <div className="inline"><Verdict row={row}/><span>{tr(explanations[row.verdict||row.state])}</span></div>
+      <div className="inline submission-actions">
+        {(profile.is_admin||row.user_id===session.user.id)&&<button className="button secondary" disabled={busy} onClick={()=>action(async()=>{if(!showSource)setSource(await rpc('source',{p_id:id}));setShowSource(!showSource)})}>{showSource?tr("Ẩn mã nguồn"):tr("Xem mã nguồn")}</button>}
+        {row.user_id===session.user.id&&row.state==='Finished'&&<Link className="button secondary" to={resubmitPath(row)}>{tr('Nộp lại')}</Link>}
+      </div>
+      {(groups.length>0||progress?.total>0)&&<nav className="inline submission-actions" aria-label={tr("Đi tới kết quả chấm")}>
+        {groups.map(group=>{
+          const first=progress?.cases?.filter(test=>Number(test.group_no)===Number(group.group))
+            .reduce((min,test)=>Math.min(min,test.test_no),Infinity)
+          const target=Number.isFinite(first)?'submission-testcase-'+first:'submission-group-'+group.group
+          return <button key={group.group} type="button" className="button secondary" onClick={()=>jumpTo(target)}>Subtask {group.group}</button>
+        })}
+        {progress?.total>0&&<button type="button" className="button secondary" onClick={()=>jumpTo('submission-testcases')}>{tr("Toàn bộ testcase")}</button>}
+      </nav>}
+      {showSource&&source&&<><pre className="source">{source.source}</pre>{source.diagnostic&&<pre className="source diagnostic">{source.diagnostic}</pre>}</>}
       <dl className="submission-facts">
         <dt>{tr("Người nộp")}</dt><dd><Submitter row={row}/></dd>
         <dt>{tr("Ngôn ngữ")}</dt><dd>{langs[row.language]}</dd>
@@ -363,16 +384,11 @@ export function Submissions({session,profile,id,problems,problemSlug}){
         <dt>{tr("Điểm")}</dt><dd>{formatSubmissionPoints(row.score,row.maxPoints,numberFormat)}</dd>
         <dt>{tr("Thời điểm nộp")}</dt><dd>{dateText(row.created_at,language)}</dd>
       </dl>
-      {!!row.groups?.length&&<div className="scroll"><table><thead><tr><th>{tr("Nhóm test")}</th><th>{tr("Đạt")}</th><th>{tr("Kết quả")}</th><th>{tr("Điểm")}</th></tr></thead><tbody>{row.groups.map(g=><tr key={g.group}>
+      {groups.length>0&&<div className="scroll"><table><thead><tr><th>{tr("Nhóm test")}</th><th>{tr("Đạt")}</th><th>{tr("Kết quả")}</th><th>{tr("Điểm")}</th></tr></thead><tbody>{groups.map(g=><tr key={g.group} id={'submission-group-'+g.group} tabIndex={-1} className="submission-jump-target">
         <td>{g.group}</td><td>{g.passed}/{g.total}</td><td>{g.verdict}</td>
         <td>{formatSubmissionPoints(g.score,row.maxPoints,numberFormat)}</td>
       </tr>)}</tbody></table></div>}
       <TestcaseProgress progress={row.test_progress} finished={row.state==='Finished'}/>
-      <div className="inline submission-actions">
-        {(profile.is_admin||row.user_id===session.user.id)&&<button className="button secondary" disabled={busy} onClick={()=>action(async()=>{if(!showSource)setSource(await rpc('source',{p_id:id}));setShowSource(!showSource)})}>{showSource?tr("Ẩn mã nguồn"):tr("Xem mã nguồn")}</button>}
-        {row.user_id===session.user.id&&row.state==='Finished'&&<Link className="button secondary" to={resubmitPath(row)}>{tr('Nộp lại')}</Link>}
-      </div>
-      {showSource&&source&&<><pre className="source">{source.source}</pre>{source.diagnostic&&<pre className="source diagnostic">{source.diagnostic}</pre>}</>}
     </section>}
   </>
   return <>{!compact&&<PageTitle title={tr("Bài nộp")}/>}
