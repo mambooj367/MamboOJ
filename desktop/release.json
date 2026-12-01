@@ -1,5 +1,5 @@
 {
-  "version": "1.0.0",
+  "version": "1.1.0",
   "changelog": {
     "vi": ["Thêm mục Cập nhật phần mềm và hỗ trợ tải, xác minh và khôi phục bản cập nhật."],
     "en": ["Added Software Update with verified downloads and recovery if installation fails."]
