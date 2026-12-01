@@ -1,7 +1,7 @@
 {
-  "version": "1.1.0",
+  "version": "1.1.1",
   "changelog": {
-    "vi": ["Thêm mục Cập nhật phần mềm và hỗ trợ tải, xác minh và khôi phục bản cập nhật."],
-    "en": ["Added Software Update with verified downloads and recovery if installation fails."]
+    "vi": ["Cập nhật phần mềm mở trong hộp thoại giữa cửa sổ. Khi đóng, bạn có thể tiếp tục dùng công cụ đang mở."],
+    "en": ["Software Update opens in a centered dialog. Close it to continue using the current tool."]
   }
 }
