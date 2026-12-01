@@ -537,12 +537,14 @@ async function exercise() {
     const issue = (username, address, token, resend = false) => value(
       'SELECT public.mambo_issue_account_activation($1,$2,$3,$4)', [username,address,token,resend]);
     const consume = token => rows('SELECT * FROM public.mambo_consume_account_activation($1)', [token]);
+    const available = token => value('SELECT public.mambo_activation_link_available($1)', [token]);
     await asOwner();
     await db.query(`INSERT INTO auth.users (id,email,raw_app_meta_data) VALUES
       ($1,$2,'{"mambo_login":{"username":"NativePending","method":"native_email"}}')`, [native,email]);
     await role('anon');
     await rejectsPermission(() => issue('Activation',email,digest('1')));
     await rejectsPermission(() => consume(digest('1')));
+    await rejectsPermission(() => available(digest('1')));
     await asMember(native);
     await rejectsPermission(() => rows('SELECT * FROM mambo_private.account_activations'));
     await role('service_role');
@@ -555,9 +557,14 @@ async function exercise() {
     await asOwner();
     await db.query("UPDATE mambo_private.account_activations SET expires_at=now()-interval '1 second' WHERE digest=$1",[digest('4')]);
     await role('service_role');
+    assert.equal(await available(digest('1')), false);
+    assert.equal(await available(digest('2')), true);
+    assert.equal(await available(digest('2')), true);
+    assert.equal(await available(digest('4')), false);
     assert.deepEqual(await consume(digest('1')), []);
     assert.deepEqual(await consume(digest('2')), [{username:'Activation',email,user_id:null}]);
     assert.deepEqual(await consume(digest('2')), []);
+    assert.equal(await available(digest('2')), false);
     assert.deepEqual(await consume(digest('3')), [{username:'NativePending',email,user_id:native}]);
     assert.deepEqual(await consume(digest('4')), []);
     await asOwner();

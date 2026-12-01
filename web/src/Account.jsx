@@ -71,9 +71,14 @@ export function Account({session,profile,mode,params}){
   const token=finish?params.get('token'):null
   const hasToken=!finish||(current==='activate'?/^[a-f0-9]{64}$/:/^[a-f0-9]{40,128}$/).test(token||'')
 
+  const checkActivation=current==='activate'&&hasToken&&Boolean(db)
+  const activation=useLoad(()=>checkActivation?accountRequest({action:'activation-link-status',token}):null,
+    [checkActivation,token])
+  const canSubmit=hasToken&&(!checkActivation||activation.data?.available===true)
+
   async function submit(event){
     event.preventDefault()
-    if(pending||(requiresCaptcha&&!captcha))return
+    if(!canSubmit||pending||(requiresCaptcha&&!captcha))return
     const form=new FormData(event.currentTarget)
     if(needsNewPassword&&form.get('password')!==form.get('repeatPassword')){
       setNote(tr("Hai mật khẩu chưa khớp."))
@@ -97,12 +102,13 @@ export function Account({session,profile,mode,params}){
       }else if(changePassword){
         go('account?result=password-changed')
       }else if(finish){
-        go('account?result='+(current==='activate'?'activated':'reset'))
+        go('account?result='+(current==='activate'?'activated':'reset'),{replace:true})
       }else{
         setNote(notices[current])
       }
     }catch(error){
-      setNote(error.message)
+      if(checkActivation&&error.message===errors.invalid_link)activation.refresh()
+      else setNote(error.message)
     }finally{
       if(requiresCaptcha){setCaptcha('');setCaptchaAttempt(n=>n+1)}
       setPending(false)
@@ -134,7 +140,10 @@ export function Account({session,profile,mode,params}){
           <Link className="textlink" to={accountPath('forgot-password')}>{tr("Quên mật khẩu")}</Link>}
         {['confirmation','registered','activated','reset'].includes(result)&&<Alert>{tr(notices[result])}</Alert>}
         {signup&&<><p>{tr("Xác nhận email để đặt mật khẩu. Quản trị viên sẽ duyệt quyền thành viên.")}</p><PolicyLinks/></>}
-        {hasToken?<form className="form-stack" onSubmit={submit}>
+        {checkActivation&&activation.loading?<p role="status">{tr("Đang kiểm tra liên kết…")}</p>:
+          checkActivation&&activation.error?<><Alert>{tr(activation.error)}</Alert>
+            <button className="button secondary" type="button" onClick={activation.refresh}>{tr("Kiểm tra lại")}</button></>:
+          canSubmit?<form className="form-stack" onSubmit={submit}>
           {login&&<label>{tr("Tên đăng nhập")}<input name="identifier" required maxLength={48}
             autoComplete="username" autoCapitalize="none" spellCheck={false}/></label>}
           {accountEmailRequest&&<label>{tr("Tên đăng nhập")}<input name="username" required maxLength={current==='forgot-password'?48:32} autoComplete="username" autoCapitalize="none" spellCheck={false}

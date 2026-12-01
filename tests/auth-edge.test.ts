@@ -60,6 +60,10 @@ Deno.test('activation requires the emailed token and recovery reveals account de
       issued.set(body.p_digest, { username: body.p_username, email: body.p_email, user_id: null })
       return Response.json(true)
     }
+    if (url.pathname.endsWith('mambo_activation_link_available')) {
+      const { p_digest } = await req.json()
+      return Response.json(issued.has(p_digest))
+    }
     if (url.pathname.endsWith('mambo_consume_account_activation')) {
       const { p_digest } = await req.json()
       const activation = issued.get(p_digest)
@@ -119,11 +123,14 @@ Deno.test('activation requires the emailed token and recovery reveals account de
     const [digest] = issued.keys()
     assert.notEqual(digest, activationLink[1])
     const fields = { password: 'Valid-Test1!', token: activationLink[1] }
+    const check = () => request('activation-link-status', { token: fields.token }).then(response => response.json())
+    assert.deepEqual(await check(), { available: true })
     const activated = await request('activate', fields)
     assert.equal(activated.status, 200)
     assert.match(created[0].email, /^a[a-f0-9]{32}@accounts\.mambo\.invalid$/)
     assert.equal(created[0].password, fields.password)
     assert.deepEqual(created[0].app_metadata.mambo_login, { username: 'NewShared', email: mailbox, method: 'shared_email' })
+    assert.deepEqual(await check(), { available: false })
     assert.equal((await request('activate', fields)).status, 400)
     assert.equal(created.length, 1)
   } finally {

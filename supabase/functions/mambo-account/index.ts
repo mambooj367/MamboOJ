@@ -344,6 +344,13 @@ async function handle(body: Record<string, unknown>, origin: string | null, auth
     return accepted
   }
 
+  if (action === 'activation-link-status') {
+    if (!tokenPattern.test(token)) return { available: false }
+    await throttle('activation_check_ip', ip || 'unknown', 60, 30)
+    const available = await rpc<boolean>('mambo_activation_link_available', { p_digest: await digest(token) })
+    return { available }
+  }
+
   if (action !== 'activate' && action !== 'reset') throw new AccountError('invalid_input', 400)
   if (!(action === 'activate' ? tokenPattern : recoveryTokenPattern).test(token)) throw new AccountError('invalid_link', 400)
   validateNewPassword(password)

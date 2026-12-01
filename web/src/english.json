@@ -562,5 +562,6 @@
   "Mật khẩu hiện tại": "Current password",
   "Email liên hệ": "Contact email",
   "Nếu yêu cầu hợp lệ, bạn sẽ nhận được liên kết xác nhận để đặt mật khẩu. Hãy kiểm tra cả thư rác.": "If the request is valid, you will receive a confirmation link to set your password. Check your spam folder too.",
-  "Đã xác nhận email liên hệ. Dùng tên đăng nhập và email này để khôi phục mật khẩu.": "Contact email confirmed. Use your username and this email to reset your password."
+  "Đã xác nhận email liên hệ. Dùng tên đăng nhập và email này để khôi phục mật khẩu.": "Contact email confirmed. Use your username and this email to reset your password.",
+  "Đang kiểm tra liên kết…": "Checking the link…"
 }
