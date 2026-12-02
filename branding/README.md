@@ -1,12 +1,12 @@
 # Bộ nhận diện MamboOJ
 
-Hai PNG do chủ dự án tự thiết kế, nhận từ `IMG.rar` ngày 02/12/2026.
+Hai PNG do chủ dự án tự thiết kế, nhận từ `Downloads.rar` ngày 02/12/2026.
 Không vẽ lại, đổi màu, thay đường nét, thêm chữ hoặc trang trí.
 
 | Master giữ nguyên byte | Tên trong gói đính kèm | SHA-256 |
 | --- | --- | --- |
-| `masters/header.png` (800 × 600) | `IMG/logo.png` | `2ebd2855872f9818e7500ac60e76f88aef623c438bf40975732024c6e072e4af` |
-| `masters/icon.png` (512 × 512) | `IMG/icon.png` | `4b3bb90c339fc167bd3e76ec1c8748098ba1eb97209712bbd4990f1eabf65e7c` |
+| `masters/header.png` (1029 × 470) | `header.png` | `a882d51c185b4099510705b56602ef00fe343cdbefabea0e7de4d3da5d371f0b` |
+| `masters/icon.png` (512 × 512) | `icon.png` | `c80df37af778c276a37175d301cc60f23a743280bc3c09cd96103d2ea9680309` |
 
 ## Tạo lại tài nguyên
 
@@ -24,8 +24,7 @@ Icon được bỏ phần lề hoàn toàn trong suốt khi tính khung hình, g
 nội dung có alpha, thu phóng đồng dạng bằng LANCZOS và đặt giữa canvas RGBA.
 Mỗi cạnh có lề tối thiểu khoảng 6,25%. Không thêm nền đặc hoặc chỉnh màu.
 Các frame ICO được tạo độc lập từ master, không thu nhỏ nối tiếp qua nhiều cỡ.
-Vì biểu tượng gốc có bố cục ngang, chi tiết chùm nho sẽ nhỏ ở 16 px;
-script giữ đầy đủ thiết kế, không tự cắt riêng chùm nho để làm một icon khác.
+Biểu tượng mới có bố cục vuông; script giữ đầy đủ nét vẽ và khoảng cách an toàn với mép ảnh.
 
 Đầu ra:
 
@@ -100,7 +99,7 @@ Chọn tùy chọn chỉ dùng ảnh listing đã upload nếu muốn Store ưu 
 này thay cho ảnh lấy từ package. Lưu từng ngôn ngữ và kiểm tra preview.
 
 4. Phần **Packages** dùng MSIX tương ứng khi bạn cho phép phát hành một phiên
-   bản mới. PR này giữ phiên bản **1.1.12 / 1.1.12.0**; không tự tăng để thay
+   bản mới. PR này giữ phiên bản **1.1.13 / 1.1.13.0**; không tự tăng để thay
    thế một package cùng phiên bản đã được Store nhận trước đó. Nếu Store
    yêu cầu số phiên bản cao hơn, chỉ tăng khi bạn phê duyệt việc phát hành.
 5. Tự kiểm tra submission rồi gửi chứng nhận khi sẵn sàng. Workflow không
