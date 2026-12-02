@@ -610,5 +610,8 @@
   "Không thể thay tệp ứng dụng. Kiểm tra quyền ghi vào thư mục chứa file EXE rồi thử lại.": "Could not replace the app. Check that you can write to the folder containing the EXE, then retry.",
   "Lần cập nhật trước không hoàn tất. Bạn đang dùng phiên bản trước.": "The update did not finish. You are using the previous version.",
   "Không thể liên lạc với trình cập nhật.": "Could not reach the local updater.",
-  "Thử lại": "Retry"
+  "Thử lại": "Retry",
+  "Lật vùng chọn": "Flip selection",
+  "Lật ngang": "Flip horizontal",
+  "Lật dọc": "Flip vertical"
 }

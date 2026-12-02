@@ -5,6 +5,8 @@ import {validRating} from './problemMetadata'
 import {ratingAppearance} from './memberRating'
 import {useMotion} from './motion'
 const paths={
+ flipHorizontal:'M12 3v18M8 5 3 19h5zM16 5l5 14h-5z',
+ flipVertical:'M3 12h18M5 8l14-5v5zM5 16l14 5v-5z',
  home:'M3 11 12 3l9 8v10h-6v-7H9v7H3z',book:'M3 4h7l2 2 2-2h7v15h-7l-2 2-2-2H3zM12 6v14',
  folder:'M3 7V5h7l2 2h9v13H3z',
  pen:'m4 16 12-12 4 4L8 20l-5 1 1-5Zm9-9 4 4',eraser:'m5 12 8-8 7 7-8 8H9l-4-4zM9 8l7 7M12 19h9',
