@@ -1,13 +1,13 @@
 {
-  "version": "1.1.12",
+  "version": "1.1.13",
   "changelog": {
     "vi": [
-      "Lật ngang hoặc lật dọc vùng chọn Whiteboard, hỗ trợ chọn nhiều đối tượng.",
-      "Giữ Undo/Redo và trạng thái lật khi lưu hoặc mở tệp Whiteboard."
+      "Cập nhật logo MAMBO OJ và biểu tượng nho trên giao diện, cửa sổ và taskbar.",
+      "Bổ sung icon đa kích thước theo DPI, giữ nguyên dữ liệu cục bộ."
     ],
     "en": [
-      "Flip Whiteboard selections horizontally or vertically, including multiple objects.",
-      "Undo/redo flips and preserve them when saving or opening Whiteboard files."
+      "Update the MAMBO OJ header and grape icon in the app, window and taskbar.",
+      "Add multi-size DPI-aware icons while preserving local data."
     ]
   }
 }
