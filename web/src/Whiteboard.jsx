@@ -47,7 +47,7 @@ function ToolButton({icon,label,children,...props}){
   </button>
 }
 
-function PenPalette({color,setColor,width,setWidth}){
+function PenPalette({color,setColor,width,setWidth,showWidth=true}){
   const {tr}=useLanguage()
   const [slots,setSlots]=useState(readColorSlots)
   const [saving,setSaving]=useState(false)
@@ -90,10 +90,10 @@ function PenPalette({color,setColor,width,setWidth}){
         {tr(saving?'Chọn ô để lưu':'Lưu màu')}
       </button>}
     </div>
-    <label className="whiteboard-width">{tr('Nét bút')}
+    {showWidth&&<label className="whiteboard-width">{tr('Nét bút')}
       <input type="range" min="1" max="24" value={width} onChange={event=>setWidth(Number(event.target.value))}/>
       <span>{width} px</span>
-    </label>
+    </label>}
   </div>
 }
 
@@ -481,14 +481,31 @@ function WhiteboardEditor({embedded=false,active=true,fillWindow=false,storage})
       }
 
       const img=Array.from(event.clipboardData?.files||[]).find(file=>file.type.startsWith('image/'))
-      if(!img)return
+      if(img){
+        event.preventDefault()
+        completeText()
+        void addImage(img)
+        return
+      }
+      if(!content)return
       event.preventDefault()
+      if(content.length>4000){setError('Văn bản vượt quá 4000 ký tự.');return}
       completeText()
-      void addImage(img)
+      const view=stopMotion()
+      const box=canvas.current.getBoundingClientRect()
+      const width=Math.min(400,box.width*.8/view.scale),height=Math.min(220,box.height*.8/view.scale)
+      const item={kind:'text',id:crypto.randomUUID(),text:content.replace(/\r\n?/g,'\n'),color,width,height,
+        x:(box.width/2-view.x)/view.scale-width/2,y:(box.height/2-view.y)/view.scale-height/2}
+      dispatch({type:'add',item})
+      setMode('select')
+      setSelected(new Map([[item.id,null]]))
+      setEraserCursor(null)
+      setError('')
+      canvas.current.focus({preventScroll:true})
     }
     window.addEventListener('paste',paste)
     return ()=>window.removeEventListener('paste',paste)
-  },[active,addImage,completeText,embedded,selection,stopMotion])
+  },[active,addImage,color,completeText,embedded,selection,stopMotion])
 
   async function openFile(event){
     const file=event.target.files[0]
@@ -876,7 +893,19 @@ function WhiteboardEditor({embedded=false,active=true,fillWindow=false,storage})
         requestAnimationFrame(()=>{input.focus({preventScroll:true});input.setSelectionRange(start,end)})
       }else setEditing({...editing,color:next,textColors:undefined})
     }
-    else if(object?.kind==='text'&&mode==='select')dispatch({type:'update',item:{...object,color:next,textColors:undefined}})
+    else if(mode==='select'){
+      const replacements=new Map()
+      for(const item of selection){
+        if(item.kind==='image')continue
+        const updated={...item,color:next,textColors:undefined}
+        const part=selected.get(item.id)
+        replacements.set(item.id,part?.item===item&&part.remainder?[part.remainder,updated]:[updated])
+      }
+      if(replacements.size){
+        dispatch({type:'replace',items:replacements})
+        setSelected(new Map(selection.map(item=>[item.id,null])))
+      }
+    }
     else if(!['text','line'].includes(mode))changeTool('pen')
   }
 
@@ -927,8 +956,8 @@ function WhiteboardEditor({embedded=false,active=true,fillWindow=false,storage})
         <ToolButton icon="line" label={tr('Đường thẳng')} aria-pressed={mode==='line'} onClick={()=>changeTool('line')}>{tr('Đường thẳng')}</ToolButton>
         <TableForm action="Chèn bảng" onSubmit={insertTable}/>
       </div>
-      <div id="whiteboard-pen-settings" hidden={mode==='eraser'||(embedded&&!showPenColors)}>
-        <PenPalette color={editing?.color??(object?.kind==='text'?object.color:color)} setColor={changeColor} width={width}
+      <div id="whiteboard-pen-settings" hidden={['eraser','text','pan'].includes(mode)||(embedded&&!showPenColors)}>
+        <PenPalette color={editing?.color??(object?.color??color)} setColor={changeColor} width={width} showWidth={mode!=='select'}
           setWidth={next=>{setWidth(next);if(mode!=='line')changeTool('pen')}}/>
       </div>
       {mode==='eraser'&&<div className="whiteboard-palette whiteboard-eraser-settings">
