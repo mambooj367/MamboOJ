@@ -35,7 +35,7 @@ function wrapLine(context,text,width){
   return lines
 }
 
-async function renderNote({node,text,color,font,lineHeight},scale){
+async function renderNote({node,text,color,colors,font,lineHeight},scale){
   if(!text.trim()){node.remove();return}
 
   const width=Number(node.getAttribute('width')),height=Number(node.getAttribute('height'))
@@ -53,8 +53,20 @@ async function renderNote({node,text,color,font,lineHeight},scale){
   context.fillStyle=color
   context.textBaseline='middle'
   const maxLines=Math.min(lines.length,Math.ceil(drawHeight/lineHeight))
+  let offset=0
   for(let index=0;index<maxLines;index++){
-    context.fillText(lines[index],padding,padding+(index+.5)*lineHeight)
+    const line=lines[index]
+    const found=text.indexOf(line,offset)
+    if(found>=0)offset=found
+    for(let start=0;start<line.length;){
+      const tone=colors[offset+start]??color
+      let end=start+1
+      while(end<line.length&&(colors[offset+end]??color)===tone)end++
+      context.fillStyle=tone
+      context.fillText(line.slice(start,end),padding+context.measureText(line.slice(0,start)).width,padding+(index+.5)*lineHeight)
+      start=end
+    }
+    offset+=line.length
   }
 
   const image=document.createElementNS(svgNamespace,'image')
@@ -122,10 +134,11 @@ export async function exportWhiteboardPNG(artwork,items){
 
   const textBoxes=artwork.querySelectorAll('foreignObject')
   const notes=Array.from(clone.querySelectorAll('foreignObject'),(node,index)=>{
-    const content=textBoxes[index].firstElementChild
+    const content=textBoxes[index].querySelector('.whiteboard-text-content')
     const style=getComputedStyle(content)
     return {
-      node,text:content.value??content.textContent,color:style.color,
+      node,text:content.textContent,color:style.color,
+      colors:Array.from(content.children).flatMap(span=>Array(span.textContent.length).fill(getComputedStyle(span).color)),
       font:`${style.fontWeight} ${style.fontSize} ${style.fontFamily}`,lineHeight:parseFloat(style.lineHeight),
     }
   })

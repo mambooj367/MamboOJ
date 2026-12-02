@@ -157,6 +157,29 @@ function TableForm({rows=3,columns=4,action,onSubmit}){
   </form>
 }
 
+function updateText(item,text){
+  if(!item.textColors)return {...item,text}
+  let start=0,end=0
+  while(start<item.text.length&&start<text.length&&item.text[start]===text[start])start++
+  while(end<item.text.length-start&&end<text.length-start&&item.text.at(-1-end)===text.at(-1-end))end++
+  const added=text.length-start-end
+  return {...item,text,textColors:[...item.textColors.slice(0,start),...Array(added).fill(null),
+    ...item.textColors.slice(item.text.length-end)]}
+}
+
+function TextContent({item}){
+  const runs=[]
+  for(let index=0;index<item.text.length;){
+    const color=item.textColors?.[index]
+    let end=index+1
+    while(end<item.text.length&&item.textColors?.[end]===color)end++
+    runs.push(<span key={index} className={color&&!isCustomColor(color)?'rating-'+color:undefined}
+      style={isCustomColor(color)?{color}:undefined}>{item.text.slice(index,end)}</span>)
+    index=end
+  }
+  return runs
+}
+
 function TextBox({item,editing,onChange,onKeyDown,inputRef,label}){
   const custom=isCustomColor(item.color)
   const style={
@@ -166,9 +189,16 @@ function TextBox({item,editing,onChange,onKeyDown,inputRef,label}){
   }
   return <foreignObject data-object={item.id} data-tone={item.color} className={custom?undefined:'rating-'+item.color}
     style={style} x={item.x} y={item.y} width={item.width} height={item.height}>
-    {editing?<textarea className="whiteboard-text-editor" ref={inputRef} maxLength={4000} value={item.text} spellCheck={false}
-      aria-label={label} onChange={event=>onChange(event.target.value)} onKeyDown={onKeyDown}/>
-      :<div className="whiteboard-text-content">{item.text}</div>}
+    {editing?<div className="whiteboard-text-editing">
+      <div className="whiteboard-text-content" aria-hidden="true"><TextContent item={item}/></div>
+      <textarea className="whiteboard-text-editor" ref={inputRef} maxLength={4000} value={item.text} spellCheck={false}
+      aria-label={label} onChange={event=>onChange(event.target.value)} onKeyDown={onKeyDown}
+      onScroll={event=>{
+        const backdrop=event.currentTarget.previousElementSibling
+        backdrop.scrollTop=event.currentTarget.scrollTop
+        backdrop.scrollLeft=event.currentTarget.scrollLeft
+      }}/></div>
+      :<div className="whiteboard-text-content"><TextContent item={item}/></div>}
   </foreignObject>
 }
 
@@ -827,8 +857,17 @@ function WhiteboardEditor({embedded=false,active=true,fillWindow=false,storage})
 
   function changeColor(next){
     setColor(next)
-    if(editing)setEditing({...editing,color:next})
-    else if(object?.kind==='text'&&mode==='select')dispatch({type:'update',item:{...object,color:next}})
+    if(editing){
+      const input=textInput.current
+      const start=input.selectionStart,end=input.selectionEnd
+      if(start!==end){
+        const textColors=editing.textColors?.slice()??Array(editing.text.length).fill(null)
+        textColors.fill(next,start,end)
+        setEditing({...editing,textColors})
+        requestAnimationFrame(()=>{input.focus({preventScroll:true});input.setSelectionRange(start,end)})
+      }else setEditing({...editing,color:next,textColors:undefined})
+    }
+    else if(object?.kind==='text'&&mode==='select')dispatch({type:'update',item:{...object,color:next,textColors:undefined}})
     else if(!['text','line'].includes(mode))changeTool('pen')
   }
 
@@ -909,14 +948,14 @@ function WhiteboardEditor({embedded=false,active=true,fillWindow=false,storage})
               <BoardItems items={displayed} editingId={editing?.id} selectable={mode==='select'} erased={erased}/>
               {editing&&<g transform={editing.transform?'matrix('+editing.transform.join(' ')+')':undefined}>
                 <TextBox item={editing} editing inputRef={textInput} label={tr('Nội dung ô chữ')}
-                  onChange={text=>setEditing({...editing,text})} onKeyDown={event=>{
+                  onChange={text=>setEditing(updateText(editing,text))} onKeyDown={event=>{
                     if(event.key==='Tab'&&!event.shiftKey&&!event.ctrlKey&&!event.altKey&&!event.metaKey){
                       event.preventDefault()
                       const input=event.currentTarget
                       const start=input.selectionStart,end=input.selectionEnd
                       if(input.value.length-(end-start)+4>input.maxLength)return
                       input.setRangeText('    ',start,end,'end')
-                      setEditing({...editing,text:input.value})
+                      setEditing(updateText(editing,input.value))
                     }
                     if(event.key==='Escape'){event.preventDefault();setEditing(null);canvas.current.focus()}
                     if(event.key==='Enter'&&(event.ctrlKey||event.metaKey)){event.preventDefault();completeText();canvas.current.focus()}

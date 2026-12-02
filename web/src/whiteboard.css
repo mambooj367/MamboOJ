@@ -90,7 +90,7 @@
 .whiteboard-footer{border-top:1px solid var(--line)}
 .whiteboard-zoom{margin-inline-start:auto}
 .whiteboard-quick-tools{
-  position:fixed;z-index:20;left:0;top:0;width:178px;max-width:calc(100vw - 16px);
+  position:fixed;z-index:20;left:0;top:0;width:76px;max-width:calc(100vw - 16px);
   padding:4px;border:1px solid var(--line);border-radius:11px;background:var(--panel);color:var(--text);
   box-shadow:0 8px 24px var(--shadow);opacity:0;visibility:hidden;transform:translateY(4px);
 }
@@ -145,3 +145,9 @@
   border:1px solid var(--line);border-radius:8px;background:var(--panel);box-shadow:0 8px 24px var(--shadow);
 }
 .whiteboard-save-options button{width:100%;justify-content:flex-start;color:var(--text)}
+
+.whiteboard-text-editing{position:relative;width:100%;height:100%}
+.whiteboard-text-editing>.whiteboard-text-content{position:absolute;inset:0;border:1px solid transparent}
+.whiteboard .whiteboard-text-editing textarea.whiteboard-text-editor{
+  position:relative;background:transparent;color:transparent;caret-color:var(--text);
+}
