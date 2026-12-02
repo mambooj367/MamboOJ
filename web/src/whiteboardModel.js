@@ -13,6 +13,17 @@ export const historyLimit=20
 export const desktopHistoryLimit=512
 const desktopHistoryReferences=2_000_000
 export const blankHistory={past:[],items:[],future:[]}
+export const textFonts=new Map([
+  ['Inter','Inter,system-ui,sans-serif'],
+  ['Arial','Arial,sans-serif'],
+  ['Georgia','Georgia,serif'],
+  ['Consolas','Consolas,monospace'],
+])
+export const textSize={min:8,max:128,default:20}
+
+export function validTextSize(size){
+  return Number.isInteger(size)&&size>=textSize.min&&size<=textSize.max
+}
 
 export function boardHistory(state,action,limit=historyLimit){
   const {items,past,future}=state
@@ -74,7 +85,9 @@ export function decodeBoard(source){
       if(item.kind==='table'){
         if(!validTableSize(item.rows,item.columns)||!validColor(item.color)||!dimension(item.lineWidth))throw invalid()
       }else if(item.kind==='text'){
-        if(typeof item.text!=='string'||item.text.length>4000||!validColor(item.color))throw invalid()
+        if(typeof item.text!=='string'||item.text.length>4000||!validColor(item.color)||
+          (item.fontFamily!=null&&!textFonts.has(item.fontFamily))||
+          (item.fontSize!=null&&!validTextSize(item.fontSize)))throw invalid()
       }else if(item.kind!=='image'||typeof item.src!=='string'||!imageSource.test(item.src))throw invalid()
     }
   }

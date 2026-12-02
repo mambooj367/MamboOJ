@@ -96,8 +96,12 @@
 
 .whiteboard-text-content,.whiteboard textarea.whiteboard-text-editor{
   display:block;width:100%;height:100%;margin:0;padding:4px;color:inherit;
-  font:600 20px/1.25 Inter,system-ui,sans-serif;white-space:pre-wrap;overflow-wrap:anywhere;
+  font:inherit;font-weight:600;line-height:1.25;white-space:pre-wrap;overflow-wrap:anywhere;
 }
+.whiteboard-text-format,.whiteboard-text-format label{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px}
+.whiteboard-text-format label{color:var(--muted);font-size:12px}
+.whiteboard-text-format :is(select,input[type=number]){padding:5px 8px;font-size:12px}
+.whiteboard-text-format input[type=number]{width:65px}
 .whiteboard-text-content{overflow:hidden;pointer-events:none}
 .whiteboard foreignObject[data-object]{pointer-events:all}
 .whiteboard textarea.whiteboard-text-editor{

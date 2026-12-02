@@ -1,7 +1,7 @@
 {
-  "version": "1.1.2",
+  "version": "1.1.3",
   "changelog": {
-    "vi": ["Hộp thoại Cập nhật phần mềm hiện và ẩn dần khi mở hoặc đóng Cài đặt."],
-    "en": ["The Software Update dialog fades in and out when opening or closing Settings."]
+    "vi": ["Nhấp đúp để sửa ô chữ trên Whiteboard. Có thể đổi phông và cỡ chữ của ô đang chọn."],
+    "en": ["Double-click to edit Whiteboard text boxes. Change the font and size of the selected text box."]
   }
 }

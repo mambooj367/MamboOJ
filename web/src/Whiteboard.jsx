@@ -5,6 +5,7 @@ import {isCustomColor,toolColors} from './toolColors'
 import {
   blankHistory,boardBounds,boardFileLimit,boardHistory,decodeBoard,desktopHistoryLimit,encodeBoard,readBoardImage,
   moveItem,readColorSlots,resizeBox,resizeImage,saveColorSlots,selectionBox,strokePath,tableGridLimit,transformItem,validTableSize,
+  textFonts,textSize,validTextSize,
 } from './whiteboardModel'
 import {useDraftSave,useToolDraft} from './toolDraft'
 import {exportWhiteboardPNG} from './whiteboardExport'
@@ -156,12 +157,45 @@ function TableForm({rows=3,columns=4,action,onSubmit}){
 
 function TextBox({item,editing,onChange,onKeyDown,inputRef,label}){
   const custom=isCustomColor(item.color)
+  const style={
+    color:custom?item.color:undefined,
+    fontFamily:textFonts.get(item.fontFamily)??textFonts.get('Inter'),
+    fontSize:validTextSize(item.fontSize)?item.fontSize:textSize.default,
+  }
   return <foreignObject data-object={item.id} data-tone={item.color} className={custom?undefined:'rating-'+item.color}
-    style={custom?{color:item.color}:undefined} x={item.x} y={item.y} width={item.width} height={item.height}>
+    style={style} x={item.x} y={item.y} width={item.width} height={item.height}>
     {editing?<textarea className="whiteboard-text-editor" ref={inputRef} maxLength={4000} value={item.text}
       aria-label={label} onChange={event=>onChange(event.target.value)} onKeyDown={onKeyDown}/>
       :<div className="whiteboard-text-content">{item.text}</div>}
   </foreignObject>
+}
+
+function TextFormat({item,onChange}){
+  const {tr}=useLanguage()
+  const [size,setSize]=useState(null)
+  return <div className="whiteboard-text-format">
+    <label>{tr('Phông chữ')}
+      <select value={item.fontFamily??'Inter'} onChange={event=>onChange({fontFamily:event.target.value})}>
+        {Array.from(textFonts.keys(),name=><option key={name}>{name}</option>)}
+      </select>
+    </label>
+    <label>{tr('Cỡ chữ (px)')}
+      <input type="number" min={textSize.min} max={textSize.max} value={size??item.fontSize??textSize.default}
+        onChange={event=>setSize(event.currentTarget.value)}
+        onBlur={event=>{
+          const value=event.currentTarget.valueAsNumber
+          if(validTextSize(value)&&value!==(item.fontSize??textSize.default)){
+            const height=Math.max(item.height,Math.ceil(value*1.25)+10)
+            onChange({fontSize:value,height})
+          }
+          setSize(null)
+        }}
+        onKeyDown={event=>{
+          if(event.key==='Enter'){event.preventDefault();event.currentTarget.blur()}
+          if(event.key==='Escape')setSize(null)
+        }}/>
+    </label>
+  </div>
 }
 
 const BoardItems=memo(function BoardItems({items,editingId,selectable,erased}){
@@ -265,11 +299,11 @@ function WhiteboardEditor({embedded=false,active=true,fillWindow=false,storage})
 
   const completeText=useCallback(()=>{
     if(!editing)return
-    const existed=items.some(item=>item.id===editing.id)
+    const original=items.find(item=>item.id===editing.id)
     if(editing.text.trim()){
-      dispatch({type:existed?'update':'add',item:editing})
+      if(editing!==original)dispatch({type:original?'update':'add',item:editing})
       setSelected(new Map([[editing.id,null]]))
-    }else if(existed){
+    }else if(original){
       dispatch({type:'remove',ids:new Set([editing.id])})
       setSelected(new Map())
     }
@@ -281,6 +315,18 @@ function WhiteboardEditor({embedded=false,active=true,fillWindow=false,storage})
     clearEraserCursor()
     setMode(next)
     if(next!=='select')setSelected(new Map())
+  }
+
+  function editTextAtPoint(event){
+    if(mode!=='select'||editing)return
+    // Pointer capture sends double clicks to the SVG, including over the selection outline.
+    const hit=document.elementsFromPoint(event.clientX,event.clientY)
+      .find(node=>node.matches('[data-object],[data-rotate],[data-resize]'))
+    const item=items.find(item=>item.id===hit?.dataset.object)
+    if(item?.kind==='text'){
+      setSelected(new Map([[item.id,null]]))
+      setEditing(item)
+    }
   }
 
   function insertTable(rows,columns){
@@ -751,6 +797,12 @@ function WhiteboardEditor({embedded=false,active=true,fillWindow=false,storage})
     })
     :items,[items,erased,transformed,remainders])
   const selectionBounds=mode==='select'&&!editing?boardBounds(preview?.updates?[...preview.updates.values()]:selection):null
+  const textBox=editing??(object?.kind==='text'&&mode==='select'?object:null)
+
+  function changeTextFormat(format){
+    if(editing)setEditing({...editing,...format})
+    else dispatch({type:'update',item:{...textBox,...format}})
+  }
 
   function changeColor(next){
     setColor(next)
@@ -828,7 +880,7 @@ function WhiteboardEditor({embedded=false,active=true,fillWindow=false,storage})
           aria-keyshortcuts="Control+A Meta+A Control+C Meta+C Control+X Meta+X Control+V Meta+V"
           data-eraser-cursor={mode==='eraser'&&eraserCursor?'':undefined}
           onPointerEnter={trackEraser} onPointerDown={start} onPointerMove={move} onPointerUp={event=>finish(event,true)}
-          onPointerLeave={clearEraserCursor}
+          onPointerLeave={clearEraserCursor} onDoubleClick={editTextAtPoint}
           onPointerCancel={event=>finish(event,false)} onLostPointerCapture={event=>finish(event,false)}>
           <g ref={scene}>
             <g ref={artwork}>
@@ -869,7 +921,8 @@ function WhiteboardEditor({embedded=false,active=true,fillWindow=false,storage})
             onSubmit={(rows,columns)=>dispatch({type:'update',item:{...object,rows,columns}})}/>
           <ToolButton icon="trash" label={tr('Xóa bảng')} onClick={deleteObject}/>
         </div>}
-        {(editing||object?.kind==='text')&&<div className="whiteboard-actions">
+        {textBox&&<div className="whiteboard-actions">
+          <TextFormat key={textBox.id} item={textBox} onChange={changeTextFormat}/>
           {editing?<ToolButton icon="check" label={tr('Lưu chữ')} onClick={completeText}>{tr('Lưu chữ')}</ToolButton>
             :<><ToolButton icon="text" label={tr('Sửa ô chữ')} onClick={()=>setEditing(object)}>{tr('Sửa ô chữ')}</ToolButton>
               <ToolButton icon="trash" label={tr('Xóa ô chữ')} onClick={deleteObject}/></>}
