@@ -4,12 +4,14 @@
     "vi": [
       "Ẩn hàng màu/nét bút khi chọn Chèn ô chữ hoặc Kéo bảng.",
       "Đổi màu toàn bộ nét vẽ, bảng và ô chữ đang chọn, hỗ trợ chọn nhiều đối tượng.",
-      "Ẩn thanh Nét bút trong chế độ Chọn đối tượng."
+      "Ẩn thanh Nét bút trong chế độ Chọn đối tượng.",
+      "Dán chữ bên ngoài vào Whiteboard dưới dạng văn bản thuần."
     ],
     "en": [
       "Hide pen settings when Insert text box or Pan board is selected.",
       "Recolor selected strokes, tables and text boxes, including multiple selections.",
-      "Hide the pen width slider while selecting objects."
+      "Hide the pen width slider while selecting objects.",
+      "Paste external text into Whiteboard as plain text."
     ]
   }
 }

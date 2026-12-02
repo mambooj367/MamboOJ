@@ -481,14 +481,31 @@ function WhiteboardEditor({embedded=false,active=true,fillWindow=false,storage})
       }
 
       const img=Array.from(event.clipboardData?.files||[]).find(file=>file.type.startsWith('image/'))
-      if(!img)return
+      if(img){
+        event.preventDefault()
+        completeText()
+        void addImage(img)
+        return
+      }
+      if(!content)return
       event.preventDefault()
+      if(content.length>4000){setError('Văn bản vượt quá 4000 ký tự.');return}
       completeText()
-      void addImage(img)
+      const view=stopMotion()
+      const box=canvas.current.getBoundingClientRect()
+      const width=Math.min(400,box.width*.8/view.scale),height=Math.min(220,box.height*.8/view.scale)
+      const item={kind:'text',id:crypto.randomUUID(),text:content.replace(/\r\n?/g,'\n'),color,width,height,
+        x:(box.width/2-view.x)/view.scale-width/2,y:(box.height/2-view.y)/view.scale-height/2}
+      dispatch({type:'add',item})
+      setMode('select')
+      setSelected(new Map([[item.id,null]]))
+      setEraserCursor(null)
+      setError('')
+      canvas.current.focus({preventScroll:true})
     }
     window.addEventListener('paste',paste)
     return ()=>window.removeEventListener('paste',paste)
-  },[active,addImage,completeText,embedded,selection,stopMotion])
+  },[active,addImage,color,completeText,embedded,selection,stopMotion])
 
   async function openFile(event){
     const file=event.target.files[0]
