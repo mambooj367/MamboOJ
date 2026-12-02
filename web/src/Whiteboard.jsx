@@ -927,7 +927,7 @@ function WhiteboardEditor({embedded=false,active=true,fillWindow=false,storage})
         <ToolButton icon="line" label={tr('Đường thẳng')} aria-pressed={mode==='line'} onClick={()=>changeTool('line')}>{tr('Đường thẳng')}</ToolButton>
         <TableForm action="Chèn bảng" onSubmit={insertTable}/>
       </div>
-      <div id="whiteboard-pen-settings" hidden={mode==='eraser'||(embedded&&!showPenColors)}>
+      <div id="whiteboard-pen-settings" hidden={['eraser','text','pan'].includes(mode)||(embedded&&!showPenColors)}>
         <PenPalette color={editing?.color??(object?.kind==='text'?object.color:color)} setColor={changeColor} width={width}
           setWidth={next=>{setWidth(next);if(mode!=='line')changeTool('pen')}}/>
       </div>
