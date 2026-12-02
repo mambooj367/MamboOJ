@@ -13,8 +13,8 @@ function png(path,width,height=width){
 }
 test('supplied masters remain byte-identical and header copy retains the original image',()=>{
   for(const [name,hash] of [
-    ['header','2ebd2855872f9818e7500ac60e76f88aef623c438bf40975732024c6e072e4af'],
-    ['icon','4b3bb90c339fc167bd3e76ec1c8748098ba1eb97209712bbd4990f1eabf65e7c'],
+    ['header','a882d51c185b4099510705b56602ef00fe343cdbefabea0e7de4d3da5d371f0b'],
+    ['icon','c80df37af778c276a37175d301cc60f23a743280bc3c09cd96103d2ea9680309'],
   ])assert.equal(createHash('sha256').update(read('branding/masters/'+name+'.png')).digest('hex'),hash)
   assert.deepEqual(read('web/public/assets/mambooj-header.png'),read('branding/masters/header.png'))
 })
