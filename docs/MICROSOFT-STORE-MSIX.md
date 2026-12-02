@@ -169,6 +169,13 @@ Build Windows và MakeAppx kiểm tra đóng gói; kết quả dùng thực tế
 10/11 và WACK cần được ghi nhận trên máy/VM có giao diện hoặc qua Store flight.
 `MaxVersionTested` trong manifest là thuộc tính khai báo của package.
 
+Các kiểm tra đã chạy trên nhánh triển khai gồm build frontend, build EXE
+Portable và Store, Go race tests trên Linux, Go tests trên Windows Server 2022,
+Windows SDK MakeAppx 10.0.26100.9457 pack/unpack và đối chiếu SHA-256.
+Giao diện cập nhật Portable/Store đã được thử bằng Chromium, gồm tiếng Việt,
+tiếng Anh và việc bản Store chỉ mở trang Store. WACK và chu trình cài/nâng cấp
+trên máy Windows 10/11 có giao diện cần được hoàn thành theo bảng trên.
+
 ## Quyền hạn và nội dung dùng để gửi kiểm duyệt
 
 Gói khai báo một restricted capability `runFullTrust`. Đây là yêu cầu cho ứng

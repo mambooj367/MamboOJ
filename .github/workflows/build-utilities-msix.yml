@@ -36,7 +36,7 @@ jobs:
       - run: node --test tests/msix-packaging.test.mjs
       - run: npm run package:msix
       - run: go -C desktop test ./...
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: MamboOJ-Utilities-MSIX-x64
           if-no-files-found: error
