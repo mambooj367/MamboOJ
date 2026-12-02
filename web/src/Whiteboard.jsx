@@ -47,7 +47,7 @@ function ToolButton({icon,label,children,...props}){
   </button>
 }
 
-function PenPalette({color,setColor,width,setWidth}){
+function PenPalette({color,setColor,width,setWidth,showWidth=true}){
   const {tr}=useLanguage()
   const [slots,setSlots]=useState(readColorSlots)
   const [saving,setSaving]=useState(false)
@@ -90,10 +90,10 @@ function PenPalette({color,setColor,width,setWidth}){
         {tr(saving?'Chọn ô để lưu':'Lưu màu')}
       </button>}
     </div>
-    <label className="whiteboard-width">{tr('Nét bút')}
+    {showWidth&&<label className="whiteboard-width">{tr('Nét bút')}
       <input type="range" min="1" max="24" value={width} onChange={event=>setWidth(Number(event.target.value))}/>
       <span>{width} px</span>
-    </label>
+    </label>}
   </div>
 }
 
@@ -876,7 +876,19 @@ function WhiteboardEditor({embedded=false,active=true,fillWindow=false,storage})
         requestAnimationFrame(()=>{input.focus({preventScroll:true});input.setSelectionRange(start,end)})
       }else setEditing({...editing,color:next,textColors:undefined})
     }
-    else if(object?.kind==='text'&&mode==='select')dispatch({type:'update',item:{...object,color:next,textColors:undefined}})
+    else if(mode==='select'){
+      const replacements=new Map()
+      for(const item of selection){
+        if(item.kind==='image')continue
+        const updated={...item,color:next,textColors:undefined}
+        const part=selected.get(item.id)
+        replacements.set(item.id,part?.item===item&&part.remainder?[part.remainder,updated]:[updated])
+      }
+      if(replacements.size){
+        dispatch({type:'replace',items:replacements})
+        setSelected(new Map(selection.map(item=>[item.id,null])))
+      }
+    }
     else if(!['text','line'].includes(mode))changeTool('pen')
   }
 
@@ -928,7 +940,7 @@ function WhiteboardEditor({embedded=false,active=true,fillWindow=false,storage})
         <TableForm action="Chèn bảng" onSubmit={insertTable}/>
       </div>
       <div id="whiteboard-pen-settings" hidden={['eraser','text','pan'].includes(mode)||(embedded&&!showPenColors)}>
-        <PenPalette color={editing?.color??(object?.kind==='text'?object.color:color)} setColor={changeColor} width={width}
+        <PenPalette color={editing?.color??(object?.color??color)} setColor={changeColor} width={width} showWidth={mode!=='select'}
           setWidth={next=>{setWidth(next);if(mode!=='line')changeTool('pen')}}/>
       </div>
       {mode==='eraser'&&<div className="whiteboard-palette whiteboard-eraser-settings">
