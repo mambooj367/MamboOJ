@@ -22,4 +22,11 @@ function siteSecurityHeaders(){
   }
 }
 
-export default defineConfig({ root: 'web', envDir: '..', plugins:[siteSecurityHeaders()], build: { outDir: '../dist', emptyOutDir: true }, server: {host:'0.0.0.0'} })
+export default defineConfig({
+  root:'web',envDir:'..',plugins:[siteSecurityHeaders()],
+  build:{
+    outDir:'../dist',emptyOutDir:true,
+    rollupOptions:{input:{main:resolve('web/index.html'),utilitiesPrivacy:resolve('web/utilities/privacy.html')}},
+  },
+  server:{host:'0.0.0.0'},
+})
