@@ -5,6 +5,18 @@ $root = Join-Path $repo 'build/msix'
 $layout = Join-Path $root 'layout'
 $output = Join-Path $root 'MamboOJ-Utilities-win-x64.msix'
 
+function Get-Sha256([string]$Path) {
+    $stream = [System.IO.File]::OpenRead($Path)
+    $algorithm = [System.Security.Cryptography.SHA256]::Create()
+    try {
+        return ([BitConverter]::ToString($algorithm.ComputeHash($stream))).Replace('-', '').ToLowerInvariant()
+    }
+    finally {
+        $algorithm.Dispose()
+        $stream.Dispose()
+    }
+}
+
 # Use a Windows SDK x64 tool, including the SDK installed on GitHub Windows runners.
 $kits = Join-Path ${env:ProgramFiles(x86)} 'Windows Kits/10/bin'
 $sdk = Get-ChildItem $kits -Directory |
@@ -37,11 +49,11 @@ $unpacked = Join-Path $root 'verified'
 if ($LASTEXITCODE -ne 0) { throw "MSIX unpack verification failed ($LASTEXITCODE)." }
 foreach ($file in @('AppxManifest.xml', 'app/MamboOJ-Utilities-win-x64.exe', 'app/NOTICES.txt',
                     'Assets/StoreLogo.png', 'Assets/Square44x44Logo.png', 'Assets/Square150x150Logo.png')) {
-    $expected = (Get-FileHash (Join-Path $layout $file) -Algorithm SHA256).Hash
-    $actual = (Get-FileHash (Join-Path $unpacked $file) -Algorithm SHA256).Hash
+    $expected = Get-Sha256 (Join-Path $layout $file)
+    $actual = Get-Sha256 (Join-Path $unpacked $file)
     if ($actual -ne $expected) { throw "Packaged file differs: $file" }
 }
-$hash = (Get-FileHash $output -Algorithm SHA256).Hash.ToLowerInvariant()
+$hash = Get-Sha256 $output
 "$hash  MamboOJ-Utilities-win-x64.msix" | Set-Content (Join-Path $root 'SHA256SUMS.txt') -Encoding ascii
 Write-Host "Store submission package ready: $output"
 Write-Host 'Microsoft Store signs the uploaded package. Local installation requires a development signature.'
