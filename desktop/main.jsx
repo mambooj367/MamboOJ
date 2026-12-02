@@ -50,7 +50,6 @@ function Desktop(){
 
   return <>
     <header className="topbar desktop-topbar">
-      <span className="brand desktop-brand"><BrandLogo/></span>
       <nav aria-label={tr('Tiện ích')}>
         {tools.map(([id,label])=><Link key={id} to={'tools/'+id} className="button secondary"
           aria-current={tool===id?'page':undefined}>{tr(label)}</Link>)}
@@ -66,6 +65,7 @@ function Desktop(){
         </button>
       </div>
     </header>
+    <div className="desktop-brand-row"><span className="brand desktop-brand"><BrandLogo/></span></div>
     <main className={'main desktop-main'+(['whiteboard','graph'].includes(tool)?' desktop-'+tool:'')}>
       <Suspense fallback={<Empty>{tr('Đang tải…')}</Empty>}>
         {tool==='whiteboard'?<Whiteboard fillWindow active={!settingsOpen}/>:tool==='graph'?<GraphEditor hideHeading/>:

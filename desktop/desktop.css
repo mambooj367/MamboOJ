@@ -1,6 +1,8 @@
-.desktop-topbar{flex-wrap:wrap;height:auto;min-height:var(--topbar-height);padding-block:6px}
+.desktop-topbar{flex-wrap:wrap;height:auto;min-height:64px;padding-block:6px}
 .desktop-topbar nav{display:flex;flex-wrap:wrap;gap:6px}
-.desktop-brand{width:190px;height:calc(var(--topbar-height) - 12px)}
+.desktop-brand-row{display:flex;align-items:center;flex:none;padding:8px clamp(18px,3vw,42px);border-bottom:1px solid var(--line);background:var(--sidebar)}
+.desktop-brand{width:190px;height:84px}
+@media(max-width:570px){.desktop-brand{width:150px;height:68px}.desktop-brand-row{padding:6px 12px}}
 .desktop-topbar [aria-current="page"]{border-color:var(--primary);color:var(--primary)}
 .desktop-main{max-width:none}
 .desktop-notices{padding:0 20px 12px;color:var(--muted);text-align:right;font-size:12px}

@@ -1,13 +1,11 @@
 {
-  "version": "1.1.14",
+  "version": "1.1.15",
   "changelog": {
     "vi": [
-      "Cập nhật bộ icon mới trên cửa sổ, taskbar và file EXE.",
-      "Tăng kích thước logo header trên website và Utilities, giữ nguyên tỉ lệ ảnh và hỗ trợ màn hình nhỏ."
+      "Chuyển logo Utilities xuống hàng riêng ngay dưới thanh điều hướng trên cùng."
     ],
     "en": [
-      "Update the icon artwork in the window, taskbar and executable.",
-      "Enlarge the website and Utilities header logo, preserving its proportions and responsive layout."
+      "Move the Utilities logo to its own row directly below the top navigation bar."
     ]
   }
 }
