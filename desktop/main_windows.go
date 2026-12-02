@@ -9,7 +9,6 @@ import (
 	"net"
 	"net/http"
 	"os"
-	"path/filepath"
 	"runtime"
 	"time"
 	"unsafe"
@@ -50,6 +49,12 @@ func main() {
 }
 
 func entry() error {
+	if isStoreBuild() && len(os.Args) > 1 {
+		switch os.Args[1] {
+		case "--apply-update", "--update-health", "--update-restored":
+			return errors.New("Bản Microsoft Store được cập nhật qua Store. / Update this edition through Microsoft Store.")
+		}
+	}
 	if len(os.Args) == 4 && os.Args[1] == "--apply-update" {
 		return applyWindowsUpdate(os.Args[2], os.Args[3])
 	}
@@ -72,7 +77,7 @@ func run(restored bool, ready func() error) error {
 	if version, err := webviewloader.GetInstalledVersion(); err != nil || version == "" {
 		return errors.New("Ứng dụng cần Microsoft Edge WebView2 Runtime. Hãy cài hoặc cập nhật WebView2 Runtime rồi mở lại.")
 	}
-	profile, err := os.UserConfigDir()
+	profile, err := webViewDataPath()
 	if err != nil {
 		return fmt.Errorf("Không mở được thư mục ứng dụng: %w", err)
 	}
@@ -94,7 +99,7 @@ func run(restored bool, ready func() error) error {
 	defer server.Close()
 
 	window := webview.NewWithOptions(webview.WebViewOptions{
-		DataPath:  filepath.Join(profile, "MamboOJ", "Utilities", "WebView2"),
+		DataPath:  profile,
 		AutoFocus: true,
 		WindowOptions: webview.WindowOptions{
 			Title: "MamboOJ Tiện ích", Width: 1320, Height: 850, Center: true,
@@ -104,25 +109,35 @@ func run(restored bool, ready func() error) error {
 		return errors.New("Không mở được cửa sổ ứng dụng. Hãy kiểm tra Microsoft Edge WebView2 Runtime.")
 	}
 	defer window.Destroy()
-	manager.ask = func() bool {
-		result := make(chan bool, 1)
-		window.Dispatch(func() {
-			title, _ := windows.UTF16PtrFromString("MamboOJ Software Update")
-			prompt, _ := windows.UTF16PtrFromString("Cài đặt bản cập nhật và khởi động lại?\nInstall the update and restart?")
-			const yesNoQuestionDefaultNo = 0x124
-			button, _, _ := windows.NewLazySystemDLL("user32.dll").NewProc("MessageBoxW").Call(
-				uintptr(window.Window()), uintptr(unsafe.Pointer(prompt)), uintptr(unsafe.Pointer(title)), yesNoQuestionDefaultNo,
-			)
-			result <- button == 6
-		})
+	manager.openStore = func() error {
+		result := make(chan error, 1)
+		window.Dispatch(func() { result <- openStorePage() })
 		return <-result
 	}
-	manager.install = stageInstaller
-	manager.restart = func() { window.Dispatch(window.Terminate) }
-	window.Init(fmt.Sprintf(`if (window === window.top && location.origin === %q) Object.defineProperty(window, 'mamboUpdateSession', {value: %q});`, "http://"+address, token))
+	if !isStoreBuild() {
+		manager.ask = func() bool {
+			result := make(chan bool, 1)
+			window.Dispatch(func() {
+				title, _ := windows.UTF16PtrFromString("MamboOJ Software Update")
+				prompt, _ := windows.UTF16PtrFromString("Cài đặt bản cập nhật và khởi động lại?\nInstall the update and restart?")
+				const yesNoQuestionDefaultNo = 0x124
+				button, _, _ := windows.NewLazySystemDLL("user32.dll").NewProc("MessageBoxW").Call(
+					uintptr(window.Window()), uintptr(unsafe.Pointer(prompt)), uintptr(unsafe.Pointer(title)), yesNoQuestionDefaultNo,
+				)
+				result <- button == 6
+			})
+			return <-result
+		}
+		manager.install = stageInstaller
+		manager.restart = func() { window.Dispatch(window.Terminate) }
+	}
+	window.Init(fmt.Sprintf(`if (window === window.top && location.origin === %q) {
+		Object.defineProperty(window, 'mamboUpdateSession', {value: %q});
+		Object.defineProperty(window, 'mamboDistribution', {value: %q});
+	}`, "http://"+address, token, distributionChannel))
 	go server.Serve(listener)
 	window.Navigate("http://" + address + "/")
-	if !restored {
+	if !restored && !isStoreBuild() {
 		manager.check()
 	}
 	window.Run()

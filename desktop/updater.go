@@ -13,6 +13,7 @@ import (
 )
 
 type updateState struct {
+	Channel     string   `json:"channel"`
 	Current     string   `json:"current"`
 	Latest      *release `json:"latest,omitempty"`
 	Status      string   `json:"status"`
@@ -22,23 +23,29 @@ type updateState struct {
 }
 
 type updateManager struct {
-	mu       sync.Mutex
-	state    updateState
-	ctx      context.Context
-	client   *http.Client
-	key      ed25519.PublicKey
-	envelope []byte
-	staged   string
-	cancel   context.CancelFunc
-	retry    string
-	ask      func() bool
-	install  func(string, []byte) error
-	restart  func()
-	ready    func() error
+	mu        sync.Mutex
+	state     updateState
+	ctx       context.Context
+	client    *http.Client
+	key       ed25519.PublicKey
+	envelope  []byte
+	staged    string
+	cancel    context.CancelFunc
+	retry     string
+	ask       func() bool
+	install   func(string, []byte) error
+	restart   func()
+	ready     func() error
+	openStore func() error
 }
 
 func newUpdateManager(ctx context.Context, key ed25519.PublicKey, previousFailure bool) *updateManager {
 	m := &updateManager{ctx: ctx, key: key, client: newUpdateClient(), state: updateState{Current: currentVersion(), Status: "idle"}}
+	m.state.Channel = distributionChannel
+	if isStoreBuild() {
+		m.state.Status = "store"
+		return m
+	}
 	if previousFailure {
 		m.state.Status, m.state.Error = "failed", "restored"
 		m.retry = "check"
@@ -71,6 +78,9 @@ func (m *updateManager) fail(err error, retry string) {
 func (m *updateManager) check() bool {
 	m.mu.Lock()
 	defer m.mu.Unlock()
+	if m.state.Channel == "store" {
+		return false
+	}
 	switch m.state.Status {
 	case "checking", "downloading", "verifying", "ready", "installing":
 		return false
@@ -115,6 +125,9 @@ func (m *updateManager) checkRemote() {
 func (m *updateManager) download() bool {
 	m.mu.Lock()
 	defer m.mu.Unlock()
+	if m.state.Channel == "store" {
+		return false
+	}
 	if m.state.Status != "available" && !(m.state.Status == "failed" || m.state.Status == "offline") {
 		return false
 	}
@@ -220,6 +233,9 @@ func (m *updateManager) fetchBinary(ctx context.Context, candidate release) (str
 }
 
 func (m *updateManager) action(action string) bool {
+	if m.state.Channel == "store" {
+		return action == "store" && m.openStore != nil && m.openStore() == nil
+	}
 	switch action {
 	case "check":
 		return m.check()
