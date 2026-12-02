@@ -81,4 +81,5 @@ Giữ nguyên phiên bản 1.1.12, Product Identity, Publisher, Store ID, Packag
 - `web/src/english.json`
 - `web/src/main.jsx`
 - `web/src/style.css`
+- `web/src/utilitiesPrivacy.css`
 - `web/utilities/privacy.html`

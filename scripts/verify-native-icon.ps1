@@ -7,14 +7,16 @@ using System;
 using System.Runtime.InteropServices;
 public static class BrandingShellIcon {
   [DllImport("shell32.dll", CharSet=CharSet.Unicode)]
-  public static extern uint ExtractIconEx(string file, int index, IntPtr[] large, IntPtr[] small, uint count);
+  public static extern uint ExtractIconEx(string file, int index, [Out] IntPtr[] large, [Out] IntPtr[] small, uint count);
   [DllImport("user32.dll")] public static extern bool DestroyIcon(IntPtr icon);
 }
 '@
 $path = (Resolve-Path $Executable).Path
 $large = New-Object IntPtr[] 1
 $small = New-Object IntPtr[] 1
-if ([BrandingShellIcon]::ExtractIconEx($path, 0, $large, $small, 1) -ne 1 -or
+$extracted = [BrandingShellIcon]::ExtractIconEx($path, 0, $large, $small, 1)
+Write-Host "ExtractIconEx returned $extracted; large=$($large[0]); small=$($small[0])"
+if ($extracted -eq 0 -or
     $large[0] -eq [IntPtr]::Zero -or $small[0] -eq [IntPtr]::Zero) {
     throw 'Windows Shell could not extract both large and small icons from the built EXE.'
 }
