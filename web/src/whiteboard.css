@@ -77,7 +77,8 @@
 .whiteboard-pan:active,.whiteboard-select :is([data-object],[data-selection-move]):active{cursor:grabbing}
 .whiteboard-ink,.whiteboard-erase-hit{fill:none;stroke-linecap:round;stroke-linejoin:round}
 .whiteboard-ink{stroke:currentColor;pointer-events:none}
-.whiteboard-erase-hit{stroke:transparent;pointer-events:stroke}
+.whiteboard-erase-hit{stroke:transparent;pointer-events:none}
+.whiteboard-select .whiteboard-erase-hit{pointer-events:stroke}
 .whiteboard-table{fill:none;stroke:currentColor}
 .whiteboard-table rect{pointer-events:all}
 .whiteboard-object-selection rect{
@@ -150,4 +151,18 @@
 .whiteboard-text-editing>.whiteboard-text-content{position:absolute;inset:0;border:1px solid transparent}
 .whiteboard .whiteboard-text-editing textarea.whiteboard-text-editor{
   position:relative;background:transparent;color:transparent;caret-color:var(--text);
+}
+
+:root[data-motion=full] .whiteboard-button{
+  transition:background-color 120ms ease,color 120ms ease,border-color 120ms ease;
+}
+:root[data-motion=full] :is(.whiteboard-shapes:not([hidden]),#whiteboard-pen-settings:not([hidden]),.whiteboard-eraser-settings){
+  animation:whiteboard-tool-options 120ms ease-out;
+}
+@keyframes whiteboard-tool-options{
+  from{opacity:0;transform:translateY(-3px)}
+  to{opacity:1;transform:translateY(0)}
+}
+.whiteboard .whiteboard-text-editing textarea.whiteboard-text-editor::selection{
+  background:color-mix(in srgb,var(--primary) 28%,transparent);color:transparent;
 }
