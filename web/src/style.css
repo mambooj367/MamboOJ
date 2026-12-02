@@ -256,3 +256,7 @@ body *::-webkit-scrollbar{display:none}
 .sample-box>.sample-copy-box{display:block}
 .sample-copy-box>pre{padding-inline-end:10rem;margin-inline:0}
 .sample-copy{position:absolute;inset-block-start:7px;inset-inline-end:8px;padding:3px 6px;background:var(--input);border-radius:4px;font-size:12px}
+
+.website{--topbar-height:116px}
+.website .brand{width:220px;height:104px}
+@media(max-width:570px){.website{--topbar-height:55px}.website .brand{width:clamp(68px,21vw,104px);height:43px}}
