@@ -1,0 +1,11 @@
+.utilities-privacy-header{height:auto;min-height:var(--topbar-height);padding-block:12px;flex-wrap:wrap}
+.utilities-privacy-main{max-width:960px}
+.utilities-privacy-main h1{font-size:clamp(28px,4vw,40px);line-height:1.2;margin-bottom:12px}
+.utilities-privacy-main h2{margin-top:24px;margin-bottom:8px}
+.utilities-privacy-main p{margin-block:10px}
+.utilities-privacy-main :is(ul,ol){padding-inline-start:24px}
+.utilities-privacy-main li{margin-block:7px}
+.utilities-privacy-main code{overflow-wrap:anywhere}
+.utilities-privacy-main a{text-decoration:underline;color:var(--primary)}
+.utilities-privacy-main .policy-meta{color:var(--muted)}
+:root[lang=vi] .policy-language[lang=en],:root[lang=en] .policy-language[lang=vi]{display:none}

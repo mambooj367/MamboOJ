@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#171326">
+  <meta name="description" content="Chính sách quyền riêng tư / Privacy Policy for MamboOJ Utilities Portable and Microsoft Store editions.">
+  <title>Quyền riêng tư · MamboOJ Utilities</title>
+  <link rel="canonical" href="https://mambooj.io.vn/utilities/privacy">
+  <link rel="icon" href="/favicon.ico">
+  <link rel="stylesheet" href="/assets/fonts.css">
+  <noscript><style>.policy-language[lang]{display:block!important}</style></noscript>
+</head>
+<body>
+  <header class="topbar utilities-privacy-header">
+    <a class="brand" href="/" aria-label="MamboOJ"><img src="/assets/mambo-oj-logo.png" width="130" height="50" alt="MamboOJ"></a>
+    <strong>MamboOJ Utilities</strong>
+    <div id="policy-settings" class="top-actions"></div>
+  </header>
+  <main class="main utilities-privacy-main">
+    <article class="panel article">
+      <div class="policy-language" lang="vi">
+        <h1>Chính sách quyền riêng tư</h1>
+        <p class="policy-meta">MamboOJ Utilities · Cập nhật ngày 02/12/2026</p>
+        <p>Chính sách này mô tả cách MamboOJ Utilities xử lý dữ liệu trong bản EXE Portable và bản Microsoft Store dành cho Windows. Đơn vị phát triển và đầu mối xử lý yêu cầu là MamboOJ. Ứng dụng gồm Whiteboard, Graph Editor và Không gian tiện ích, hoạt động bằng giao diện nhúng trong EXE và không yêu cầu tài khoản MamboOJ.</p>
+        <p>Việc dùng tài khoản, nộp bài và các chức năng trực tuyến của website được mô tả trong chính sách riêng của website. Chính sách dưới đây tập trung vào ứng dụng Utilities và việc truy cập trang này.</p>
+
+        <section>
+          <h2>1. Nội dung và dữ liệu lưu trên thiết bị</h2>
+          <ul>
+            <li><strong>Whiteboard</strong> xử lý nét vẽ, ô chữ, định dạng, bảng, ảnh bạn chèn hoặc dán, vùng chọn và khung nhìn. Bản nháp và trạng thái đang sửa được tự lưu bằng IndexedDB. Lịch sử hoàn tác có thể nằm trong bộ nhớ của phiên làm việc, tùy bản phân phối và trạng thái lưu.</li>
+            <li><strong>Graph Editor</strong> xử lý danh sách đỉnh/cạnh, nhãn, trọng số, màu, bố cục, khung nhìn và nội dung đồ thị đang sửa. Bản nháp được lưu bằng IndexedDB. Không gian tiện ích lưu trạng thái mở công cụ và cách chia các khung.</li>
+            <li><strong>Cấu hình</strong> như ngôn ngữ, giao diện sáng/tối và Giảm chuyển động được lưu trong localStorage. Cookie cục bộ lưu mã ngẫu nhiên để gắn bản nháp với hồ sơ và các ô nhớ màu. Cookie bản nháp/màu có thời hạn tối đa một năm; bản nháp có thể tồn tại đến khi bạn xóa dữ liệu hồ sơ.</li>
+          </ul>
+          <p>Nội dung được nhập có thể chứa thông tin cá nhân do chính bạn đưa vào. Các công cụ xử lý và lưu nội dung này trên thiết bị. Mã Utilities hiện tại không có chức năng tải bản nháp, hình ảnh, đồ thị hoặc nội dung clipboard lên máy chủ MamboOJ, không có đăng nhập hay SDK quảng cáo/phân tích hành vi riêng trong ứng dụng.</p>
+          <p>Dữ liệu cục bộ phụ thuộc vào quyền truy cập tài khoản Windows và cơ chế bảo vệ của WebView2/Windows. Utilities không bổ sung lớp mã hóa riêng cho bản nháp hoặc tệp tài liệu. Người có quyền truy cập hồ sơ Windows hoặc các tệp bạn lưu có thể đọc được nội dung.</p>
+        </section>
+
+        <section>
+          <h2>2. WebView2 và vị trí lưu dữ liệu</h2>
+          <p>Microsoft Edge WebView2 hiển thị giao diện và quản lý IndexedDB, localStorage, cookie, cache cùng dữ liệu kỹ thuật của hồ sơ trình duyệt nhúng. Vị trí hồ sơ phụ thuộc bản phân phối.</p>
+          <ul>
+            <li><strong>Portable</strong> dùng <code>%APPDATA%\MamboOJ\Utilities\WebView2</code>.</li>
+            <li><strong>Microsoft Store</strong> dùng <code>%LOCALAPPDATA%\Packages\&lt;PackageFamilyName&gt;\LocalState\WebView2</code>. Package family name giữ ổn định khi nâng phiên bản, giúp giữ bản nháp và tùy chọn qua cập nhật Store.</li>
+          </ul>
+          <p>Hai bản dùng hồ sơ riêng. Nội dung trong các hồ sơ không tự đồng bộ với nhau. Các tệp bạn chủ động lưu hoặc xuất nằm ở vị trí tải/lưu bạn chọn.</p>
+          <p>WebView2, Windows, Microsoft Store và Microsoft Defender SmartScreen có thể xử lý thông tin thiết bị, phiên bản phần mềm, chẩn đoán, sự cố và thông tin bảo mật theo cấu hình hệ thống và chính sách Microsoft. Báo cáo sự cố có thể chứa trạng thái bộ nhớ tại thời điểm lỗi. Utilities không cấu hình tắt các cơ chế bảo mật này. Bạn có thể quản lý dữ liệu chẩn đoán trong Cài đặt quyền riêng tư của Windows. Xem tài liệu Microsoft ở cuối trang.</p>
+        </section>
+
+        <section>
+          <h2>3. Tệp và clipboard</h2>
+          <p>Utilities đọc tệp bạn chọn bằng Mở tệp, xử lý ảnh/chữ khi bạn chủ động dán và ghi dữ liệu vào clipboard khi bạn dùng sao chép hoặc cắt. Chữ dán từ bên ngoài được lấy ở dạng văn bản thuần. Tệp tài liệu và ảnh xuất được tạo trên thiết bị rồi lưu qua cơ chế tải/lưu của WebView2.</p>
+          <p>Bản Microsoft Store khai báo quyền <code>runFullTrust</code> để chạy chương trình Win32 Go, WebView2 và máy chủ giao diện cục bộ. Ứng dụng chạy với quyền người dùng hiện tại. Mã công cụ không quét toàn bộ ổ đĩa hay theo dõi clipboard định kỳ. Gói hiện tại không khai báo quyền camera, microphone hoặc vị trí.</p>
+        </section>
+
+        <section>
+          <h2>4. Kết nối mạng và cập nhật</h2>
+          <p>Giao diện nhúng được phục vụ tại <code>http://127.0.0.1:38948</code>. Đây là kết nối loopback trong chính máy của bạn, phục vụ tài nguyên và trạng thái cập nhật. Nội dung Whiteboard/Graph không được gửi trong các yêu cầu trạng thái cập nhật.</p>
+          <ul>
+            <li><strong>Portable</strong> kiểm tra manifest cập nhật trên <code>https://mambooj.io.vn/updates/latest.json</code> khi khởi động và khi bạn yêu cầu kiểm tra. Khi bạn chọn cập nhật, ứng dụng tải EXE theo phiên bản từ cùng miền, xác minh Ed25519 và SHA-256 trước khi cài theo xác nhận của bạn. Máy chủ/CDN Cloudflare nhận địa chỉ IP và dữ liệu yêu cầu mạng thông thường, gồm thời điểm, URL, User-Agent của updater và thông tin kết nối. Các yêu cầu này phục vụ cập nhật, phân phối tệp và bảo vệ dịch vụ. Mã updater không gắn email, tài khoản, nội dung tài liệu hoặc mã nhận dạng thiết bị riêng vào yêu cầu.</li>
+            <li><strong>Microsoft Store</strong> nhận bản cập nhật ứng dụng qua Store. Nút Mở Microsoft Store mở trang sản phẩm <code>9P2G1TVC1ZPX</code> bằng ứng dụng Store hoặc trình duyệt ngoài. Microsoft xử lý dữ liệu tài khoản Store, thiết bị, cài đặt và cập nhật theo chính sách của Microsoft. Bản Store chặn cơ chế tự tải/thay EXE Portable.</li>
+          </ul>
+          <p>Whiteboard, Graph Editor và các tài nguyên nhúng dùng được ngoại tuyến sau khi WebView2 Runtime đã được cài. Hoạt động kiểm tra/cài cập nhật của Runtime, Windows và Store còn phụ thuộc vào cài đặt hệ thống.</p>
+        </section>
+
+        <section>
+          <h2>5. Bên nhận dữ liệu và hỗ trợ</h2>
+          <p>Cloudflare phục vụ website và tệp cập nhật, xử lý metadata kết nối theo cấu hình dịch vụ và chính sách Cloudflare. Microsoft cung cấp WebView2, Windows, SmartScreen và Store. Các nhà cung cấp có thể lưu nhật ký kỹ thuật theo chính sách của họ; mã nguồn ứng dụng không đặt một thời hạn lưu chung cho các hệ thống này.</p>
+          <p>Khi bạn gửi email hỗ trợ, MamboOJ và nhà cung cấp thư Gmail nhận địa chỉ email, nội dung thư cùng tệp đính kèm mà bạn chủ động gửi. Thông tin này được dùng để xử lý yêu cầu và trao đổi hỗ trợ, được lưu trong hộp thư hỗ trợ. Bạn có thể yêu cầu truy cập, sửa hoặc xóa thông tin trong thư, tùy các nghĩa vụ pháp lý áp dụng. Chỉ gửi dữ liệu cần thiết và che thông tin riêng tư trong ảnh chụp hoặc tài liệu đính kèm.</p>
+          <p>Liên hệ hỗ trợ và quyền riêng tư qua email ở cuối trang. Với dữ liệu mà Microsoft hoặc Cloudflare tự quản lý, bạn cũng có thể dùng các kênh yêu cầu quyền riêng tư của nhà cung cấp tương ứng.</p>
+        </section>
+
+        <section>
+          <h2>6. Quản lý, truy cập và xóa dữ liệu</h2>
+          <ol>
+            <li>Dùng Lưu tệp hoặc xuất ảnh để giữ bản sao tài liệu cần thiết. Bạn có thể sửa, xóa đối tượng và thay đổi tùy chọn ngay trong công cụ. Xóa đối tượng có thể vẫn để lại lịch sử hoàn tác trong phiên đang chạy.</li>
+            <li>Để xóa toàn bộ bản nháp, cookie và tùy chọn, đóng Utilities và mọi tiến trình WebView2 của ứng dụng, rồi xóa đúng thư mục <code>WebView2</code> của bản đang dùng tại mục 2. Thao tác này làm mất dữ liệu chưa xuất. Không xóa thư mục của ứng dụng khác.</li>
+            <li>Với bản Store, chức năng Reset/Gỡ ứng dụng trong Cài đặt Windows cũng có thể xóa dữ liệu ứng dụng. Sao lưu tài liệu trước khi thao tác. Tệp đã lưu/xuất ở nơi khác cần được xóa riêng bằng công cụ quản lý tệp của Windows.</li>
+            <li>Bản Portable có thể để lại tệp tải cập nhật tạm thời và thư mục sao lưu EXE <code>.mambo-utilities-update-*</code> cạnh EXE. Sau khi đóng ứng dụng, kiểm tra và dọn những tệp này khi đã xác nhận bản cập nhật hoạt động.</li>
+            <li>Quản lý lịch sử clipboard, bản sao lưu, đồng bộ thư mục và dữ liệu chẩn đoán bằng cài đặt Windows hoặc dịch vụ bạn sử dụng. Xóa dữ liệu trong Utilities không tự xóa các bản sao đã được lưu hoặc chia sẻ qua dịch vụ khác.</li>
+          </ol>
+          <p>MamboOJ không có bản sao máy chủ của các bản nháp cục bộ để khôi phục hoặc xóa từ xa. Nếu cần hướng dẫn hoặc muốn yêu cầu xử lý dữ liệu trong thư hỗ trợ, hãy liên hệ MamboOJ. Người giám hộ có thể liên hệ để hỗ trợ người dùng nhỏ tuổi thực hiện yêu cầu về quyền riêng tư.</p>
+        </section>
+
+        <section>
+          <h2>7. Khi truy cập trang chính sách này</h2>
+          <p>Trang được website mambooj.io.vn và Cloudflare phục vụ công khai. Việc tải trang gửi metadata HTTP thông thường như IP, URL và thông tin trình duyệt tới dịch vụ phục vụ website. Lựa chọn ngôn ngữ, giao diện và Giảm chuyển động có thể được lưu cục bộ trong trình duyệt đang xem. Bạn có thể đọc trang này mà không cần đăng nhập MamboOJ.</p>
+          <p>Chính sách sẽ được cập nhật khi cách xử lý dữ liệu của Utilities thay đổi. Ngày cập nhật được ghi ở đầu trang. Các chức năng tài khoản của website có chính sách riêng.</p>
+        </section>
+      </div>
+
+      <div class="policy-language" lang="en">
+        <h1>Privacy Policy</h1>
+        <p class="policy-meta">MamboOJ Utilities · Updated December 2, 2026</p>
+        <p>This policy explains data handling in the Windows Portable EXE and Microsoft Store editions of MamboOJ Utilities. MamboOJ develops the app and handles privacy requests. Utilities includes Whiteboard, Graph Editor and a tools workspace, runs an interface embedded in the EXE, and requires no MamboOJ account.</p>
+        <p>Account, submission and other online website features have a separate website policy. This policy covers the Utilities application and visits to this page.</p>
+
+        <section>
+          <h2>1. Content and data stored on your device</h2>
+          <ul>
+            <li><strong>Whiteboard</strong> processes strokes, text, formatting, tables, inserted or pasted images, selections and the viewport. Drafts and edits in progress are saved automatically in IndexedDB. Undo history may remain in session memory, depending on the edition and saved state.</li>
+            <li><strong>Graph Editor</strong> processes vertices, edges, labels, weights, colors, layouts, the viewport and graph text being edited. Drafts are saved in IndexedDB. The tools workspace stores which tools are open and the split layout.</li>
+            <li><strong>Preferences</strong> such as language, light/dark theme and reduced motion are stored in localStorage. Local cookies store a random draft/profile identifier and saved color slots. Draft/color cookies last up to one year; drafts can remain until you clear the profile data.</li>
+          </ul>
+          <p>Content you enter may include personal information. The tools process and store that content on your device. The current Utilities code has no feature that uploads drafts, images, graphs or clipboard content to MamboOJ servers, and includes no account sign-in or dedicated advertising/behavior analytics SDK.</p>
+          <p>Local data relies on your Windows account permissions and the protection provided by WebView2/Windows. Utilities adds no separate encryption layer for drafts or document files. Someone with access to your Windows profile or exported files may be able to read the content.</p>
+        </section>
+
+        <section>
+          <h2>2. WebView2 and storage locations</h2>
+          <p>Microsoft Edge WebView2 displays the interface and manages IndexedDB, localStorage, cookies, cache and technical data for the embedded browser profile. The profile location depends on the edition.</p>
+          <ul>
+            <li><strong>Portable</strong> uses <code>%APPDATA%\MamboOJ\Utilities\WebView2</code>.</li>
+            <li><strong>Microsoft Store</strong> uses <code>%LOCALAPPDATA%\Packages\&lt;PackageFamilyName&gt;\LocalState\WebView2</code>. The package family name stays stable across version upgrades, helping retain drafts and preferences through Store updates.</li>
+          </ul>
+          <p>The editions use separate profiles and do not automatically synchronize them. Documents and images you explicitly save/export are stored at the download/save location you choose.</p>
+          <p>WebView2, Windows, Microsoft Store and Microsoft Defender SmartScreen may process device information, software versions, diagnostics, crashes and security information under your system configuration and Microsoft's policies. Crash reports may contain memory state at the time of a failure. Utilities does not configure these security mechanisms to be disabled. You can manage diagnostic data in Windows privacy settings. Microsoft's documentation is linked below.</p>
+        </section>
+
+        <section>
+          <h2>3. Files and clipboard</h2>
+          <p>Utilities reads files you select through Open file, processes images/text when you paste, and writes to the clipboard when you copy or cut. External text is pasted as plain text. Documents and exported images are created locally and saved through WebView2's download/save mechanism.</p>
+          <p>The Microsoft Store package declares <code>runFullTrust</code> to run the Win32 Go program, WebView2 and the local UI server. It runs with the current user's privileges. The tools do not scan your entire drive or monitor the clipboard periodically. The current package declares no camera, microphone or location capabilities.</p>
+        </section>
+
+        <section>
+          <h2>4. Network connections and updates</h2>
+          <p>The embedded interface is served at <code>http://127.0.0.1:38948</code>. This loopback connection stays on your computer and serves app resources and update status. Whiteboard/Graph content is not included in update-status requests.</p>
+          <ul>
+            <li><strong>Portable</strong> checks the update manifest at <code>https://mambooj.io.vn/updates/latest.json</code> at startup and when you request a check. If you choose to update, it downloads a versioned EXE from the same domain and verifies Ed25519 and SHA-256 before installation with your confirmation. The server/Cloudflare CDN receives your IP address and ordinary request metadata, including time, URL, the updater's User-Agent and connection information. These requests support updates, file delivery and service security. The updater code does not attach your email, account, document content or a custom device identifier.</li>
+            <li><strong>Microsoft Store</strong> receives application updates through the Store. Open Microsoft Store launches product <code>9P2G1TVC1ZPX</code> in the Store app or an external browser. Microsoft processes Store account, device, installation and update data under its policies. This edition blocks the Portable EXE download/replacement mechanism.</li>
+          </ul>
+          <p>Whiteboard, Graph Editor and embedded resources work offline once WebView2 Runtime is installed. Runtime, Windows and Store update activity also depends on system settings.</p>
+        </section>
+
+        <section>
+          <h2>5. Data recipients and support</h2>
+          <p>Cloudflare serves the website and update files and processes connection metadata under the service configuration and Cloudflare's policies. Microsoft provides WebView2, Windows, SmartScreen and the Store. Providers may retain technical logs under their policies; application code sets no common retention period for these systems.</p>
+          <p>If you email support, MamboOJ and the Gmail mail provider receive your email address, message and any attachments you choose to send. This information is used to handle your request and communicate with you, and is stored in the support mailbox. You may request access, correction or deletion of information in support messages, subject to applicable legal obligations. Send only what is needed and redact private details in screenshots or attachments.</p>
+          <p>Contact support/privacy using the email below. For data independently managed by Microsoft or Cloudflare, you may also use that provider's privacy request channels.</p>
+        </section>
+
+        <section>
+          <h2>6. Managing, accessing and deleting data</h2>
+          <ol>
+            <li>Use Save file or image export to keep copies of documents you need. You can edit/delete objects and adjust preferences within the tools. Deleted objects may remain in undo history during the current session.</li>
+            <li>To remove all drafts, cookies and preferences, close Utilities and its WebView2 processes, then delete the correct edition's <code>WebView2</code> folder from section 2. This removes unexported data. Do not delete other applications' folders.</li>
+            <li>For the Store edition, Windows app Reset/Uninstall can also remove app data. Back up documents first. Files saved/exported elsewhere must be deleted separately using Windows file management.</li>
+            <li>Portable updates may leave temporary downloads and <code>.mambo-utilities-update-*</code> EXE backup folders beside the EXE. After closing the app, review and remove these files once you have confirmed the update works.</li>
+            <li>Manage clipboard history, backups, folder synchronization and diagnostics through Windows or the services you use. Deleting Utilities data does not automatically delete copies already saved or shared through other services.</li>
+          </ol>
+          <p>MamboOJ has no server copy of local drafts to restore or delete remotely. Contact MamboOJ if you need guidance or wish to request action on support messages. A parent or guardian may contact us to help a younger user exercise privacy rights.</p>
+        </section>
+
+        <section>
+          <h2>7. Visits to this policy page</h2>
+          <p>This page is publicly served by mambooj.io.vn and Cloudflare. Loading it sends ordinary HTTP metadata such as IP, URL and browser information to the website service. Language, theme and reduced-motion preferences may be stored locally in the viewing browser. You can read this page without signing in to MamboOJ.</p>
+          <p>We will update this policy when Utilities data practices change. The update date appears at the top. Website account features have a separate policy.</p>
+        </section>
+      </div>
+
+      <section aria-label="Contact and references">
+        <h2>Liên hệ / Contact</h2>
+        <p>MamboOJ · <a href="mailto:mambooj367@gmail.com">mambooj367@gmail.com</a></p>
+        <p><a href="https://mambooj.io.vn">mambooj.io.vn</a> · <a href="https://apps.microsoft.com/detail/9P2G1TVC1ZPX">Microsoft Store</a></p>
+        <h2>Tài liệu và chính sách dịch vụ / Service privacy references</h2>
+        <ul>
+          <li><a href="https://privacy.microsoft.com/privacystatement">Microsoft Privacy Statement</a></li>
+          <li><a href="https://learn.microsoft.com/en-us/microsoft-edge/webview2/concepts/data-privacy">WebView2 data and privacy</a></li>
+          <li><a href="https://www.cloudflare.com/privacypolicy/">Cloudflare Privacy Policy</a></li>
+          <li><a href="https://policies.google.com/privacy">Google Privacy Policy (Gmail)</a></li>
+          <li><a href="/#/privacy">Quyền riêng tư website / Website privacy</a></li>
+        </ul>
+      </section>
+    </article>
+  </main>
+  <script type="module" src="/src/UtilitiesPrivacy.jsx"></script>
+</body>
+</html>
