@@ -1,3 +1,4 @@
+import {BrandLogo} from './BrandLogo'
 import {useLanguage} from './language'
 import React,{useState} from 'react'
 import {href,rpc,useLoad} from './api'
@@ -124,7 +125,7 @@ function HomeBanner({rank,isAdmin,username}){
    {(canSwitch?[false,true]:[orz]).map(isOrz=><div key={String(isOrz)} className={'hero-slide'+(isOrz?' hero-slide--orz':'')}
      data-active={isOrz===orz} inert={isOrz===orz?undefined:''}>
      <Link className="hero-logo" to="problems" aria-label={tr("Vào kho bài")}>
-       <img src="/assets/mambo-oj-logo.png" width="753" height="290" alt=""/>
+       <BrandLogo alt=""/>
      </Link>
      {isOrz&&portrait.data&&<img className="hero-portrait" src={portrait.data} alt=""/>}
    </div>)}

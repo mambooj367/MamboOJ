@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process'
-import { copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { copyFileSync, cpSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
@@ -31,15 +31,16 @@ export function prepareLayout() {
   const template = readFileSync(resolve(repo, 'desktop/msix/AppxManifest.xml'), 'utf8')
   if (template.split('@VERSION@').length !== 2) throw new Error('Invalid manifest version placeholder')
   writeFileSync(resolve(layout, 'AppxManifest.xml'), template.replace('@VERSION@', version))
-  for (const [name, size] of [['StoreLogo', 50], ['Square44x44Logo', 44], ['Square150x150Logo', 150]]) {
-    const source = resolve(repo, 'desktop/msix/Assets', name + '.png')
+  for (const name of readdirSync(resolve(repo,'desktop/msix/Assets')).filter(name=>name.endsWith('.png'))) {
+    const source = resolve(repo, 'desktop/msix/Assets', name)
     const image = readFileSync(source)
     if (image.subarray(0, 8).toString('hex') !== '89504e470d0a1a0a' ||
-        image.readUInt32BE(16) !== size || image.readUInt32BE(20) !== size) {
+        image.readUInt32BE(16) !== image.readUInt32BE(20)) {
       throw new Error('Invalid PNG asset: ' + name)
     }
-    copyFileSync(source, resolve(layout, 'Assets', name + '.png'))
+    copyFileSync(source, resolve(layout, 'Assets', name))
   }
+  cpSync(resolve(repo,'branding/store-listing'),resolve(root,'store-listing'),{recursive:true})
   run(process.execPath, ['scripts/package-utilities.mjs', '--store'])
   copyFileSync(resolve(repo, 'desktop/dist/NOTICES.txt'), resolve(layout, 'app/NOTICES.txt'))
   return root

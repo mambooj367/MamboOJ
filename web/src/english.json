@@ -610,6 +610,7 @@
   "Không thể thay tệp ứng dụng. Kiểm tra quyền ghi vào thư mục chứa file EXE rồi thử lại.": "Could not replace the app. Check that you can write to the folder containing the EXE, then retry.",
   "Lần cập nhật trước không hoàn tất. Bạn đang dùng phiên bản trước.": "The update did not finish. You are using the previous version.",
   "Không thể liên lạc với trình cập nhật.": "Could not reach the local updater.",
+  "Logo chữ MAMBO OJ và biểu tượng nho kết hợp ký hiệu lập trình do chủ dự án tự thiết kế. Các tài nguyên hiển thị được thu phóng từ ảnh gốc, giữ nguyên thiết kế.": "The MAMBO OJ wordmark and grape/programming icon were designed by the project owner. Display assets are resized from the original images without changing the design.",
   "Thử lại": "Retry",
   "Lật vùng chọn": "Flip selection",
   "Lật ngang": "Flip horizontal",

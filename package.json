@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "generate:branding": "python scripts/generate-branding.py",
     "dev": "vite --config vite.config.js",
     "build": "vite build --config vite.config.js",
     "build:desktop": "vite build --config desktop/vite.config.js --mode desktop",

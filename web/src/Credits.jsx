@@ -13,7 +13,7 @@ export function Credits(){
       <section aria-labelledby="visual-credits">
         <h2 id="visual-credits">{tr('Nhận diện và hình ảnh')}</h2>
         <p>{tr('Một số chi tiết nhận diện lấy cảm hứng từ Uma Musume: Pretty Derby. MamboOJ hoạt động độc lập với Cygames, Inc. và dự án Uma Musume: Pretty Derby. Tên gọi, nhân vật, logo và thiết kế liên quan thuộc về các chủ sở hữu tương ứng.')}</p>
-        <p>{tr('Công cụ tạo chữ dùng cho logo MamboOJ.')} <CreditLink href="https://pixelframe.design/umamusume-font-generator/">PixelFrame · Uma Musume Font Generator</CreditLink></p>
+        <p>{tr('Logo chữ MAMBO OJ và biểu tượng nho kết hợp ký hiệu lập trình do chủ dự án tự thiết kế. Các tài nguyên hiển thị được thu phóng từ ảnh gốc, giữ nguyên thiết kế.')}</p>
       </section>
       <section aria-labelledby="problem-credits">
         <h2 id="problem-credits">{tr('Đề bài và bản dịch')}</h2>

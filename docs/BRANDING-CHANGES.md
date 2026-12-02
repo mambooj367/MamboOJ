@@ -1,0 +1,84 @@
+# Bàn giao branding MamboOJ
+
+Hướng dẫn tạo tài nguyên, build và upload Partner Center: [branding/README.md](../branding/README.md).
+
+Giữ nguyên phiên bản 1.1.12, Product Identity, Publisher, Store ID, Package Family Name, đường dẫn dữ liệu, Auth/Supabase, hệ thống chấm, Software Update, khóa ký và workflow deploy. Chưa merge, deploy hoặc phát hành.
+
+## File thay đổi
+
+- `.github/workflows/build-utilities-msix.yml`
+- `.gitignore`
+- `branding/README.md`
+- `branding/generated.json`
+- `branding/masters/header.png`
+- `branding/masters/icon.png`
+- `branding/requirements.txt`
+- `branding/store-listing/app-tile.png`
+- `branding/store-listing/box-art.png`
+- `branding/store-listing/medium-logo.png`
+- `branding/store-listing/poster-art.png`
+- `branding/store-listing/small-logo.png`
+- `desktop/desktop.css`
+- `desktop/main.jsx`
+- `desktop/main_windows.go`
+- `desktop/msix/Assets/Square150x150Logo.png`
+- `desktop/msix/Assets/Square150x150Logo.scale-100.png`
+- `desktop/msix/Assets/Square150x150Logo.scale-125.png`
+- `desktop/msix/Assets/Square150x150Logo.scale-150.png`
+- `desktop/msix/Assets/Square150x150Logo.scale-200.png`
+- `desktop/msix/Assets/Square150x150Logo.scale-400.png`
+- `desktop/msix/Assets/Square44x44Logo.png`
+- `desktop/msix/Assets/Square44x44Logo.scale-100.png`
+- `desktop/msix/Assets/Square44x44Logo.scale-125.png`
+- `desktop/msix/Assets/Square44x44Logo.scale-150.png`
+- `desktop/msix/Assets/Square44x44Logo.scale-200.png`
+- `desktop/msix/Assets/Square44x44Logo.scale-400.png`
+- `desktop/msix/Assets/Square44x44Logo.targetsize-16.png`
+- `desktop/msix/Assets/Square44x44Logo.targetsize-16_altform-unplated.png`
+- `desktop/msix/Assets/Square44x44Logo.targetsize-24.png`
+- `desktop/msix/Assets/Square44x44Logo.targetsize-24_altform-unplated.png`
+- `desktop/msix/Assets/Square44x44Logo.targetsize-256.png`
+- `desktop/msix/Assets/Square44x44Logo.targetsize-256_altform-unplated.png`
+- `desktop/msix/Assets/Square44x44Logo.targetsize-32.png`
+- `desktop/msix/Assets/Square44x44Logo.targetsize-32_altform-unplated.png`
+- `desktop/msix/Assets/Square44x44Logo.targetsize-48.png`
+- `desktop/msix/Assets/Square44x44Logo.targetsize-48_altform-unplated.png`
+- `desktop/msix/Assets/Square44x44Logo.targetsize-64.png`
+- `desktop/msix/Assets/Square44x44Logo.targetsize-64_altform-unplated.png`
+- `desktop/msix/Assets/StoreLogo.png`
+- `desktop/msix/Assets/StoreLogo.scale-100.png`
+- `desktop/msix/Assets/StoreLogo.scale-125.png`
+- `desktop/msix/Assets/StoreLogo.scale-150.png`
+- `desktop/msix/Assets/StoreLogo.scale-200.png`
+- `desktop/msix/Assets/StoreLogo.scale-400.png`
+- `desktop/resources/app.ico`
+- `desktop/tools/rsrc/go.mod`
+- `desktop/tools/rsrc/go.sum`
+- `docs/BRANDING-CHANGES.md`
+- `docs/CREDITS.md`
+- `package.json`
+- `scripts/generate-branding.py`
+- `scripts/pack-msix.ps1`
+- `scripts/package-msix.mjs`
+- `scripts/package-utilities.mjs`
+- `scripts/verify-native-icon.ps1`
+- `scripts/verify-windows-icon.mjs`
+- `tests/branding.test.mjs`
+- `web/index.html`
+- `web/public/_headers`
+- `web/public/apple-touch-icon.png`
+- `web/public/assets/mambo-oj-logo.png` (xóa logo cũ)
+- `web/public/assets/mambooj-header.png`
+- `web/public/favicon-16x16.png`
+- `web/public/favicon-32x32.png`
+- `web/public/favicon.ico`
+- `web/public/icon-192.png`
+- `web/public/icon-512.png`
+- `web/public/site.webmanifest`
+- `web/src/BrandLogo.jsx`
+- `web/src/Credits.jsx`
+- `web/src/Problems.jsx`
+- `web/src/english.json`
+- `web/src/main.jsx`
+- `web/src/style.css`
+- `web/utilities/privacy.html`

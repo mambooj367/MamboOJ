@@ -102,7 +102,7 @@ func run(restored bool, ready func() error) error {
 		DataPath:  profile,
 		AutoFocus: true,
 		WindowOptions: webview.WindowOptions{
-			Title: "MamboOJ Tiện ích", Width: 1320, Height: 850, Center: true,
+			Title: "MamboOJ Tiện ích", Width: 1320, Height: 850, Center: true, IconId: 1,
 		},
 	})
 	if window == nil {

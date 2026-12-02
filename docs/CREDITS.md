@@ -4,8 +4,8 @@ Trang `/#/credits` ghi công cho hình ảnh, đề bài, font và thư viện. 
 
 | Tài nguyên | Nguồn đối chiếu | Thông tin cần bổ sung |
 | --- | --- | --- |
-| `mambo-oj-logo.png` | Tệp xuất chữ từ [PixelFrame](https://pixelframe.design/umamusume-font-generator/) đã được chỉnh sửa cho MamboOJ | Điều khoản sử dụng đầu ra của công cụ |
-| `favicon.ico` | Bản MamboEZ đã tạo cho dự án, lịch sử tại commit `e6a0339` | Nguồn tham chiếu nếu có sử dụng tài nguyên của bên thứ ba |
+| `branding/masters/header.png`, `icon.png` | Hai PNG do chủ dự án tự thiết kế, cung cấp trong `IMG.rar` ngày 02/12/2026 | Giữ nguyên file gốc; xem `branding/README.md` |
+| Favicon, `desktop/resources/app.ico`, tài nguyên MSIX và Store listing | Sinh từ hai master bằng `scripts/generate-branding.py` | Không vẽ lại hoặc đổi màu |
 | `mambo-orz-track.webp` | Bản chuyển đổi từ ảnh `mambo-san-chay-hoang-hon.png` tạo cho dự án | Nguồn tham chiếu nếu có sử dụng tài nguyên của bên thứ ba |
 | `stickers/chibi.png`, `meme.png`, `pose.png` | Trùng tệp xuất từ ChatGPT trong gói ảnh được cung cấp | Nguồn hình mẫu nếu có |
 | `mambo-purple-sunset.png` | Trùng ảnh `Amber-Eyed Heroine at Purple Sunset.png` trong gói được cung cấp | Tác giả hoặc công cụ tạo ảnh, điều khoản sử dụng |
