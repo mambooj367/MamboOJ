@@ -1,7 +1,7 @@
 {
-  "version": "1.1.5",
+  "version": "1.1.6",
   "changelog": {
-    "vi": ["Tắt gạch chân kiểm tra chính tả khi sửa ô chữ Whiteboard."],
-    "en": ["Disabled spellcheck underlines when editing Whiteboard text boxes."]
+    "vi": ["Giữ Ctrl và lăn chuột khi chọn Bút vẽ để tăng hoặc giảm độ dày nét."],
+    "en": ["Hold Ctrl and scroll with the pen selected to increase or decrease stroke width."]
   }
 }

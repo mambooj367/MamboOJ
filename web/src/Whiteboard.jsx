@@ -355,6 +355,11 @@ function WhiteboardEditor({embedded=false,active=true,fillWindow=false,storage})
   useEffect(()=>{
     const element=canvas.current
     function wheel(event){
+      if(mode==='pen'&&event.ctrlKey){
+        event.preventDefault()
+        if(event.deltaY)setWidth(size=>Math.max(1,Math.min(24,size-Math.sign(event.deltaY))))
+        return
+      }
       if(mode==='eraser'&&event.ctrlKey){
         event.preventDefault()
         if(event.deltaY)setEraserSize(size=>Math.max(4,Math.min(160,size-4*Math.sign(event.deltaY))))
