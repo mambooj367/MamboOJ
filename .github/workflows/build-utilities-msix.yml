@@ -1,0 +1,46 @@
+name: Build MamboOJ Utilities MSIX
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'desktop/**'
+      - 'web/src/**'
+      - 'web/public/assets/fonts/**'
+      - 'scripts/package-utilities.mjs'
+      - 'scripts/package-msix.mjs'
+      - 'scripts/pack-msix.ps1'
+      - 'tests/msix-packaging.test.mjs'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/build-utilities-msix.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  msix:
+    runs-on: windows-2022
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: desktop/go.mod
+          cache-dependency-path: desktop/go.sum
+      - run: npm ci
+      - run: node --test tests/msix-packaging.test.mjs
+      - run: npm run package:msix
+      - run: go -C desktop test ./...
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MamboOJ-Utilities-MSIX-x64
+          if-no-files-found: error
+          path: |
+            build/msix/MamboOJ-Utilities-win-x64.msix
+            build/msix/SHA256SUMS.txt
+            build/msix/layout/AppxManifest.xml

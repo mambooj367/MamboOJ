@@ -37,6 +37,9 @@ func commandWithHandle(program, action string, handle windows.Handle, extra ...s
 }
 
 func stageInstaller(path string, envelope []byte) error {
+	if isStoreBuild() {
+		return errors.New("Microsoft Store manages updates for this edition")
+	}
 	target, err := os.Executable()
 	if err != nil {
 		return err

@@ -8,6 +8,7 @@
     "build": "vite build --config vite.config.js",
     "build:desktop": "vite build --config desktop/vite.config.js --mode desktop",
     "package:windows": "npm run build:desktop && node scripts/package-utilities.mjs",
+    "package:msix": "npm run build:desktop && node scripts/package-msix.mjs",
     "preview": "vite preview --config vite.config.js",
     "test:db": "node tests/database.mjs"
   },

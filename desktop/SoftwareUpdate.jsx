@@ -25,12 +25,13 @@ async function request(action,signal){
     method:action==='status'?'GET':'POST',signal,
     headers:{Authorization:'Bearer '+window.mamboUpdateSession},
   })
-  if(!response.ok&&response.status!==409)throw new Error('update request failed')
+  if(!response.ok&&(response.status!==409||action==='store'))throw new Error('update request failed')
   return action==='status'?response.json():null
 }
 
 export function useSoftwareUpdate(){
-  const [state,setState]=useState({status:'idle',current:release.version})
+  const storeEdition=window.mamboDistribution==='store'
+  const [state,setState]=useState({status:storeEdition?'store':'idle',channel:storeEdition?'store':'portable',current:release.version})
   const [error,setError]=useState(false)
   const [pending,setPending]=useState(false)
   async function action(command){
@@ -46,6 +47,7 @@ export function useSoftwareUpdate(){
 
   useEffect(()=>{
     if(!window.mamboUpdateSession)return
+    if(storeEdition)return
     const controller=new AbortController()
     let timer
     async function refresh(){
@@ -62,7 +64,7 @@ export function useSoftwareUpdate(){
     void request('ready',controller.signal).catch(()=>{})
     void refresh()
     return ()=>{controller.abort();clearTimeout(timer)}
-  },[])
+  },[storeEdition])
 
   return {state,action,pending,error}
 }
@@ -101,6 +103,7 @@ export function SoftwareUpdate({update,onClose}){
   const speed=bytes=>bytes<1024*1024?size.format(bytes/1024)+' KiB/s':mib(bytes)+'/s'
   const fraction=latest?.size?Math.min(1,received/latest.size):0
   const log=latest?.changelog?.[language]??latest?.changelog?.en??[]
+  const storeEdition=state.channel==='store'
 
   return <dialog ref={dialog} className="panel article desktop-update-dialog"
     aria-labelledby="desktop-update-title" onCancel={close} onClose={onClose}>
@@ -111,15 +114,17 @@ export function SoftwareUpdate({update,onClose}){
           onClick={close}><Icon name="close" size={18}/></button>
       </div>
       <dl>
+        <dt>{tr('Bản phân phối')}</dt><dd>{storeEdition?'Microsoft Store':'Portable'}</dd>
         <dt>{tr('Phiên bản hiện tại')}</dt><dd>{current}</dd>
-        <dt>{tr('Phiên bản mới nhất')}</dt><dd>{latest?.version??'—'}</dd>
+        {!storeEdition&&<><dt>{tr('Phiên bản mới nhất')}</dt><dd>{latest?.version??'—'}</dd></>}
         {hasUpdate&&latest&&<>
           <dt>{tr('Dung lượng bản cập nhật')}</dt><dd>{mib(latest.size)}</dd>
           <dt>{tr('Ngày phát hành')}</dt><dd>{new Date(latest.releasedAt).toLocaleDateString(language)}</dd>
         </>}
       </dl>
-      <p role="status">{tr(labels[status])}</p>
-      <Alert>{tr(error?'Không thể liên lạc với trình cập nhật.':errors[state.error])}</Alert>
+      {storeEdition?<p>{tr('Bản này nhận cập nhật qua Microsoft Store. Mở Thư viện trong Store để kiểm tra cập nhật.')}</p>:
+        <p role="status">{tr(labels[status])}</p>}
+      <Alert>{tr(error?(storeEdition?'Không mở được Microsoft Store. Hãy mở Store từ menu Start.':'Không thể liên lạc với trình cập nhật.'):errors[state.error])}</Alert>
       {hasUpdate&&log.length>0&&<div className="desktop-update-notes">
         <h3>{tr('Thay đổi trong bản cập nhật')}</h3>
         <ul>{log.map((entry,index)=><li key={index}>{entry}</li>)}</ul>
@@ -129,11 +134,12 @@ export function SoftwareUpdate({update,onClose}){
         <p>{Math.floor(fraction*100)}% · {mib(received)} / {mib(latest.size)} · {speed(bytesPerSec)}</p>
       </div>}
       <div className="inline">
-        <button type="button" className="button secondary" disabled={pending||busy} onClick={()=>action('check')}>{tr('Kiểm tra cập nhật')}</button>
+        {storeEdition?<button type="button" className="button" disabled={pending} onClick={()=>action('store')}>{tr('Mở Microsoft Store')}</button>:
+          <button type="button" className="button secondary" disabled={pending||busy} onClick={()=>action('check')}>{tr('Kiểm tra cập nhật')}</button>}
         {status==='available'&&<button type="button" className="button" disabled={pending} onClick={()=>action('download')}>{tr('Cập nhật ngay')}</button>}
         {status==='downloading'&&<button type="button" className="button secondary" disabled={pending} onClick={()=>action('cancel')}>{tr('Hủy tải xuống')}</button>}
         {status==='ready'&&<button type="button" className="button" disabled={pending} onClick={()=>action('install')}>{tr('Cài đặt và khởi động lại')}</button>}
-        {(error||status==='failed'||status==='offline')&&<button type="button" className="button" disabled={pending} onClick={()=>action('retry')}>{tr('Thử lại')}</button>}
+        {!storeEdition&&(error||status==='failed'||status==='offline')&&<button type="button" className="button" disabled={pending} onClick={()=>action('retry')}>{tr('Thử lại')}</button>}
       </div>
     </div>
   </dialog>
