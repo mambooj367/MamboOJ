@@ -23,6 +23,6 @@ const build = spawnSync('go', ['build', '-buildvcs=false', '-trimpath', '-ldflag
 })
 if (build.error) throw build.error
 if (build.status !== 0) process.exit(build.status ?? 1)
-if (statSync(executable).size > 25 * 1024 * 1024) {
+if (!store && statSync(executable).size > 25 * 1024 * 1024) {
   throw new Error('Windows executable exceeds the Cloudflare Pages asset limit of 25 MiB.')
 }
