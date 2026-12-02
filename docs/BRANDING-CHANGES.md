@@ -56,6 +56,7 @@ Giữ nguyên phiên bản 1.1.12, Product Identity, Publisher, Store ID, Packag
 - `desktop/tools/rsrc/go.sum`
 - `docs/BRANDING-CHANGES.md`
 - `docs/CREDITS.md`
+- `docs/MICROSOFT-STORE-MSIX.md`
 - `package.json`
 - `scripts/generate-branding.py`
 - `scripts/pack-msix.ps1`

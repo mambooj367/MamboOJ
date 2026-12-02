@@ -21,9 +21,9 @@ phiên bản từ `desktop/release.json` với phần thứ tư bằng 0. Ví d�
 `1.1.11.0`. Mỗi phần phải trong 0–65535, phần đầu phải lớn hơn 0. Tăng SemVer
 trước mỗi lần gửi bản cập nhật có phiên bản cao hơn lên Store.
 
-Icon PNG là biểu tượng M màu tím dành cho Utilities. Các kích thước 44, 50 và
-150 px được lưu trong `desktop/msix/Assets`. Có thể thay các PNG ở đúng kích thước
-này khi bộ nhận diện chính thức thay đổi.
+Icon PNG dùng biểu tượng nho kết hợp ký hiệu lập trình do chủ dự án cung cấp.
+Các cỡ 44, 50, 150 px cùng scale/targetsize được tạo trong `desktop/msix/Assets`.
+Nguồn ảnh, script tạo và ảnh upload Partner Center: [branding/README.md](../branding/README.md).
 
 ## Hai bản phân phối
 
