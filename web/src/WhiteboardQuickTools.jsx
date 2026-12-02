@@ -40,7 +40,7 @@ const QuickTools=forwardRef(function QuickTools({tools,active,onChoose},ref){
     current.current=next
   },[active,tools])
 
-  useImperativeHandle(ref,()=>({cycle}),[cycle])
+  useImperativeHandle(ref,()=>({cycle,cancel:()=>close(false)}),[cycle,close])
 
   useLayoutEffect(()=>{
     if(!open)return

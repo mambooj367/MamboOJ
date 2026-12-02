@@ -283,7 +283,7 @@ function WhiteboardEditor({embedded=false,active=true,fillWindow=false,storage})
   const [eraserSize,setEraserSize]=useState(restored?.eraserSize??24)
   const [eraserShape,setEraserShape]=useState(restored?.eraserShape??'round')
   const [eraserCursor,setEraserCursor]=useState(null)
-  const [showShapes,setShowShapes]=useState(restored?.showShapes??false)
+  const showShapes=mode==='line'
   const [showPenColors,setShowPenColors]=useState(restored?.showPenColors??false)
   const [preview,setPreview]=useState(null)
   const [selected,setSelected]=useState(()=>restored?.selected instanceof Map
@@ -819,6 +819,15 @@ function WhiteboardEditor({embedded=false,active=true,fillWindow=false,storage})
 
   function keyboard(event){
     if(!active||usesNativeClipboard(event.target))return
+    if(event.shiftKey&&!event.ctrlKey&&!event.metaKey&&!event.altKey){
+      const index=['Digit1','Digit2','Digit3','Digit4'].indexOf(event.code)
+      if(index>=0){
+        event.preventDefault()
+        quickMenu.current.cancel()
+        chooseQuickTool(quickTools[index][0])
+        return
+      }
+    }
     const key=event.key.toLowerCase()
     if(event.ctrlKey||event.metaKey){
       if(key==='a'&&!event.altKey&&!event.shiftKey&&!gesture.current&&!editing){
@@ -882,7 +891,7 @@ function WhiteboardEditor({embedded=false,active=true,fillWindow=false,storage})
           {tools.map(([id,label,icon])=><ToolButton key={id} icon={icon} label={tr(label)} aria-pressed={mode===id}
             onClick={()=>changeTool(id)}>{tr(label)}</ToolButton>)}
           <ToolButton icon="shapes" label={tr('Hình')} aria-expanded={showShapes} aria-controls="whiteboard-shapes"
-            onClick={()=>setShowShapes(value=>!value)}>{tr('Hình')}</ToolButton>
+            onClick={()=>changeTool(showShapes?'pen':'line')}>{tr('Hình')}</ToolButton>
           {embedded&&<ToolButton icon="palette" label={tr('Màu bút')} aria-expanded={showPenColors} aria-controls="whiteboard-pen-settings"
             onClick={()=>setShowPenColors(value=>!value)}/>}
         </div>
@@ -914,11 +923,11 @@ function WhiteboardEditor({embedded=false,active=true,fillWindow=false,storage})
           <input ref={fileInput} type="file" accept=".mambo-board,.json,application/json" hidden onChange={openFile}/>
         </div>
       </div>
-      <div className="whiteboard-shapes" id="whiteboard-shapes" hidden={!showShapes}>
+      <div className="whiteboard-shapes" id="whiteboard-shapes" hidden={mode==='eraser'||!showShapes}>
         <ToolButton icon="line" label={tr('Đường thẳng')} aria-pressed={mode==='line'} onClick={()=>changeTool('line')}>{tr('Đường thẳng')}</ToolButton>
         <TableForm action="Chèn bảng" onSubmit={insertTable}/>
       </div>
-      <div id="whiteboard-pen-settings" hidden={embedded&&!showPenColors}>
+      <div id="whiteboard-pen-settings" hidden={mode==='eraser'||(embedded&&!showPenColors)}>
         <PenPalette color={editing?.color??(object?.kind==='text'?object.color:color)} setColor={changeColor} width={width}
           setWidth={next=>{setWidth(next);if(mode!=='line')changeTool('pen')}}/>
       </div>

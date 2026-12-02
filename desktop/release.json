@@ -1,13 +1,15 @@
 {
-  "version": "1.1.8",
+  "version": "1.1.9",
   "changelog": {
     "vi": [
-      "Đổi màu phần chữ được bôi đen trong ô chữ Whiteboard.",
-      "Menu chọn nhanh hiển thị số thứ tự và icon."
+      "Shift + 1–4 để chọn Bút vẽ, Tẩy, Con trỏ và Ô chữ.",
+      "Ẩn hàng hình và màu/nét bút khi chọn Tẩy.",
+      "Mỗi lần chỉ chọn một nhóm công cụ; nhóm Hình đóng khi chuyển sang công cụ khác."
     ],
     "en": [
-      "Change the color of selected characters in Whiteboard text boxes.",
-      "Quick tools display numbered icons."
+      "Press Shift + 1–4 to select Pen, Eraser, Select and Text.",
+      "Hide shape and pen settings when the eraser is selected.",
+      "Tool groups are mutually exclusive; switching tools closes the Shapes group."
     ]
   }
 }
