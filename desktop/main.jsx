@@ -31,6 +31,13 @@ function Desktop(){
   const [settingsOpen,setSettingsOpen]=useState(false)
   const update=useSoftwareUpdate()
   useEffect(()=>{
+    function preventPageZoom(event){
+      if(event.ctrlKey)event.preventDefault()
+    }
+    window.addEventListener('wheel',preventPageZoom,{passive:false})
+    return ()=>window.removeEventListener('wheel',preventPageZoom)
+  },[])
+  useEffect(()=>{
     const update=()=>setTool(currentTool())
     window.addEventListener('hashchange',update)
     window.addEventListener('popstate',update)
