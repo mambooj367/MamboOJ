@@ -2,10 +2,12 @@
   "version": "1.1.8",
   "changelog": {
     "vi": [
-      "Đổi màu phần chữ được bôi đen trong ô chữ Whiteboard."
+      "Đổi màu phần chữ được bôi đen trong ô chữ Whiteboard.",
+      "Menu chọn nhanh hiển thị số thứ tự và icon."
     ],
     "en": [
-      "Change the color of selected characters in Whiteboard text boxes."
+      "Change the color of selected characters in Whiteboard text boxes.",
+      "Quick tools display numbered icons."
     ]
   }
 }

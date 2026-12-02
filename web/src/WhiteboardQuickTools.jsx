@@ -102,7 +102,7 @@ const QuickTools=forwardRef(function QuickTools({tools,active,onChoose},ref){
   return createPortal(<div ref={popup} className="whiteboard-quick-tools" data-open={open?'':undefined}
     role="toolbar" aria-label={tr('Chọn nhanh công cụ')} aria-orientation="vertical" aria-hidden={!open}>
     <span className="whiteboard-quick-highlight" aria-hidden="true" style={{transform:'translateY('+menu.index*40+'px)'}}/>
-    {tools.map(([id,label,icon],index)=><button type="button" key={id} aria-label={tr(label)}
+    {tools.map(([id,label,icon],index)=><button type="button" key={id} aria-label={tr(label)} title={tr(label)}
       aria-pressed={index===menu.index} onPointerMove={()=>{
         if(!current.current||current.current.index===index)return
         const next={...current.current,index,delta:0}
@@ -113,7 +113,7 @@ const QuickTools=forwardRef(function QuickTools({tools,active,onChoose},ref){
         current.current={...current.current,index}
         close(true)
       }}>
-      <Icon name={icon} size={18}/><span>{tr(label)}</span>
+      <span aria-hidden="true">{index+1}.</span><Icon name={icon} size={18}/>
     </button>)}
   </div>,document.body)
 })
