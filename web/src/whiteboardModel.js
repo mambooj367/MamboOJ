@@ -86,6 +86,8 @@ export function decodeBoard(source){
         if(!validTableSize(item.rows,item.columns)||!validColor(item.color)||!dimension(item.lineWidth))throw invalid()
       }else if(item.kind==='text'){
         if(typeof item.text!=='string'||item.text.length>4000||!validColor(item.color)||
+          (item.textColors!=null&&(!Array.isArray(item.textColors)||item.textColors.length!==item.text.length||
+            !item.textColors.every(color=>color===null||validColor(color))))||
           (item.fontFamily!=null&&!textFonts.has(item.fontFamily))||
           (item.fontSize!=null&&!validTextSize(item.fontSize)))throw invalid()
       }else if(item.kind!=='image'||typeof item.src!=='string'||!imageSource.test(item.src))throw invalid()

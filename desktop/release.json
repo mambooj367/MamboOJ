@@ -1,7 +1,11 @@
 {
-  "version": "1.1.7",
+  "version": "1.1.8",
   "changelog": {
-    "vi": ["Giữ Shift và lăn chuột để chọn nhanh công cụ cạnh con trỏ. Thả Shift để dùng công cụ đã chọn."],
-    "en": ["Hold Shift and scroll to select a tool beside the pointer. Release Shift to use the selected tool."]
+    "vi": [
+      "Đổi màu phần chữ được bôi đen trong ô chữ Whiteboard."
+    ],
+    "en": [
+      "Change the color of selected characters in Whiteboard text boxes."
+    ]
   }
 }
