@@ -888,6 +888,14 @@ function WhiteboardEditor({embedded=false,active=true,fillWindow=false,storage})
               {editing&&<g transform={editing.transform?'matrix('+editing.transform.join(' ')+')':undefined}>
                 <TextBox item={editing} editing inputRef={textInput} label={tr('Nội dung ô chữ')}
                   onChange={text=>setEditing({...editing,text})} onKeyDown={event=>{
+                    if(event.key==='Tab'&&!event.shiftKey&&!event.ctrlKey&&!event.altKey&&!event.metaKey){
+                      event.preventDefault()
+                      const input=event.currentTarget
+                      const start=input.selectionStart,end=input.selectionEnd
+                      if(input.value.length-(end-start)+4>input.maxLength)return
+                      input.setRangeText('    ',start,end,'end')
+                      setEditing({...editing,text:input.value})
+                    }
                     if(event.key==='Escape'){event.preventDefault();setEditing(null);canvas.current.focus()}
                     if(event.key==='Enter'&&(event.ctrlKey||event.metaKey)){event.preventDefault();completeText();canvas.current.focus()}
                   }}/>
