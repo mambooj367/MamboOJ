@@ -1,13 +1,13 @@
 {
-  "version": "1.1.13",
+  "version": "1.1.14",
   "changelog": {
     "vi": [
-      "Cập nhật logo MAMBO OJ và biểu tượng nho trên giao diện, cửa sổ và taskbar.",
-      "Bổ sung icon đa kích thước theo DPI, giữ nguyên dữ liệu cục bộ."
+      "Cập nhật bộ icon mới trên cửa sổ, taskbar và file EXE.",
+      "Tăng kích thước logo header trên website và Utilities, giữ nguyên tỉ lệ ảnh và hỗ trợ màn hình nhỏ."
     ],
     "en": [
-      "Update the MAMBO OJ header and grape icon in the app, window and taskbar.",
-      "Add multi-size DPI-aware icons while preserving local data."
+      "Update the icon artwork in the window, taskbar and executable.",
+      "Enlarge the website and Utilities header logo, preserving its proportions and responsive layout."
     ]
   }
 }
