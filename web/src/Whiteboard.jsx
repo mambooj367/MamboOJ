@@ -164,7 +164,7 @@ function TextBox({item,editing,onChange,onKeyDown,inputRef,label}){
   }
   return <foreignObject data-object={item.id} data-tone={item.color} className={custom?undefined:'rating-'+item.color}
     style={style} x={item.x} y={item.y} width={item.width} height={item.height}>
-    {editing?<textarea className="whiteboard-text-editor" ref={inputRef} maxLength={4000} value={item.text}
+    {editing?<textarea className="whiteboard-text-editor" ref={inputRef} maxLength={4000} value={item.text} spellCheck={false}
       aria-label={label} onChange={event=>onChange(event.target.value)} onKeyDown={onKeyDown}/>
       :<div className="whiteboard-text-content">{item.text}</div>}
   </foreignObject>
