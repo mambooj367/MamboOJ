@@ -9,6 +9,7 @@ import {
 } from './whiteboardModel'
 import {useDraftSave,useToolDraft} from './toolDraft'
 import {exportWhiteboardPNG} from './whiteboardExport'
+import WhiteboardQuickTools from './WhiteboardQuickTools'
 import {useToolViewport,viewTransform,wheelZoomFactor} from './toolViewport'
 import {
   EraserCache,eraserBounds,eraserCovers,eraserMaskPaths,inkClipPath,insideErasedArea,localEraserCut,rasterEraserMask,rasterMaskInterval,
@@ -34,6 +35,7 @@ function stopFrame(drag){
   if(drag?.frame!=null)cancelAnimationFrame(drag.frame)
 }
 const tools=[['pen','Bút vẽ','pen'],['eraser','Tẩy nét','eraser'],['select','Chọn đối tượng','select'],['text','Chèn ô chữ','text'],['pan','Kéo bảng','move']]
+const quickTools=tools.slice(0,4)
 
 function usesNativeClipboard(target){
   return target?.closest?.('input,textarea,select')||target?.isContentEditable
@@ -258,6 +260,7 @@ function WhiteboardEditor({embedded=false,active=true,fillWindow=false,storage})
     ?restored.selected:new Map(Array.from(restored?.selected??[],id=>[id,null])))
   const [editing,setEditing]=useState(restored?.editing??null)
   const textInput=useRef(null),artwork=useRef(null),saveMenu=useRef(null)
+  const quickMenu=useRef(null)
   const [exporting,setExporting]=useState(false)
   const [error,setError]=useState(''),[filename,setFilename]=useState(restored?.filename??'whiteboard')
   const [draftError,setDraftError]=useState(storage===null?'Không lưu được bản nháp trên trình duyệt này.':'')
@@ -317,6 +320,11 @@ function WhiteboardEditor({embedded=false,active=true,fillWindow=false,storage})
     if(next!=='select')setSelected(new Map())
   }
 
+  function chooseQuickTool(next){
+    changeTool(next)
+    canvas.current.focus({preventScroll:true})
+  }
+
   function editTextAtPoint(event){
     if(mode!=='select'||editing)return
     // Pointer capture sends double clicks to the SVG, including over the selection outline.
@@ -355,6 +363,14 @@ function WhiteboardEditor({embedded=false,active=true,fillWindow=false,storage})
   useEffect(()=>{
     const element=canvas.current
     function wheel(event){
+      if(active&&event.shiftKey&&!event.ctrlKey&&!event.metaKey){
+        event.preventDefault()
+        if(!gesture.current&&!editing){
+          stopMotion()
+          quickMenu.current.cycle(event,mode)
+        }
+        return
+      }
       if(mode==='pen'&&event.ctrlKey){
         event.preventDefault()
         if(event.deltaY)setWidth(size=>Math.max(1,Math.min(24,size-Math.sign(event.deltaY))))
@@ -373,7 +389,7 @@ function WhiteboardEditor({embedded=false,active=true,fillWindow=false,storage})
     }
     element.addEventListener('wheel',wheel,{passive:false})
     return ()=>element.removeEventListener('wheel',wheel)
-  },[mode,zoom])
+  },[active,editing,mode,stopMotion,zoom])
 
   function fitBoard(elements=items){
     if(!elements.length){setView(initialView);return}
@@ -817,6 +833,7 @@ function WhiteboardEditor({embedded=false,active=true,fillWindow=false,storage})
   }
 
   return <>
+    <WhiteboardQuickTools ref={quickMenu} tools={quickTools} active={active} onChoose={chooseQuickTool}/>
     {!embedded&&!fillWindow&&<><Link to="tools" className="textlink">‹ {tr('Tiện ích')}</Link>
     <PageTitle title="Whiteboard"/></>}
     <section ref={board} className="panel whiteboard" onKeyDown={event=>{keyboard(event);previewShiftResize(event)}} onKeyUp={previewShiftResize}
