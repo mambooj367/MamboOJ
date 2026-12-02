@@ -102,13 +102,14 @@ func run(restored bool, ready func() error) error {
 		DataPath:  profile,
 		AutoFocus: true,
 		WindowOptions: webview.WindowOptions{
-			Title: "MamboOJ Tiện ích", Width: 1320, Height: 850, Center: true,
+			Title: "MamboOJ Tiện ích", Width: 1320, Height: 850, Center: true, IconId: 1,
 		},
 	})
 	if window == nil {
 		return errors.New("Không mở được cửa sổ ứng dụng. Hãy kiểm tra Microsoft Edge WebView2 Runtime.")
 	}
 	defer window.Destroy()
+	setWindowIcons(uintptr(window.Window()))
 	manager.openStore = func() error {
 		result := make(chan error, 1)
 		window.Dispatch(func() { result <- openStorePage() })

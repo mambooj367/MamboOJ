@@ -7,6 +7,11 @@ on:
       - 'desktop/**'
       - 'web/src/**'
       - 'web/public/assets/fonts/**'
+      - 'branding/**'
+      - 'scripts/generate-branding.py'
+      - 'scripts/verify-windows-icon.mjs'
+      - 'scripts/verify-native-icon.ps1'
+      - 'tests/branding.test.mjs'
       - 'scripts/package-utilities.mjs'
       - 'scripts/package-msix.mjs'
       - 'scripts/pack-msix.ps1'
@@ -33,8 +38,17 @@ jobs:
           go-version-file: desktop/go.mod
           cache-dependency-path: desktop/go.sum
       - run: npm ci
+      - run: node --test tests/branding.test.mjs
       - run: node --test tests/msix-packaging.test.mjs
+      - run: npm run build
+      - run: npm run package:windows
+      - name: Check portable icon through Windows Shell
+        shell: powershell
+        run: ./scripts/verify-native-icon.ps1 -Executable dist/downloads/MamboOJ-Utilities-win-x64.exe -OutputDirectory build/branding-check/portable
       - run: npm run package:msix
+      - name: Check Store executable icon through Windows Shell
+        shell: powershell
+        run: ./scripts/verify-native-icon.ps1 -Executable build/msix/layout/app/MamboOJ-Utilities-win-x64.exe -OutputDirectory build/branding-check/store
       - run: go -C desktop test ./...
       - uses: actions/upload-artifact@v7
         with:
@@ -44,3 +58,7 @@ jobs:
             build/msix/MamboOJ-Utilities-win-x64.msix
             build/msix/SHA256SUMS.txt
             build/msix/layout/AppxManifest.xml
+            build/msix/layout/resources.pri
+            build/msix/store-listing/
+            build/branding-check/
+            dist/downloads/MamboOJ-Utilities-win-x64.exe

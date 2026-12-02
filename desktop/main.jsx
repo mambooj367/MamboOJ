@@ -5,6 +5,7 @@ import {LanguageProvider,useLanguage} from '../web/src/language'
 import {MotionProvider} from '../web/src/motion'
 import {Empty,Link,MotionToggle,Theme} from '../web/src/ui'
 import {SoftwareUpdate,useSoftwareUpdate} from './SoftwareUpdate'
+import {BrandLogo} from '../web/src/BrandLogo'
 import ProblemWorkspace from '../web/src/ProblemWorkspace'
 import '../web/public/assets/fonts.css'
 import '../web/src/style.css'
@@ -49,7 +50,7 @@ function Desktop(){
 
   return <>
     <header className="topbar desktop-topbar">
-      <strong>MamboOJ</strong>
+      <span className="brand desktop-brand"><BrandLogo/></span>
       <nav aria-label={tr('Tiện ích')}>
         {tools.map(([id,label])=><Link key={id} to={'tools/'+id} className="button secondary"
           aria-current={tool===id?'page':undefined}>{tr(label)}</Link>)}

@@ -26,6 +26,8 @@ $sdk = Get-ChildItem $kits -Directory |
     Select-Object -First 1
 if (-not $sdk) { throw 'Install Windows SDK with MakeAppx.exe before packaging.' }
 $makeAppx = Join-Path $sdk.FullName 'x64/MakeAppx.exe'
+$makePri = Join-Path $sdk.FullName 'x64/MakePri.exe'
+if (-not (Test-Path $makePri)) { throw 'Install Windows SDK with MakePri.exe.' }
 
 [xml]$manifest = Get-Content (Join-Path $layout 'AppxManifest.xml') -Raw
 $ns = New-Object System.Xml.XmlNamespaceManager($manifest.NameTable)
@@ -40,6 +42,13 @@ if ($identity.Name -cne 'MamboOJ.MamboOJUtilities' -or
 $version = (Get-Content (Join-Path $repo 'desktop/release.json') -Raw | ConvertFrom-Json).version + '.0'
 if ($identity.Version -cne $version) { throw 'Manifest version differs from desktop/release.json.' }
 
+# Index scale/targetsize variants so Windows can select the correct tile resource.
+$priConfig = Join-Path $root 'priconfig.xml'
+& $makePri createconfig /cf $priConfig /dq en-US /o
+if ($LASTEXITCODE -ne 0) { throw "MakePri createconfig failed ($LASTEXITCODE)." }
+& $makePri new /pr $layout /cf $priConfig /of (Join-Path $layout 'resources.pri') /o
+if ($LASTEXITCODE -ne 0) { throw "MakePri indexing failed ($LASTEXITCODE)." }
+
 # MakeAppx performs schema and semantic validation. Keep validation enabled.
 & $makeAppx pack /d $layout /p $output /o
 if ($LASTEXITCODE -ne 0) { throw "MakeAppx failed ($LASTEXITCODE)." }
@@ -47,12 +56,14 @@ if ($LASTEXITCODE -ne 0) { throw "MakeAppx failed ($LASTEXITCODE)." }
 $unpacked = Join-Path $root 'verified'
 & $makeAppx unpack /p $output /d $unpacked /o
 if ($LASTEXITCODE -ne 0) { throw "MSIX unpack verification failed ($LASTEXITCODE)." }
-foreach ($file in @('AppxManifest.xml', 'app/MamboOJ-Utilities-win-x64.exe', 'app/NOTICES.txt',
-                    'Assets/StoreLogo.png', 'Assets/Square44x44Logo.png', 'Assets/Square150x150Logo.png')) {
+foreach ($source in Get-ChildItem $layout -File -Recurse) {
+    $file = $source.FullName.Substring($layout.Length + 1)
     $expected = Get-Sha256 (Join-Path $layout $file)
     $actual = Get-Sha256 (Join-Path $unpacked $file)
     if ($actual -ne $expected) { throw "Packaged file differs: $file" }
 }
+& node (Join-Path $repo 'scripts/verify-windows-icon.mjs') (Join-Path $unpacked 'app/MamboOJ-Utilities-win-x64.exe')
+if ($LASTEXITCODE -ne 0) { throw 'Unpacked MSIX executable icon verification failed.' }
 $hash = Get-Sha256 $output
 "$hash  MamboOJ-Utilities-win-x64.msix" | Set-Content (Join-Path $root 'SHA256SUMS.txt') -Encoding ascii
 Write-Host "Store submission package ready: $output"

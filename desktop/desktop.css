@@ -1,5 +1,6 @@
 .desktop-topbar{flex-wrap:wrap;height:auto;min-height:var(--topbar-height);padding-block:10px}
 .desktop-topbar nav{display:flex;flex-wrap:wrap;gap:6px}
+.desktop-brand{width:90px;height:calc(var(--topbar-height) - 20px)}
 .desktop-topbar [aria-current="page"]{border-color:var(--primary);color:var(--primary)}
 .desktop-main{max-width:none}
 .desktop-notices{padding:0 20px 12px;color:var(--muted);text-align:right;font-size:12px}
