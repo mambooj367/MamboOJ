@@ -1,17 +1,13 @@
 {
-  "version": "1.1.11",
+  "version": "1.1.12",
   "changelog": {
     "vi": [
-      "Ẩn hàng màu/nét bút khi chọn Chèn ô chữ hoặc Kéo bảng.",
-      "Đổi màu toàn bộ nét vẽ, bảng và ô chữ đang chọn, hỗ trợ chọn nhiều đối tượng.",
-      "Ẩn thanh Nét bút trong chế độ Chọn đối tượng.",
-      "Dán chữ bên ngoài vào Whiteboard dưới dạng văn bản thuần."
+      "Lật ngang hoặc lật dọc vùng chọn Whiteboard, hỗ trợ chọn nhiều đối tượng.",
+      "Giữ Undo/Redo và trạng thái lật khi lưu hoặc mở tệp Whiteboard."
     ],
     "en": [
-      "Hide pen settings when Insert text box or Pan board is selected.",
-      "Recolor selected strokes, tables and text boxes, including multiple selections.",
-      "Hide the pen width slider while selecting objects.",
-      "Paste external text into Whiteboard as plain text."
+      "Flip Whiteboard selections horizontally or vertically, including multiple objects.",
+      "Undo/redo flips and preserve them when saving or opening Whiteboard files."
     ]
   }
 }
