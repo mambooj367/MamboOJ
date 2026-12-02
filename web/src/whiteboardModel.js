@@ -132,6 +132,15 @@ export function moveItem(item,dx,dy){
   return item.kind==='ink'||item.transform?transformItem(item,[1,0,0,1,dx,dy]):{...item,x:item.x+dx,y:item.y+dy}
 }
 
+export function flipItems(items,axis){
+  const bounds=boardBounds(items)
+  if(!bounds)return []
+  const matrix=axis==='horizontal'
+    ?[-1,0,0,1,2*bounds.x+bounds.width,0]
+    :[1,0,0,-1,0,2*bounds.y+bounds.height]
+  return items.map(item=>transformItem(item,matrix))
+}
+
 export function validTableSize(rows,columns){
   return [rows,columns].every(value=>Number.isInteger(value)&&value>=1&&value<=tableGridLimit)
 }

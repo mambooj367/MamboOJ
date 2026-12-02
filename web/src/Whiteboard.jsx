@@ -5,7 +5,7 @@ import {isCustomColor,toolColors} from './toolColors'
 import {
   blankHistory,boardBounds,boardFileLimit,boardHistory,decodeBoard,desktopHistoryLimit,encodeBoard,readBoardImage,
   moveItem,readColorSlots,resizeBox,resizeImage,saveColorSlots,selectionBox,strokePath,tableGridLimit,transformItem,validTableSize,
-  textFonts,textSize,validTextSize,
+  textFonts,textSize,validTextSize,flipItems,
 } from './whiteboardModel'
 import {useDraftSave,useToolDraft} from './toolDraft'
 import {exportWhiteboardPNG} from './whiteboardExport'
@@ -791,6 +791,17 @@ function WhiteboardEditor({embedded=false,active=true,fillWindow=false,storage})
     }
   }
 
+  function flipSelection(axis){
+    if(!selection.length||editing||gesture.current)return
+    const updates=flipItems(selection,axis)
+    const replacements=new Map(updates.map(item=>{
+      const part=selected.get(item.id)
+      return [item.id,part?.remainder?[part.remainder,item]:[item]]
+    }))
+    dispatch({type:'replace',items:replacements})
+    setSelected(new Map(updates.map(item=>[item.id,null])))
+  }
+
   function deleteObject(){
     if(!selection.length)return
     const replacements=new Map(selection.map(item=>{
@@ -1017,6 +1028,10 @@ function WhiteboardEditor({embedded=false,active=true,fillWindow=false,storage})
         {!items.length&&!preview&&!editing&&<span className="whiteboard-empty">{tr('Vẽ hoặc dán ảnh để bắt đầu.')}</span>}
       </div>
       <div className="whiteboard-footer">
+        {selection.length>0&&mode==='select'&&!editing&&<div className="whiteboard-actions" role="group" aria-label={tr('Lật vùng chọn')}>
+          <ToolButton icon="flipHorizontal" label={tr('Lật ngang')} onClick={()=>flipSelection('horizontal')}>{tr('Lật ngang')}</ToolButton>
+          <ToolButton icon="flipVertical" label={tr('Lật dọc')} onClick={()=>flipSelection('vertical')}>{tr('Lật dọc')}</ToolButton>
+        </div>}
         {object?.kind==='image'&&mode==='select'&&<div className="whiteboard-actions" role="group" aria-label={tr('Ảnh đã chọn')}>
           <ToolButton icon="minus" label={tr('Thu nhỏ ảnh')} onClick={()=>dispatch({type:'update',item:resizeImage(object,.8)})}/>
           <ToolButton icon="plus" label={tr('Phóng to ảnh')} onClick={()=>dispatch({type:'update',item:resizeImage(object,1.25)})}/>
