@@ -1,15 +1,13 @@
 {
-  "version": "1.1.9",
+  "version": "1.1.10",
   "changelog": {
     "vi": [
-      "Shift + 1–4 để chọn Bút vẽ, Tẩy, Con trỏ và Ô chữ.",
-      "Ẩn hàng hình và màu/nét bút khi chọn Tẩy.",
-      "Mỗi lần chỉ chọn một nhóm công cụ; nhóm Hình đóng khi chuyển sang công cụ khác."
+      "Chuyển công cụ mượt hơn trên bảng nhiều nét, thêm hiệu ứng chuyển trạng thái nút và tùy chọn.",
+      "Bôi đen chữ bằng nền tím nhạt, giữ nguyên màu ký tự."
     ],
     "en": [
-      "Press Shift + 1–4 to select Pen, Eraser, Select and Text.",
-      "Hide shape and pen settings when the eraser is selected.",
-      "Tool groups are mutually exclusive; switching tools closes the Shapes group."
+      "Smoother tool switching on large drawings, with transitions for tool buttons and options.",
+      "Selected text uses a light purple highlight and preserves character colors."
     ]
   }
 }

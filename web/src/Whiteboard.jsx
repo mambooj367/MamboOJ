@@ -97,7 +97,7 @@ function PenPalette({color,setColor,width,setWidth}){
   </div>
 }
 
-const Ink=memo(function Ink({item,selectable,addedCuts}){
+const Ink=memo(function Ink({item,addedCuts}){
   const custom=isCustomColor(item.color)
   const path=useMemo(()=>strokePath(item.points),[item.points])
   const maskId=useId()
@@ -118,7 +118,7 @@ const Ink=memo(function Ink({item,selectable,addedCuts}){
       {addedPaths.map(({d,transform})=><path key={'added-'+(transform??'local')} d={d} fill="black" transform={transform}/>)}
     </mask>}
     {clips.map((path,index)=><clipPath key={index} id={maskId+'-clip-'+index}><path d={path}/></clipPath>)}
-    {selectable&&<path className="whiteboard-erase-hit" d={path} strokeWidth={Math.max(item.width,18)}/>}
+    <path className="whiteboard-erase-hit" d={path} strokeWidth={Math.max(item.width,18)}/>
     {clips.reduceRight((ink,path,index)=><g clipPath={'url(#'+maskId+'-clip-'+index+')'}>{ink}</g>,visibleInk)}
   </g>
 })
@@ -230,10 +230,10 @@ function TextFormat({item,onChange}){
   </div>
 }
 
-const BoardItems=memo(function BoardItems({items,editingId,selectable,erased}){
+const BoardItems=memo(function BoardItems({items,editingId,erased}){
   return items.filter(item=>item.id!==editingId).map(item=><g key={item.id}
     transform={item.transform?'matrix('+item.transform.join(' ')+')':undefined}>
-    {item.kind==='ink'?<Ink item={item} selectable={selectable} addedCuts={erased?.get(item.id)}/>
+    {item.kind==='ink'?<Ink item={item} addedCuts={erased?.get(item.id)}/>
       :item.kind==='table'?<TableGrid item={item}/>
       :item.kind==='text'?<TextBox item={item}/>
       :<image data-object={item.id} href={item.src} x={item.x} y={item.y} width={item.width} height={item.height} preserveAspectRatio="none"/>}
@@ -954,7 +954,7 @@ function WhiteboardEditor({embedded=false,active=true,fillWindow=false,storage})
           onPointerCancel={event=>finish(event,false)} onLostPointerCapture={event=>finish(event,false)}>
           <g ref={scene}>
             <g ref={artwork}>
-              <BoardItems items={displayed} editingId={editing?.id} selectable={mode==='select'} erased={erased}/>
+              <BoardItems items={displayed} editingId={editing?.id} erased={erased}/>
               {editing&&<g transform={editing.transform?'matrix('+editing.transform.join(' ')+')':undefined}>
                 <TextBox item={editing} editing inputRef={textInput} label={tr('Nội dung ô chữ')}
                   onChange={text=>setEditing(updateText(editing,text))} onKeyDown={event=>{
