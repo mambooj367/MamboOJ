@@ -109,6 +109,7 @@ func run(restored bool, ready func() error) error {
 		return errors.New("Không mở được cửa sổ ứng dụng. Hãy kiểm tra Microsoft Edge WebView2 Runtime.")
 	}
 	defer window.Destroy()
+	setWindowIcons(uintptr(window.Window()))
 	manager.openStore = func() error {
 		result := make(chan error, 1)
 		window.Dispatch(func() { result <- openStorePage() })

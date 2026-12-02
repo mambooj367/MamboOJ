@@ -18,6 +18,8 @@ Giữ nguyên phiên bản 1.1.12, Product Identity, Publisher, Store ID, Packag
 - `branding/store-listing/medium-logo.png`
 - `branding/store-listing/poster-art.png`
 - `branding/store-listing/small-logo.png`
+- `desktop/branding_windows.go`
+- `desktop/branding_windows_test.go`
 - `desktop/desktop.css`
 - `desktop/main.jsx`
 - `desktop/main_windows.go`

@@ -53,7 +53,9 @@ npm run package:msix
 Build Portable/Store tự dùng `github.com/akavel/rsrc` v0.10.2 được khóa trong
 `desktop/tools/rsrc/go.mod` và `go.sum`, sinh `rsrc_windows_amd64.syso` từ ICO
 trước khi Go build. Tệp `.syso` là đầu ra tạm được gitignore. Không có DLL hay
-dependency runtime mới. Cửa sổ WebView2 dùng icon resource group ID **1**.
+dependency runtime mới. Cửa sổ WebView2 dùng icon resource group ID **1**, nạp
+riêng frame lớn/nhỏ theo DPI. Test Windows tạo cửa sổ Win32 ẩn và đọc lại
+`WM_GETICON` để xác nhận cả hai icon đã được gắn vào cửa sổ thật.
 
 Sau mỗi build, script đọc cây tài nguyên PE trong EXE thật, đối chiếu cả 7
 frame với `app.ico`. Workflow Windows còn gọi `ExtractIconEx` của Shell để
