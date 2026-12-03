@@ -48,6 +48,12 @@ function ResizeHandle({orientation,value,min,max,onResize,label}){
 
 export default function ProblemWorkspace({standalone=false,...props}){
   const {tr}=useLanguage()
+  if(import.meta.env.MODE!=='desktop')return <div className="problem-workspace">{props.back}<PageTitle title={props.title} subtitle={props.subtitle} action={props.action}/>{props.children}</div>
+  return <DesktopWorkspace standalone={standalone} {...props}/>
+}
+
+function DesktopWorkspace({standalone,...props}){
+  const {tr}=useLanguage()
   const storage=useToolDraft('workspace',standalone)
   if(storage===undefined)return <Empty>{tr('Đang tải…')}</Empty>
   return <WorkspaceView {...props} standalone={standalone} storage={standalone?storage:undefined}/>

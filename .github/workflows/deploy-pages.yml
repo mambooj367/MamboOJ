@@ -77,6 +77,13 @@ jobs:
             node scripts/release-utilities.mjs release
           fi
 
+      - name: Capture current Utilities screenshots
+        env:
+          MAMBO_PLAYWRIGHT_MODULE: ${{ runner.temp }}/utilities-preview/node_modules/playwright-core/index.mjs
+        run: |
+          npm install --prefix "$RUNNER_TEMP/utilities-preview" --no-save --package-lock=false playwright-core@1.57.0
+          node scripts/capture-utilities-previews.mjs dist/utilities-previews
+
       - name: Deploy to Cloudflare Pages
         shell: bash
         env:

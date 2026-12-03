@@ -26,19 +26,13 @@ const labels=Object.fromEntries(nav.map(([path,label])=>[path,label]))
 const validId=s=>/^[A-Za-z0-9_-]{1,48}$/.test(s||'')
 const loadProfile=()=>import('./Profile')
 const loadSubmission=()=>import('./Submission')
-const loadGraph=()=>import('./GraphEditor')
-const loadWhiteboard=()=>import('./Whiteboard')
-const loadWorkspace=()=>import('./ProblemWorkspace')
 const catalogFolders=[tddlDongFolder,tddlThuanFolder,tddlNDungFolder]
 const Profile=lazy(()=>loadProfile().then(module=>({default:module.Profile})))
 const Detail=lazy(()=>loadSubmission().then(module=>({default:module.Detail})))
 const Submit=lazy(()=>loadSubmission().then(module=>({default:module.Submit})))
 const Submissions=lazy(()=>loadSubmission().then(module=>({default:module.Submissions})))
 const CsesProblem=lazy(()=>import('./CsesProblem'))
-const GraphEditor=lazy(loadGraph)
-const Whiteboard=lazy(loadWhiteboard)
-const ProblemWorkspace=lazy(loadWorkspace)
-const Utilities=lazy(()=>loadGraph().then(module=>({default:module.Utilities})))
+const Utilities=lazy(()=>import('./UtilitiesDownload'))
 
 async function activeProblems(userId){
  const active=new Set()
@@ -90,7 +84,7 @@ function App(){
   }
  },[])
  useEffect(()=>{
-   void Promise.allSettled([loadProfile(),loadSubmission(),loadGraph(),loadWhiteboard(),loadWorkspace()])
+   void Promise.allSettled([loadProfile(),loadSubmission()])
  },[])
  useEffect(()=>{
    if(!db)return
@@ -184,7 +178,7 @@ function App(){
  const loadingProblemset=page==='problems'&&!id&&route.params.get('folder')!=='cses'&&list.loading
  const csesId=page==='problems'&&!problem&&!contestId?/^CSES([1-9][0-9]{0,6})$/.exec(id)?.[1]:null
  const shared={session,profile}
- const title=page==='tools'&&id==='whiteboard'?'Whiteboard':page==='tools'&&id==='graph'?'Graph Editor':tr(labels[page]??({account:"Tài khoản",profile:"Hồ sơ",admin:"Quản trị",submit:"Nộp bài","judge-launcher":"Ghép nối trình chấm",...policyTitles}[page]||'MamboOJ'))
+ const title=page==='tools'?'MamboOJ Utilities':tr(labels[page]??({account:"Tài khoản",profile:"Hồ sơ",admin:"Quản trị",submit:"Nộp bài","judge-launcher":"Ghép nối trình chấm",...policyTitles}[page]||'MamboOJ'))
  useEffect(()=>{document.title=page?title+' · MamboOJ':'Mambo Online Judge'},[page,title])
  const routeKey=route.parts.join('/')+route.params.toString()
  const motionRevision=JSON.stringify([route.parts,page==='profile'?'':route.params.toString()])
@@ -223,9 +217,7 @@ function App(){
      case 'contests':return <Contest key={routeKey+':'+userId} {...shared} id={id} memberId={route.params.get('member')}/>
      case 'standings':return <Standings key={routeKey+':'+userId} {...shared} contestId={id} memberId={route.params.get('member')}/>
      case 'members':return <Members key={userId} {...shared}/>
-     case 'tools':return id==='graph'?<GraphEditor/>:id==='whiteboard'?<Whiteboard/>:id==='workspace'
-       ?<ProblemWorkspace standalone title={tr('Không gian tiện ích')} back={<Link to="tools" className="textlink">‹ {tr('Tiện ích')}</Link>}/>
-       :<Utilities/>
+     case 'tools':return <Utilities/>
      case 'profile':return <Profile key={String(id)+':'+userId} {...shared} identifier={id} params={route.params} problems={problems} refresh={member.refresh}/>
      case 'account':return <Account key={routeKey} {...shared} mode={id} params={route.params}/>
      case 'about':case 'credits':case 'privacy':case 'terms':return <SitePolicy page={page}/>
