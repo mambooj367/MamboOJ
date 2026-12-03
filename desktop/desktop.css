@@ -140,3 +140,9 @@
 .desktop-update-brand>img:not(.desktop-update-brand-icon){width:min(240px,calc(100% - 68px));height:82px;object-fit:contain}
 .desktop-update-header>.icon-btn{order:-1}
 .desktop-update-header>h2{flex-basis:100%;margin-top:8px}
+
+.desktop-graph .graph-toolbar{left:16px;top:50%;transform:translateY(-50%);flex-direction:column;gap:8px;max-height:calc(100% - 32px);overflow:auto}
+.desktop-graph .graph-modes{flex-direction:column}
+.desktop-graph .graph-palette{inset:14px auto auto 50%;transform:translateX(-50%);max-width:calc(100% - 150px);z-index:3}
+.desktop-graph .graph-data:not([hidden]){top:130px}
+@media(max-width:570px){.desktop-graph .graph-toolbar{left:8px}.desktop-graph .graph-palette{left:calc(50% + 23px);max-width:calc(100% - 78px)}.desktop-graph .graph-palette .graph-swatches{grid-template-columns:repeat(7, minmax(16px,28px))}.desktop-graph .graph-data:not([hidden]){top:180px;width:calc(100% - 78px);right:8px}}
