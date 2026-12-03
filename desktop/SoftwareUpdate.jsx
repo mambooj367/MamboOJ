@@ -2,6 +2,8 @@ import React,{useEffect,useLayoutEffect,useRef,useState} from 'react'
 import {useLanguage} from '../web/src/language'
 import {Alert,Icon} from '../web/src/ui'
 import release from './release.json'
+import {BrandLogo} from '../web/src/BrandLogo'
+import brandIcon from '../branding/masters/icon.png'
 
 const labels={
   idle:'Chưa kiểm tra',checking:'Đang kiểm tra…',current:'Đã là phiên bản mới nhất',
@@ -109,6 +111,7 @@ export function SoftwareUpdate({update,onClose}){
     aria-labelledby="desktop-update-title" onCancel={close} onClose={onClose}>
     <div className="desktop-update">
       <div className="desktop-update-header">
+        <div className="desktop-update-brand" aria-label="MamboOJ"><img src={brandIcon} className="desktop-update-brand-icon" alt=""/><BrandLogo/></div>
         <h2 id="desktop-update-title"><Icon name="refresh" size={18}/> {tr('Cập nhật phần mềm')}</h2>
         <button type="button" className="icon-btn" aria-label={tr('Đóng')} title={tr('Đóng')}
           onClick={close}><Icon name="close" size={18}/></button>
