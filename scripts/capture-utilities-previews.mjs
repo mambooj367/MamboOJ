@@ -3,6 +3,7 @@ import {createServer} from 'node:http'
 import {readFile,mkdir} from 'node:fs/promises'
 import {resolve,extname} from 'node:path'
 import {pathToFileURL} from 'node:url'
+import {boardBounds,transformItem} from '../web/src/whiteboardModel.js'
 const {chromium}=await import(process.env.MAMBO_PLAYWRIGHT_MODULE?pathToFileURL(process.env.MAMBO_PLAYWRIGHT_MODULE).href:'playwright-core')
 const output=resolve(process.argv[2]||'web/public/utilities-previews'),root=resolve('desktop/dist')
 await mkdir(output,{recursive:true})
@@ -25,11 +26,13 @@ try{
  page.on('pageerror',error=>errors.push(error.message))
  await page.goto(origin+'/#/tools/whiteboard')
  await page.locator('.whiteboard-canvas').waitFor()
- const items=[
-  {kind:'text',id:'heading',x:210,y:150,width:900,height:100,text:'Sketch an idea. Find a solution.',color:'#bda1ff',fontSize:42,fontFamily:'Inter'},
-  {kind:'text',id:'note',x:220,y:270,width:800,height:100,text:'Explore patterns, take notes, and keep your work offline.',color:'#f5effc',fontSize:24,fontFamily:'Inter'},
-  {kind:'table',id:'table',x:230,y:440,width:420,height:180,color:'#85c9ed',lineWidth:3,rows:3,columns:5},
-  {kind:'text',id:'code',x:740,y:440,width:490,height:180,text:'for (int i = 0; i < n; ++i) {\n    dp[i] = solve(i);\n}',color:'#6adbbc',fontSize:25,fontFamily:'Consolas'},
+ const template=JSON.parse(await readFile(new URL('../branding/preview/whiteboard.mambo-board',import.meta.url),'utf8'))
+ const bounds=boardBounds(template.items),scale=.75
+ // Preserve every supplied stroke and its colors; only position/scale the complete artwork.
+ const artwork=template.items.map(item=>transformItem(item,[scale,0,0,scale,110-bounds.x*scale,80-bounds.y*scale]))
+ const items=[...artwork,
+  {kind:'table',id:'table',x:130,y:400,width:420,height:180,color:'#85c9ed',lineWidth:3,rows:3,columns:5},
+  {kind:'text',id:'code',x:640,y:405,width:490,height:180,text:'for (int i = 0; i < n; ++i) {\n    dp[i] = solve(i);\n}',color:'#6adbbc',fontSize:25,fontFamily:'Consolas'},
  ]
  await page.locator('.whiteboard input[type=file]').setInputFiles({name:'ideas.mambo-board',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({format:'mambo-whiteboard',version:1,items}))})
  await page.evaluate(()=>document.fonts.ready)

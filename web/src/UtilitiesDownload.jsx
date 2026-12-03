@@ -16,13 +16,13 @@ export default function UtilitiesDownload(){
     <div className="inline"><a className="button" href="/downloads/MamboOJ-Utilities-win-x64.exe" download><Icon name="download"/>{en?'Download for Windows':'Tải cho Windows'}</a><a className="button secondary" href="https://apps.microsoft.com/detail/9P2G1TVC1ZPX" target="_blank" rel="noreferrer">Microsoft Store</a></div>
     <small>{en?'Portable EXE · No installation required':'EXE Portable · Không cần cài đặt'}</small>
    </div>
-   <img {...inspectProps("Whiteboard")} src={'/utilities-previews/whiteboard.png?v='+release.version} alt="MamboOJ Utilities Whiteboard" width="1440" height="900"/>
+   <img {...inspectProps("Whiteboard")} src={'/utilities-previews/whiteboard.png?v='+release.version+'-owner-layout-1'} alt="MamboOJ Utilities Whiteboard" width="1440" height="900"/>
   </section>
   <div className="utilities-gallery">{[
    ['whiteboard','Whiteboard',en?'Draw, edit text, insert images and export transparent PNGs.':'Vẽ, sửa chữ, chèn ảnh và xuất PNG nền trong suốt.'],
    ['graph','Graph Editor',en?'Create graphs, edit edges and change colors side by side.':'Tạo đồ thị, chỉnh danh sách cạnh và đổi màu cùng lúc.'],
    ['workspace',en?'Utilities workspace':'Không gian tiện ích',en?'Keep your whiteboard and graph together in a split workspace.':'Mở bảng trắng và đồ thị cạnh nhau trong khung chia đôi.'],
-  ].map(([id,title,description])=><figure className="panel" key={id}><img {...inspectProps(title)} loading="lazy" src={'/utilities-previews/'+id+'.png?v='+release.version} alt={title} width="1440" height="900"/><figcaption><h2>{title}</h2><p>{description}</p></figcaption></figure>)}</div>
+  ].map(([id,title,description])=><figure className="panel" key={id}><img {...inspectProps(title)} loading="lazy" src={'/utilities-previews/'+id+'.png?v='+release.version+'-owner-layout-1'} alt={title} width="1440" height="900"/><figcaption><h2>{title}</h2><p>{description}</p></figcaption></figure>)}</div>
   {preview&&<ImageInspector image={preview} en={en} onClose={()=>setPreview(null)}/>}
   <p className="utilities-download-note"><a className="textlink" href="/utilities/privacy">{en?'Utilities Privacy Policy':'Quyền riêng tư Utilities'}</a></p>
  </>
