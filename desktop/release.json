@@ -1,11 +1,13 @@
 {
-  "version": "1.2.2",
+  "version": "1.2.3",
   "changelog": {
     "vi": [
-      "Chuyển công cụ đồ thị sang trái, bảng màu lên đầu và cho phép mở đồng thời bảng màu với danh sách cạnh."
+      "Thêm đường phân cách và căn chỉnh hộp cập nhật.",
+      "Hai khung tiện ích chiếm trọn vùng làm việc, bỏ thanh tiêu đề phụ và chế độ xếp trên dưới."
     ],
     "en": [
-      "Move graph tools to the left and colors to the top; allow colors and the edge list to stay open together."
+      "Add a divider and balanced spacing to Software Update.",
+      "Fill the workspace with two side-by-side panels, removing extra headings and the vertical stacking option."
     ]
   }
 }
