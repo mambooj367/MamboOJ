@@ -275,7 +275,11 @@ function SubmitForm({problem,contest,session,profile,health,from,draft,embedded=
 
 const explanations={Pending:'Bài đã được lưu và đang chờ worker.',Running:'Worker đang xử lý bài nộp.',AC:'Lời giải đạt toàn bộ nhóm test.',WA:'Kết quả khác đáp án.',TLE:'Vượt giới hạn thời gian.',MLE:'Vượt giới hạn bộ nhớ.',RE:'Chương trình gặp lỗi khi chạy.',CE:'Biên dịch không thành công.',OLE:'Vượt giới hạn dung lượng đầu ra.',JE:'Worker gặp lỗi trong quá trình chấm.'}
 const usage=(v,unit)=>v!=null?v+' '+unit:'—'
-function TestcaseProgress({progress,finished}){
+function ResultsToggle({collapsed,onToggle,controls,label}){
+  return <button type="button" className="icon-btn results-toggle" aria-expanded={!collapsed} aria-controls={controls}
+    aria-label={label} title={label} onClick={onToggle}><Icon name={collapsed?'plus':'minus'} size={16}/></button>
+}
+function TestcaseProgress({progress,finished,collapsed,onToggle,bodyId}){
  const {tr}=useLanguage()
 
   if(!progress?.total)return null
@@ -285,8 +289,8 @@ function TestcaseProgress({progress,finished}){
     <p>{progress.cases.length}/{progress.total}{tr(" đã chạy")}</p>
     <progress aria-label={tr("Tiến độ chấm testcase")} max={progress.total} value={progress.cases.length}/>
     <div className="scroll"><table>
-      <thead><tr><th>Test</th><th>{tr("Nhóm")}</th><th>{tr("Kết quả")}</th><th>{tr("Thời gian")}</th><th>{tr("Bộ nhớ")}</th></tr></thead>
-      <tbody>{Array.from({length:progress.total},(_,i)=>{
+      <thead><tr><th>Test</th><th>{tr("Nhóm")}</th><th>{tr("Kết quả")}</th><th>{tr("Thời gian")}</th><th><span className="results-heading">{tr("Bộ nhớ")}<ResultsToggle collapsed={collapsed} onToggle={onToggle} controls={bodyId} label={tr(collapsed?'Mở rộng testcase':'Thu gọn testcase')}/></span></th></tr></thead>
+      <tbody id={bodyId} hidden={collapsed}>{Array.from({length:progress.total},(_,i)=>{
         const number=i+1,test=byNumber.get(number)
         return <tr key={number} id={'submission-testcase-'+number} tabIndex={-1} className="submission-jump-target"><td>{number}</td><td>{test?.group_no??'—'}</td>
           <td>{test?<Verdict row={{...test,state:'Finished'}}/>:finished?tr("Chưa chạy"):tr("Đang chờ")}</td>
@@ -307,6 +311,9 @@ function Submitter({row}){
 export function Submissions({session,profile,id,problems,problemSlug}){
  const {tr,language}=useLanguage()
 
+  const [groupsCollapsed,setGroupsCollapsed]=useState(false),[testsCollapsed,setTestsCollapsed]=useState(false)
+  const groupsBodyId=useId(),testsBodyId=useId()
+  useEffect(()=>{setGroupsCollapsed(false);setTestsCollapsed(false)},[id])
   const compact=Boolean(problemSlug)
   const userId=session?.user.id
   const isAdmin=Boolean(profile?.is_admin)
@@ -353,9 +360,13 @@ export function Submissions({session,profile,id,problems,problemSlug}){
   const groups=row?.groups??[]
   const progress=row?.test_progress
   function jumpTo(id){
-    const target=document.getElementById(id)
-    target?.focus({preventScroll:true})
-    target?.scrollIntoView({block:'start'})
+    if(id.startsWith('submission-group-'))setGroupsCollapsed(false)
+    else setTestsCollapsed(false)
+    requestAnimationFrame(()=>{
+      const target=document.getElementById(id)
+      target?.focus({preventScroll:true})
+      target?.scrollIntoView({block:'start'})
+    })
   }
   if(id) return <><Link to="submissions" className="textlink">{tr("‹ Lịch sử bài nộp")}</Link><PageTitle title={row?<Link className="submission-title-link" to={'problems/'+row.slug+(row.contest_id?'?contest='+encodeURIComponent(row.contest_id):'')}>{titleFor(row.slug)}</Link>:tr("Chi tiết bài nộp")} subtitle={id}/>
     <Alert>{query.error||error}</Alert>
@@ -384,11 +395,11 @@ export function Submissions({session,profile,id,problems,problemSlug}){
         <dt>{tr("Điểm")}</dt><dd>{formatSubmissionPoints(row.score,row.maxPoints,numberFormat)}</dd>
         <dt>{tr("Thời điểm nộp")}</dt><dd>{dateText(row.created_at,language)}</dd>
       </dl>
-      {groups.length>0&&<div className="scroll"><table><thead><tr><th>{tr("Nhóm test")}</th><th>{tr("Đạt")}</th><th>{tr("Kết quả")}</th><th>{tr("Điểm")}</th></tr></thead><tbody>{groups.map(g=><tr key={g.group} id={'submission-group-'+g.group} tabIndex={-1} className="submission-jump-target">
+      {groups.length>0&&<div className="scroll"><table><thead><tr><th>{tr("Nhóm test")}</th><th>{tr("Đạt")}</th><th>{tr("Kết quả")}</th><th><span className="results-heading">{tr("Điểm")}<ResultsToggle collapsed={groupsCollapsed} onToggle={()=>setGroupsCollapsed(value=>!value)} controls={groupsBodyId} label={tr(groupsCollapsed?'Mở rộng nhóm test':'Thu gọn nhóm test')}/></span></th></tr></thead><tbody id={groupsBodyId} hidden={groupsCollapsed}>{groups.map(g=><tr key={g.group} id={'submission-group-'+g.group} tabIndex={-1} className="submission-jump-target">
         <td>{g.group}</td><td>{g.passed}/{g.total}</td><td>{g.verdict}</td>
         <td>{formatSubmissionPoints(g.score,row.maxPoints,numberFormat)}</td>
       </tr>)}</tbody></table></div>}
-      <TestcaseProgress progress={row.test_progress} finished={row.state==='Finished'}/>
+      <TestcaseProgress progress={row.test_progress} finished={row.state==='Finished'} collapsed={testsCollapsed} onToggle={()=>setTestsCollapsed(value=>!value)} bodyId={testsBodyId}/>
     </section>}
   </>
   return <>{!compact&&<PageTitle title={tr("Bài nộp")}/>}
