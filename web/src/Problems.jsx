@@ -145,8 +145,6 @@ export function Home({problems,stats,health,profile}){
    {showHomeBanners&&<HomeBanner key={profile?.id} rank={profile?.banner_rank} isAdmin={profile?.is_admin} username={profile?.username}/>}
    <section className="home-intro">
      <div className="home-eyebrow">MAMBO ONLINE JUDGE</div>
-     <h1>{tr('Luyện tập. Thử thách. Tiến bộ.')}</h1>
-     <p>{tr('Khám phá kho bài, luyện giải thuật và theo dõi tiến độ của bạn trên MamboOJ.')}</p>
      <div className="inline"><Link className="button" to="problems">{tr('Vào kho bài')}<Icon name="arrow" size={16}/></Link><Link className="textlink" to="contests">{tr('Kỳ thi')}</Link></div>
    </section>
    <div className="stat-grid">{[[problems.length,tr("Bài tập"),'book'],[topics.length,tr("Chủ đề"),'layers'],[stats?.solved.size??'—',tr("Bài đã giải"),'check']].map(([v,t,icon])=><div className="stat" key={t}><Icon name={icon} size={19}/><div><strong>{v}</strong><small>{t}</small></div></div>)}</div>
