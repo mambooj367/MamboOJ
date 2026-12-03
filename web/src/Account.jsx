@@ -4,6 +4,7 @@ import {db,go,rpc,useLoad,value} from './api'
 import {Alert,Link,MemberName,PageTitle} from './ui'
 import {SignupCaptcha,signupSiteKey} from './SignupCaptcha'
 import {PolicyLinks} from './SitePolicies'
+import {authStorage} from './authStorage'
 
 const titles={
   login:'Đăng nhập', signup:'Đăng ký', activate:'Xác nhận tài khoản',
@@ -65,6 +66,7 @@ export function Account({session,profile,mode,params}){
     /^account\/confirm-email\?token=[a-f0-9]{64}$/.test(next||'')?next:'profile'
   const accountPath=target=>'account'+(target==='login'?'':'/'+target)+(next?'?next='+encodeURIComponent(safeNext):'')
   const [note,setNote]=useState(''),[pending,setPending]=useState(false)
+  const [remember,setRemember]=useState(()=>authStorage.remember)
   const [captcha,setCaptcha]=useState(''),[captchaAttempt,setCaptchaAttempt]=useState(0)
   const signedInId=session?.user.id
   const username=useLoad(()=>signedInId&&db?rpc('my_username'):null,[signedInId])
@@ -95,6 +97,7 @@ export function Account({session,profile,mode,params}){
     try{
       const result=await accountRequest(body,changePassword?session?.access_token:undefined)
       if(login){
+        authStorage.setRemember(remember)
         await value(db.auth.setSession(result))
         go(safeNext)
       }else if(signup){
@@ -158,6 +161,7 @@ export function Account({session,profile,mode,params}){
             <input name="password" type="password" minLength={login?undefined:6} required autoComplete={login?'current-password':'new-password'} aria-describedby={login?undefined:'password-help'}/>
             {!login&&<small id="password-help">{tr(errors.invalid_password)}</small>}
           </label>}
+          {login&&<label className="remember-login"><input type="checkbox" checked={remember} disabled={pending} onChange={event=>setRemember(event.target.checked)}/>{tr('Ghi nhớ đăng nhập')}</label>}
           {needsNewPassword&&<label>{tr("Nhập lại mật khẩu")}<input name="repeatPassword" type="password" required autoComplete="new-password"/></label>}
           {requiresCaptcha&&(signupSiteKey?<SignupCaptcha action={current} onToken={setCaptcha} attempt={captchaAttempt}/>:<Alert>{tr('CAPTCHA chưa được cấu hình.')}</Alert>)}
           <button disabled={pending||(requiresCaptcha&&!captcha)} className="button">{pending?tr("Đang xử lý…"):login?tr("Đăng nhập"):current==='activate'?tr("Tạo tài khoản"):needsNewPassword?tr("Lưu mật khẩu"):tr("Gửi email")}</button>
