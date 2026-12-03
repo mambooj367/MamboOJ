@@ -1,15 +1,11 @@
 {
-  "version": "1.1.17",
+  "version": "1.2.1",
   "changelog": {
     "vi": [
-      "Giao diện Utilities gọn hơn với thanh công cụ nổi và vùng vẽ rộng toàn cửa sổ.",
-      "Graph Editor mở danh sách cạnh theo yêu cầu; dùng giao diện tối màu tím thống nhất.",
-      "Giữ nguyên bản nháp, dữ liệu, phím tắt và các công cụ hiện có."
+      "Thêm icon và logo chữ MamboOJ vào đầu hộp cập nhật phần mềm."
     ],
     "en": [
-      "Streamline Utilities with floating toolbars and a full-window drawing area.",
-      "Open Graph Editor edge data on demand and use a consistent purple dark theme.",
-      "Preserve drafts, data, keyboard shortcuts and existing tools."
+      "Show the MamboOJ icon and wordmark at the top of Software Update."
     ]
   }
 }

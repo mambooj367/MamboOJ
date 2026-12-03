@@ -943,7 +943,6 @@ function WhiteboardEditor({embedded=false,active=true,fillWindow=false,storage})
           <ToolButton icon="redo" label={tr('Làm lại')} disabled={!future.length} onClick={()=>replayHistory('redo')}/>
           <ToolButton icon="folder" label={tr('Mở tệp')} onClick={()=>fileInput.current.click()}>{tr('Mở tệp')}</ToolButton>
           <div className="whiteboard-save">
-            <ToolButton icon="download" label={tr('Lưu tệp')} data-primary onClick={saveFile}>{tr('Lưu tệp')}</ToolButton>
             <details ref={saveMenu} onBlur={event=>{
               if(!event.currentTarget.contains(event.relatedTarget))event.currentTarget.open=false
             }} onKeyDown={event=>{
@@ -953,8 +952,9 @@ function WhiteboardEditor({embedded=false,active=true,fillWindow=false,storage})
               event.currentTarget.open=false
             }}>
               <summary className="whiteboard-button" data-primary title={tr('Định dạng tải xuống')}
-                aria-label={tr('Định dạng tải xuống')}><span aria-hidden="true">▾</span></summary>
+                aria-label={tr('Định dạng tải xuống')}><Icon name="download" size={16}/><span aria-hidden="true">▾</span></summary>
               <div className="whiteboard-save-options">
+                <button type="button" className="whiteboard-button" onClick={()=>{saveMenu.current.querySelector('summary').focus();saveMenu.current.open=false;saveFile()}}>{tr('Lưu tệp')}</button>
                 <button type="button" className="whiteboard-button" disabled={exporting} onClick={()=>{
                   saveMenu.current.querySelector('summary').focus()
                   saveMenu.current.open=false
