@@ -12,7 +12,7 @@ import {Account} from './Account'
 import {AccountEmail} from './AccountEmail'
 import {Admin} from './Admin'
 import {VisitCaptcha} from './VisitCaptcha'
-import {PolicyLinks,SitePolicy,policyTitles} from './SitePolicies'
+import {SitePolicy,policyTitles} from './SitePolicies'
 import {ContentMotion} from './ContentMotion'
 import {MotionProvider} from './motion'
 import {JudgeLauncherSetup,useJudgeLauncher} from './JudgeLauncher'
@@ -272,7 +272,7 @@ function App(){
      </main>
      {!wideContent&&<WebsiteSidebar {...shared} problems={problems} stats={stats} health={health} launcher={launcher} accountTarget={accountTarget}/>}
    </div>
-   <footer className="site-footer"><span>MamboOJ</span><PolicyLinks/></footer>
+
  </div>
 }
 
