@@ -7,8 +7,8 @@ Tiếng Anh: `https://mambooj.io.vn/utilities/privacy?lang=en`.
 ## Cách phục vụ trang
 
 `web/utilities/privacy.html` là entry HTML riêng trong bản build Vite. Cloudflare
-Pages dùng quy tắc `/utilities/privacy /utilities/privacy.html 200` trước quy tắc
-SPA. Trang không mount `App`, `VisitCaptcha`, Supabase hoặc công cụ biên tập.
+Pages tự phục vụ URL sạch `/utilities/privacy` từ tệp HTML tương ứng.
+Không thêm rewrite sang `.html`, vì có thể lặp với canonical redirect của Pages. Trang không mount `App`, `VisitCaptcha`, Supabase hoặc công cụ biên tập.
 Nội dung đầy đủ của cả hai ngôn ngữ có sẵn trong HTML; khi tắt JavaScript, cả
 hai bản đều hiện. JavaScript chỉ cung cấp bộ chọn ngôn ngữ, theme và Giảm chuyển
 động theo giao diện hiện có. `?lang=vi` / `?lang=en` ưu tiên lựa chọn ngôn ngữ
