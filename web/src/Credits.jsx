@@ -10,11 +10,6 @@ export function Credits(){
   return <>
     <p>{tr('MamboOJ là dự án phi thương mại phục vụ việc học lập trình trong một cộng đồng nhỏ. Mã nguồn dự án được quản lý trong kho riêng.')}</p>
     <div className="credits-grid">
-      <section aria-labelledby="visual-credits">
-        <h2 id="visual-credits">{tr('Nhận diện và hình ảnh')}</h2>
-        <p>{tr('Một số hình ảnh trang trí tham khảo Uma Musume: Pretty Derby. MamboOJ hoạt động độc lập với Cygames, Inc. và dự án Uma Musume: Pretty Derby. Các hình ảnh và nhân vật liên quan thuộc về chủ sở hữu tương ứng.')}</p>
-        <p>{tr('Logo chữ MAMBO OJ và biểu tượng nho kết hợp ký hiệu lập trình do chủ dự án tự thiết kế. Các tài nguyên hiển thị được thu phóng từ ảnh gốc, giữ nguyên thiết kế.')}</p>
-      </section>
       <section aria-labelledby="problem-credits">
         <h2 id="problem-credits">{tr('Đề bài và bản dịch')}</h2>
         <p>{tr('Đề gốc và tên tác giả, nếu có, nằm trên từng trang CSES. MamboOJ định dạng lại nội dung lấy từ bộ sưu tập của ntanthedev, gồm bản dịch tiếng Việt.')} <CreditLink href="https://cses.fi/problemset/">CSES Problem Set</CreditLink> · <CreditLink href="https://github.com/ntanthedev/CSES-Problems-set/tree/dbc77ad8d2f7438379c46975f9ecc9dcb069c251">ntanthedev</CreditLink></p>
