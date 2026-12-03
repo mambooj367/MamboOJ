@@ -146,3 +146,24 @@
 .desktop-graph .graph-palette{inset:14px auto auto 50%;transform:translateX(-50%);max-width:calc(100% - 150px);z-index:3}
 .desktop-graph .graph-data:not([hidden]){top:130px}
 @media(max-width:570px){.desktop-graph .graph-toolbar{left:8px}.desktop-graph .graph-palette{left:calc(50% + 23px);max-width:calc(100% - 78px)}.desktop-graph .graph-palette .graph-swatches{grid-template-columns:repeat(7, minmax(16px,28px))}.desktop-graph .graph-data:not([hidden]){top:180px;width:calc(100% - 78px);right:8px}}
+
+/* Brand row, divider and title remain distinct at every dialog width. */
+.desktop-update-header{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px 16px;align-items:center}
+.desktop-update-brand{grid-area:1/1;order:0;gap:16px}
+.desktop-update-header>.icon-btn{grid-area:1/2;order:0;align-self:center}
+.desktop-update-header::after{content:'';grid-area:2/1/3/-1;height:1px;background:color-mix(in srgb,var(--primary) 42%,var(--line));margin:2px 0}
+.desktop-update-header>h2{grid-area:3/1/4/-1;margin:0;line-height:1.4}
+.desktop-update{gap:20px}
+.desktop-update dl{row-gap:10px;column-gap:20px}
+.utilities-desktop .desktop-main:has(>.problem-workspace){padding:0}
+.utilities-desktop .desktop-main .problem-workspace-layout.is-standalone{grid-template-rows:minmax(0,1fr);grid-template-columns:minmax(0,1fr)}
+.utilities-desktop .is-standalone>.problem-tools-area{grid-area:1/1;grid-template-columns:minmax(0,var(--tool-left)) 8px minmax(0,var(--tool-right));grid-template-rows:minmax(0,1fr)}
+.utilities-desktop .is-standalone .problem-tool{border:0;border-radius:0;min-width:0}
+.utilities-desktop .is-standalone .problem-tools-area>.problem-resize-handle[aria-orientation=vertical]{display:grid}
+.utilities-desktop .is-standalone .graph-workspace{position:relative;overflow:hidden}
+.utilities-desktop .is-standalone .graph-toolbar{position:absolute;left:8px;top:50%;transform:translateY(-50%);z-index:3;flex-direction:column;gap:7px;padding:5px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+.utilities-desktop .is-standalone .graph-modes{flex-direction:column;border:0;background:none;padding:0}
+.utilities-desktop .is-standalone .graph-stage{padding-top:0}
+.utilities-desktop .is-standalone .graph-palette{inset:12px auto auto 50%;transform:translateX(-50%);height:auto;max-width:calc(100% - 100px);grid-template-columns:1fr auto;grid-template-areas:"label custom" "swatches swatches";padding:8px;border:1px solid var(--line);border-radius:10px;background:var(--panel);z-index:3}
+.utilities-desktop .is-standalone .graph-data:not([hidden]){inset:160px 8px 55px auto;width:min(300px,calc(100% - 75px));max-height:none}
+@container(max-width:520px){.utilities-desktop .is-standalone .graph-swatches{grid-template-columns:repeat(7,minmax(16px,28px))}.utilities-desktop .is-standalone .graph-palette{left:calc(50% + 18px);max-width:calc(100% - 80px)}}

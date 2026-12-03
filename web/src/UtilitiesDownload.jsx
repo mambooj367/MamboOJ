@@ -1,4 +1,4 @@
-import React from 'react'
+import React,{useEffect,useRef,useState} from 'react'
 import {useLanguage} from './language'
 import {Icon,PageTitle} from './ui'
 import release from '../../desktop/release.json'
@@ -6,6 +6,8 @@ import './utilitiesDownload.css'
 
 export default function UtilitiesDownload(){
  const {language}=useLanguage(),en=language==='en'
+ const [preview,setPreview]=useState(null)
+ const inspectProps=title=>({role:'button',tabIndex:0,'aria-haspopup':'dialog',title:en?'Double-click to inspect':'Nhấp đúp để xem ảnh lớn',onDoubleClick:event=>setPreview({src:event.currentTarget.src,title}),onKeyDown:event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();setPreview({src:event.currentTarget.src,title})}}})
  return <>
   <PageTitle title="MamboOJ Utilities" subtitle={en?'Your Windows workspace for algorithms and ideas.':'Không gian phác thảo thuật toán và ý tưởng trên Windows.'}/>
   <section className="panel utilities-download-hero">
@@ -14,13 +16,28 @@ export default function UtilitiesDownload(){
     <div className="inline"><a className="button" href="/downloads/MamboOJ-Utilities-win-x64.exe" download><Icon name="download"/>{en?'Download for Windows':'Tải cho Windows'}</a><a className="button secondary" href="https://apps.microsoft.com/detail/9P2G1TVC1ZPX" target="_blank" rel="noreferrer">Microsoft Store</a></div>
     <small>{en?'Portable EXE · No installation required':'EXE Portable · Không cần cài đặt'}</small>
    </div>
-   <img src={'/utilities-previews/whiteboard.png?v='+release.version} alt="MamboOJ Utilities Whiteboard" width="1440" height="900"/>
+   <img {...inspectProps("Whiteboard")} src={'/utilities-previews/whiteboard.png?v='+release.version} alt="MamboOJ Utilities Whiteboard" width="1440" height="900"/>
   </section>
   <div className="utilities-gallery">{[
    ['whiteboard','Whiteboard',en?'Draw, edit text, insert images and export transparent PNGs.':'Vẽ, sửa chữ, chèn ảnh và xuất PNG nền trong suốt.'],
    ['graph','Graph Editor',en?'Create graphs, edit edges and change colors side by side.':'Tạo đồ thị, chỉnh danh sách cạnh và đổi màu cùng lúc.'],
    ['workspace',en?'Utilities workspace':'Không gian tiện ích',en?'Keep your whiteboard and graph together in a split workspace.':'Mở bảng trắng và đồ thị cạnh nhau trong khung chia đôi.'],
-  ].map(([id,title,description])=><figure className="panel" key={id}><img loading="lazy" src={'/utilities-previews/'+id+'.png?v='+release.version} alt={title} width="1440" height="900"/><figcaption><h2>{title}</h2><p>{description}</p></figcaption></figure>)}</div>
+  ].map(([id,title,description])=><figure className="panel" key={id}><img {...inspectProps(title)} loading="lazy" src={'/utilities-previews/'+id+'.png?v='+release.version} alt={title} width="1440" height="900"/><figcaption><h2>{title}</h2><p>{description}</p></figcaption></figure>)}</div>
+  {preview&&<ImageInspector image={preview} en={en} onClose={()=>setPreview(null)}/>}
   <p className="utilities-download-note"><a className="textlink" href="/utilities/privacy">{en?'Utilities Privacy Policy':'Quyền riêng tư Utilities'}</a></p>
  </>
+}
+
+function ImageInspector({image,en,onClose}){
+ const ref=useRef(null),[zoom,setZoom]=useState(1)
+ useEffect(()=>{const dialog=ref.current;dialog.showModal();return()=>{if(dialog.open)dialog.close()}},[])
+ return <dialog ref={ref} className="utilities-inspector panel" aria-label={en?'Image preview':'Xem ảnh lớn'} onClose={onClose} onClick={event=>{if(event.target===event.currentTarget)onClose()}}>
+  <header><strong>{image.title}</strong><div className="inline">
+   <button type="button" className="icon-btn" aria-label={en?'Zoom out':'Thu nhỏ'} disabled={zoom<=1} onClick={()=>setZoom(value=>Math.max(1,value-.25))}><Icon name="minus"/></button>
+   <span>{Math.round(zoom*100)}%</span>
+   <button type="button" className="icon-btn" aria-label={en?'Zoom in':'Phóng to'} disabled={zoom>=3} onClick={()=>setZoom(value=>Math.min(3,value+.25))}><Icon name="plus"/></button>
+   <button type="button" className="icon-btn" aria-label={en?'Close':'Đóng'} onClick={onClose}><Icon name="close"/></button>
+  </div></header>
+  <div className="utilities-inspector-view"><img src={image.src} alt={image.title} style={{width:(zoom*100)+'%'}}/></div>
+ </dialog>
 }
