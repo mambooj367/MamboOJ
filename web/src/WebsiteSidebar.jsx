@@ -41,10 +41,5 @@ export function WebsiteSidebar({session,profile,problems,stats,health,launcher,a
       </div>
     </Section>
     {topics.length>0&&<Section title={tr('Theo chủ đề')} link={tr('Xem tất cả')} to="problems"><div className="topics">{topics.map(([tag,count])=><Link key={tag} to={'problems?topic='+encodeURIComponent(tag)}><span>{tag}</span><span className="count">{count}</span></Link>)}</div></Section>}
-    <Section title={tr('Tiện ích')}><nav className="aside-body aside-links" aria-label={tr('Tiện ích')}>
-      <Link to="tools"><Icon name="pen" size={16}/>Whiteboard</Link>
-      <Link to="tools"><Icon name="graph" size={16}/>Graph Editor</Link>
-      <Link to="tools"><Icon name="columns" size={16}/>{tr('Không gian tiện ích')}</Link>
-    </nav></Section>
   </aside>
 }
