@@ -262,3 +262,5 @@ body *::-webkit-scrollbar{display:none}
 @media(max-width:570px){.website{--topbar-height:55px}.website .brand{width:clamp(68px,21vw,104px);height:43px}}
 
 .form-stack .remember-login{display:flex;align-items:center;gap:9px;cursor:pointer}.remember-login input[type=checkbox]{width:18px;height:18px;margin:0;accent-color:var(--accent)}
+
+.results-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}.results-toggle{width:28px;height:28px;flex:none}.results-toggle svg{pointer-events:none}
