@@ -1,40 +1,106 @@
-.desktop-topbar{flex-wrap:wrap;height:auto;min-height:64px;padding-block:6px}
-.desktop-topbar nav{display:flex;flex-wrap:wrap;gap:6px}
-.desktop-brand-row{display:flex;align-items:center;flex:none;padding:8px clamp(18px,3vw,42px);border-bottom:1px solid var(--line);background:var(--sidebar)}
-.desktop-brand{width:190px;height:84px}
-@media(max-width:570px){.desktop-brand{width:150px;height:68px}.desktop-brand-row{padding:6px 12px}}
-.desktop-topbar [aria-current="page"]{border-color:var(--primary);color:var(--primary)}
-.desktop-main{max-width:none}
-.desktop-notices{padding:0 20px 12px;color:var(--muted);text-align:right;font-size:12px}
-#root:has(>:is(.desktop-whiteboard,.desktop-graph)){display:flex;flex-direction:column;height:100dvh}
-#root:has(>:is(.desktop-whiteboard,.desktop-graph))>.desktop-topbar{flex:none}
+/* Native title bar stays with Windows; the application chrome below is deliberately compact. */
+.utilities-desktop{--topbar-height:52px}
+.utilities-desktop body{background:var(--input);overflow-x:hidden}
+.utilities-desktop #root{display:flex;flex-direction:column;min-height:100dvh}
+.desktop-topbar{position:relative;flex:none;height:52px;min-height:52px;gap:12px;padding:0 14px;background:var(--panel);box-shadow:none}
+.desktop-topbar-start{display:flex;align-items:center;gap:20px;min-width:0}
+.desktop-topbar .desktop-brand{width:114px;height:42px}
+.desktop-topbar nav{display:flex;align-items:center;gap:3px;min-width:0}
+.desktop-tab{display:flex;align-items:center;justify-content:center;gap:8px;min-height:34px;padding:6px 12px;border-radius:6px;color:var(--muted);font-size:12px;font-weight:600;white-space:nowrap}
+.desktop-tab:hover{background:var(--raised);color:var(--text)}
+.desktop-tab[aria-current=page]{color:var(--primary);background:color-mix(in srgb,var(--accent) 16%,var(--panel))}
+.desktop-topbar-actions{gap:5px;margin-left:auto;flex-wrap:nowrap}
+.desktop-topbar .icon-btn{width:32px;height:32px;min-height:32px;background:transparent;border-color:transparent;border-radius:6px}
+.desktop-topbar .icon-btn:hover{background:var(--raised)}
+.desktop-settings-button{position:relative}
+.desktop-update-dot{position:absolute;right:3px;top:3px;width:6px;height:6px;border-radius:50%;background:var(--mint)}
+.desktop-menu{position:relative;z-index:10}
+.desktop-menu>summary{list-style:none;cursor:pointer}
+.desktop-menu>summary::-webkit-details-marker{display:none}
+.desktop-menu-panel{position:absolute;right:0;top:calc(100% + 10px);width:240px;padding:14px;display:grid;gap:14px;box-shadow:0 12px 32px #0006}
+.desktop-menu-panel>label{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:12px;color:var(--muted)}
+.desktop-menu-panel>.motion-toggle{justify-self:start;border-color:var(--line);padding-inline:10px;width:auto}
+.desktop-menu-panel>a{font-size:12px;color:var(--muted)}
+.desktop-menu-panel>a:hover{color:var(--primary)}
+.desktop-main{max-width:none;width:100%;margin:0;padding:12px}
+#root:has(>:is(.desktop-whiteboard,.desktop-graph)){height:100dvh}
 .desktop-main:is(.desktop-whiteboard,.desktop-graph){display:flex;flex:1;min-height:0;width:100%;margin:0;padding:0}
-.desktop-whiteboard>.whiteboard{display:flex;flex:1;flex-direction:column;min-width:0;min-height:0;border-radius:0}
-.desktop-whiteboard .whiteboard-stage{flex:1;min-height:0}
-.desktop-whiteboard .whiteboard-canvas{position:absolute;inset:0;height:100%}
-
-.desktop-main.desktop-graph{padding:12px}
-.desktop-graph>.graph-editor{
-  flex:1;min-width:0;min-height:0;align-items:stretch;gap:12px;
-  grid-template-columns:minmax(0,1fr) minmax(255px,310px);
-  grid-template-rows:minmax(0,1fr);
+.desktop-whiteboard>.whiteboard{flex:1;min-width:0;min-height:0;border:0;border-radius:0}
+.whiteboard-clean{position:relative;isolation:isolate;display:flex;flex-direction:column;box-shadow:none;background:var(--input)}
+.whiteboard-clean .whiteboard-stage{flex:1;min-height:0}
+.whiteboard-clean .whiteboard-canvas{position:absolute;inset:0;height:100%;background-color:var(--bg)}
+.whiteboard-clean .whiteboard-toolbar{display:contents}
+.whiteboard-clean .whiteboard-tool-label{display:none}
+.whiteboard-clean .whiteboard-tools,.whiteboard-clean .whiteboard-file-actions,
+.whiteboard-clean #whiteboard-pen-settings,.whiteboard-clean .whiteboard-eraser-settings,
+.whiteboard-clean .whiteboard-shapes,.whiteboard-clean .whiteboard-context{
+  position:absolute;z-index:2;border:1px solid var(--line);border-radius:11px;background:var(--panel);box-shadow:0 3px 14px #0003;
 }
-.desktop-graph .graph-workspace{display:flex;flex-direction:column;min-height:0;overflow:auto}
-.desktop-graph .graph-toolbar{flex:none}
-.desktop-graph .graph-stage{display:flex;flex-direction:column;flex:1;min-height:0}
-.desktop-graph .graph-canvas{flex:1;height:0;min-height:0;max-height:none}
-.desktop-graph .graph-data{min-height:0;overflow:auto}
-@media(max-width:710px){
-  .desktop-main.desktop-graph{padding:6px}
-  .desktop-graph>.graph-editor{
-    gap:6px;grid-template-columns:minmax(0,1fr);
-    grid-template-rows:minmax(0,1fr) minmax(0,36%);
-  }
+.whiteboard-clean .whiteboard-tools{left:16px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:5px;padding:5px}
+.whiteboard-clean .whiteboard-button{min-height:34px;min-width:34px;padding:5px 7px;border-radius:7px}
+.whiteboard-clean .whiteboard-button>svg{width:18px;height:18px}
+.whiteboard-clean .whiteboard-file-actions{left:50%;bottom:16px;transform:translateX(-50%);padding:5px;gap:4px;flex-wrap:nowrap}
+.whiteboard-clean .whiteboard-file-actions>:nth-child(3){margin-left:5px;border-left-color:var(--line)}
+.whiteboard-clean #whiteboard-pen-settings{top:14px;left:50%;transform:translateX(-50%);max-width:calc(100% - 120px);width:max-content}
+.whiteboard-clean #whiteboard-pen-settings .whiteboard-palette{background:none;padding:5px 8px;border:0;gap:6px 9px;justify-content:center}
+.whiteboard-clean .whiteboard-swatches{padding:0;border:0;background:none;gap:2px;flex-wrap:nowrap}
+.whiteboard-clean .whiteboard-swatch,.whiteboard-clean .whiteboard-picker{width:26px;height:30px}
+.whiteboard-clean .whiteboard-swatch>span,.whiteboard-clean .whiteboard-picker>span{width:20px;height:20px;border-radius:5px}
+.whiteboard-clean .whiteboard-width{font-size:11px;gap:6px}
+.whiteboard-clean .whiteboard-width input{width:60px}
+.whiteboard-clean .whiteboard-memory-menu>summary{display:flex;min-width:30px;min-height:30px}
+.whiteboard-clean .whiteboard-memory{position:absolute;top:calc(100% + 12px);right:0;z-index:3;min-width:210px;padding:7px;box-shadow:0 4px 16px #0004}
+.whiteboard-clean .whiteboard-eraser-settings{top:14px;left:50%;transform:translateX(-50%);padding:9px 12px;max-width:calc(100% - 110px);width:max-content;border-bottom:1px solid var(--line)}
+.whiteboard-clean .whiteboard-eraser-settings small{display:none}
+.whiteboard-clean .whiteboard-shapes:not([hidden]){top:70px;left:75px;max-width:calc(100% - 95px);padding:10px;gap:8px}
+.whiteboard-clean .whiteboard-footer{display:contents}
+.whiteboard-clean .whiteboard-context{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;bottom:70px;left:50%;transform:translateX(-50%);padding:5px;max-width:calc(100% - 150px);width:max-content;gap:7px}
+.whiteboard-clean .whiteboard-context:empty{display:none}
+.whiteboard-clean .whiteboard-zoom{position:absolute;right:16px;bottom:16px;z-index:2;padding:5px;border:1px solid var(--line);border-radius:10px;background:var(--panel);box-shadow:0 3px 14px #0003;flex-wrap:nowrap}
+.whiteboard-clean .whiteboard-text-format{gap:6px}
+.whiteboard-clean .whiteboard-save-options{inset:auto 0 calc(100% + 8px) auto;min-width:230px}
+.whiteboard-clean>.notice{position:absolute;top:80px;left:75px;right:20px;z-index:3;margin:0}
+.whiteboard-clean .whiteboard-empty{font-size:12px;opacity:.65}
+/* The embedded workspace uses the same controls without obscuring its neighbour. */
+.utilities-desktop .problem-tool-content>.whiteboard-clean{height:100%;min-height:190px;overflow:hidden}
+.utilities-desktop .problem-tool-content .whiteboard-clean .whiteboard-tools{left:8px;gap:2px}
+.utilities-desktop .problem-tool-content .whiteboard-clean #whiteboard-pen-settings{max-width:calc(100% - 76px);top:9px;left:calc(50% + 18px)}
+.utilities-desktop .problem-tool-content .whiteboard-clean .whiteboard-palette{padding:5px;gap:5px}
+.utilities-desktop .problem-tool-content .whiteboard-clean .whiteboard-swatches{flex-wrap:wrap;justify-content:center}
+.utilities-desktop .problem-tool-content .whiteboard-clean .whiteboard-file-actions{bottom:9px}
+.utilities-desktop .problem-tool-content .whiteboard-clean .whiteboard-zoom{bottom:9px;right:8px;padding:3px}
+.utilities-desktop .problem-tool-content .whiteboard-clean .whiteboard-context{bottom:101px;max-width:calc(100% - 76px);left:calc(50% + 18px)}
+.utilities-desktop .problem-tool-content .whiteboard-clean .whiteboard-file-actions{bottom:55px;left:calc(50% + 18px)}
+/* Graph tools also float above an uninterrupted canvas. Data opens on demand. */
+.desktop-graph>.graph-editor{position:relative;display:flex;flex:1;min-width:0;min-height:0;align-items:stretch;gap:0}
+.desktop-graph .graph-workspace{position:relative;display:flex;flex:1;min-width:0;min-height:0;border:0;border-radius:0;overflow:hidden;box-shadow:none}
+.desktop-graph .graph-toolbar{position:absolute;top:14px;left:50%;transform:translateX(-50%);z-index:3;display:flex;flex-wrap:nowrap;padding:5px;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 3px 14px #0003}
+.desktop-graph .graph-modes{padding:0;background:none;border:0;flex-wrap:nowrap}
+.desktop-graph .graph-mode-button{min-width:34px;min-height:34px;justify-content:center;padding:6px}
+.desktop-graph .graph-mode-button>span{display:none}
+.desktop-graph .graph-stage{flex:1;padding:0;min-width:0;min-height:0}
+.desktop-graph .graph-canvas{position:absolute;inset:0;height:100%;width:100%;min-height:0;max-height:none}
+.desktop-graph .graph-palette{inset:70px 16px auto auto;height:auto;max-width:calc(100% - 32px);border:1px solid var(--line);border-radius:10px;background:var(--panel);grid-template-columns:1fr auto;grid-template-areas:"label custom" "swatches swatches";padding:9px}
+.desktop-graph .graph-palette .graph-swatches{grid-template-columns:repeat(13,minmax(16px,28px))}
+.desktop-graph .graph-viewport-actions{padding:5px;border:1px solid var(--line);border-radius:10px;background:var(--panel);gap:2px}
+.desktop-graph .graph-viewport-actions .icon-btn{width:34px;height:34px;border:0;background:none}
+.desktop-graph .graph-data:not([hidden]){position:absolute;inset:70px 16px 70px auto;z-index:4;width:min(310px,calc(100% - 32px));margin:0;overflow:auto;box-shadow:0 8px 28px #0005}
+.desktop-graph .graph-data .panel-title{position:sticky;top:0;z-index:1;background:var(--panel)}
+@media(max-width:800px){
+  .desktop-tab>span{display:none}.desktop-tab{width:34px;padding:6px}.desktop-topbar-start{gap:15px}
+  .desktop-main{padding:8px}.whiteboard-clean .whiteboard-width{flex-wrap:nowrap}
 }
-@media(max-width:710px) and (max-height:590px){
-  .desktop-graph .graph-stage{padding-top:0}
+@media(max-width:570px){
+  .desktop-topbar{padding:0 8px;gap:6px}.desktop-topbar-start{gap:10px}.desktop-topbar .desktop-brand{width:96px;height:40px}
+  .whiteboard-clean .whiteboard-tools{left:8px}.whiteboard-clean #whiteboard-pen-settings{max-width:calc(100% - 75px);left:calc(50% + 22px)}
+  .whiteboard-clean .whiteboard-swatches{flex-wrap:wrap;justify-content:center}.whiteboard-clean #whiteboard-pen-settings .whiteboard-palette{padding:4px}
+  .whiteboard-clean .whiteboard-file-actions{bottom:10px;left:calc(50% + 20px)}
+  .whiteboard-clean .whiteboard-zoom{bottom:58px;right:8px;padding:3px}
+  .whiteboard-clean .whiteboard-context{bottom:106px;max-width:calc(100% - 80px);left:calc(50% + 24px)}
+  .whiteboard-clean .whiteboard-eraser-settings{left:calc(50% + 20px);max-width:calc(100% - 80px);padding:8px}
+  .desktop-graph .graph-toolbar{gap:4px;max-width:calc(100% - 16px)}.desktop-graph .graph-mode-button{min-width:30px;padding:4px}
 }
-
+@media(hover:hover){.utilities-desktop .icon-btn:not(:active,:disabled):hover{translate:none}}
 .desktop-update-dialog{
   width:min(560px,calc(100% - 32px));max-height:calc(100dvh - 32px);margin:auto;
   overflow:auto;overscroll-behavior:contain;color:var(--text);
@@ -58,3 +124,12 @@
 .desktop-update-notes ul{margin:6px 0 0;padding-inline-start:24px}
 .desktop-update-progress progress{width:100%;accent-color:var(--accent)}
 .desktop-update-badge{color:var(--mint);font-size:11px}
+
+.utilities-desktop #root:has(>.desktop-main>.problem-workspace){height:100dvh}
+.utilities-desktop .desktop-main:has(>.problem-workspace){flex:1;min-height:0;display:flex}
+.utilities-desktop .desktop-main>.problem-workspace{flex:1;min-width:0;min-height:0}
+.utilities-desktop .desktop-main .problem-workspace-layout.is-standalone{height:100%;min-height:0;grid-template-rows:40px minmax(0,1fr)}
+.utilities-desktop .is-standalone>.problem-tools-area{height:auto;min-height:0;margin:0;align-self:stretch}
+.utilities-desktop .is-standalone>.problem-workspace-heading{min-height:0;padding-bottom:6px}
+.utilities-desktop .is-standalone .page-title h1{font-size:13px;color:var(--muted);font-weight:600}
+.utilities-desktop .is-standalone .problem-tool-content{overflow:hidden}

@@ -2,9 +2,10 @@ import React,{useEffect,useLayoutEffect} from 'react'
 import {createRoot} from 'react-dom/client'
 import {LanguageProvider,useLanguage} from './language'
 import {MotionProvider} from './motion'
-import {MotionToggle,Theme} from './ui'
+import {MotionToggle} from './ui'
 import './style.css'
 import './interface.css'
+import './website.css'
 import './utilitiesPrivacy.css'
 
 function PolicySettings(){
@@ -25,7 +26,7 @@ function PolicySettings(){
     }}>
       <option value="vi">Tiếng Việt</option><option value="en">English</option>
     </select>
-    <Theme/><MotionToggle/>
+    <MotionToggle/>
   </>
 }
 

@@ -1,13 +1,15 @@
 {
-  "version": "1.1.16",
+  "version": "1.1.17",
   "changelog": {
     "vi": [
-      "Cập nhật header và biểu tượng nho mới do chủ dự án cung cấp.",
-      "Cập nhật icon cửa sổ, taskbar và file EXE; giữ nguyên dữ liệu và bố cục Utilities."
+      "Giao diện Utilities gọn hơn với thanh công cụ nổi và vùng vẽ rộng toàn cửa sổ.",
+      "Graph Editor mở danh sách cạnh theo yêu cầu; dùng giao diện tối màu tím thống nhất.",
+      "Giữ nguyên bản nháp, dữ liệu, phím tắt và các công cụ hiện có."
     ],
     "en": [
-      "Update the header and grape icon using the project owner’s latest artwork.",
-      "Refresh window, taskbar and executable icons while preserving Utilities data and layout."
+      "Streamline Utilities with floating toolbars and a full-window drawing area.",
+      "Open Graph Editor edge data on demand and use a consistent purple dark theme.",
+      "Preserve drafts, data, keyboard shortcuts and existing tools."
     ]
   }
 }

@@ -1,9 +1,11 @@
 import {BrandLogo} from './BrandLogo'
+import {WebsiteSidebar} from './WebsiteSidebar'
+import {go} from './route'
 import {LanguageProvider,useLanguage} from './language'
 import React,{lazy,Suspense,useEffect,useMemo,useState} from 'react'
 import {createRoot} from 'react-dom/client'
 import {db,profilePath,readRoute,rows,rpc,useLoad,value} from './api'
-import {Alert,Empty,Icon,Link,MemberName,MotionToggle,Theme} from './ui'
+import {Alert,Empty,Icon,Link,MemberName,MotionToggle} from './ui'
 import {Home,Problemset} from './Problems'
 import {Contest,Members,Standings} from './Community'
 import {Account} from './Account'
@@ -13,10 +15,11 @@ import {VisitCaptcha} from './VisitCaptcha'
 import {PolicyLinks,SitePolicy,policyTitles} from './SitePolicies'
 import {ContentMotion} from './ContentMotion'
 import {MotionProvider} from './motion'
-import {JudgeLauncherSetup,JudgePowerButton,useJudgeLauncher} from './JudgeLauncher'
+import {JudgeLauncherSetup,useJudgeLauncher} from './JudgeLauncher'
 import {canonicalProblemSlug,examFolders,isNctProblem,isTddlProblem,localizeProblem,meetInMiddleFolder,nctFolder,problemSlugAliases,tddlDongFolder,tddlFolders,tddlNDungFolder,tddlProblemFolder,tddlRoot,tddlThuanFolder} from './problemMetadata'
 import './style.css'
 import './interface.css'
+import './website.css'
 
 const nav=[['','Tổng quan','home'],['problems','Kho bài','book'],['submissions','Bài nộp','code'],['contests','Kỳ thi','cup'],['standings','Xếp hạng','bars'],['members','Thành viên','search'],['tools','Tiện ích','layers']]
 const labels=Object.fromEntries(nav.map(([path,label])=>[path,label]))
@@ -54,10 +57,8 @@ async function activeProblems(userId){
 function App(){
  const {tr,language,setLanguage}=useLanguage()
 
- const [route,setRoute]=useState(readRoute),[session,setSession]=useState(null),[expanded,setExpanded]=useState(false)
- const [compact,setCompact]=useState(()=>window.matchMedia('(max-width:825px)').matches)
- const [sidebarOpen,setSidebarOpen]=useState(true)
- const navigationOpen=compact?expanded:sidebarOpen
+ const [route,setRoute]=useState(readRoute),[session,setSession]=useState(null)
+ const [siteSearch,setSiteSearch]=useState('')
  const [authError,setAuthError]=useState('')
  const [authReady,setAuthReady]=useState(!db)
  const [page='',id]=route.parts, contestId=route.params.get('contest')
@@ -75,12 +76,6 @@ function App(){
  const detailFolder=tddlProblemFolder(id)
  const showFolderDetail=canViewTddl&&(page==='problems'||page==='submit')&&!contestId&&catalogFolders.includes(detailFolder)
  const statementFolder=showFolderCatalog?folder:showFolderDetail?detailFolder:null
- useEffect(()=>{
-   const media=window.matchMedia('(max-width:825px)')
-   function resize(){setCompact(media.matches);setExpanded(false)}
-   media.addEventListener('change',resize)
-   return ()=>media.removeEventListener('change',resize)
- },[])
  useEffect(()=>{
   function change(){
     const next=readRoute()
@@ -166,8 +161,6 @@ function App(){
    }
  },[progressUser],progressUser?8000:0,{keepData:true})
  const stats=progress.data?.userId===progressUser?progress.data:null
- const judgeStatus=!db?tr('Chưa kết nối'):health.data?.online?'Judge Online':health.data?'Judge Offline':tr('Chưa có tín hiệu')
- const refreshLabel=tr('Làm mới trạng thái trình chấm')
  const shouldLoadDetail=!!db&&authReady&&(page==='problems'||page==='submit')&&validId(id)
    &&(!tddlRoute||canViewTddl)&&(!nctRoute||canViewNct)&&(!!userId||page==='problems'&&isCses)
  const selected=useLoad(async()=>{
@@ -241,7 +234,8 @@ function App(){
      default:return <><Empty>{tr("Trang không tồn tại.")}</Empty><Link className="button" to="">{tr("Về tổng quan")}</Link></>
    }
  }
- const links=[...nav,[profilePath(profile),'Hồ sơ','user'],...(profile?.is_admin?[['admin','Quản trị','gear']]:[]),['credits',policyTitles.credits,'list']]
+ const links=[...nav,...(profile?.is_admin?[['admin','Quản trị','gear']]:[])]
+ const wideContent=page==='tools'||Boolean(id&&(page==='problems'||page==='submit'))
  const confirmingEmail=page==='account'&&id==='confirm-email'
  const finishingEmail=page==='account'&&['activate','reset','change-password'].includes(id)
  const ownEmailStatus=emailStatus.data?.userId===userId?emailStatus.data:null
@@ -251,54 +245,42 @@ function App(){
      checking={!authReady||!confirmingEmail&&!ownEmailStatus&&!emailStatus.error}
      failed={Boolean(emailStatus.error)} refresh={emailStatus.refresh}/>
  }
- return <div className={'shell'+(navigationOpen?'':' navigation-closed')}>
+ return <div className="shell website-shell">
    <a className="skip" href="#main-content" onClick={e=>{e.preventDefault();document.getElementById('main-content').focus()}}>{tr("Chuyển đến nội dung")}</a>
-   <header className="topbar">
-    <div className="topbar-start">
-      <Link className="brand" to=""><BrandLogo/></Link>
-      <button type="button" className="icon-btn navigation-toggle" aria-label={tr(navigationOpen?'Đóng điều hướng':'Mở điều hướng')}
-        title={tr(navigationOpen?'Đóng điều hướng':'Mở điều hướng')} aria-controls="navigation" aria-expanded={navigationOpen}
-        onClick={()=>compact?setExpanded(value=>!value):setSidebarOpen(value=>!value)}><Icon name="menu"/></button>
-      <span className="breadcrumb"><strong>{title}</strong></span>
-    </div>
-    <div className="top-actions">
-      <select className="language-select" aria-label={tr('Ngôn ngữ')} value={language} onChange={e=>setLanguage(e.target.value)}><option value="vi">Tiếng Việt</option><option value="en">English</option></select>
-      <Theme/><MotionToggle/>
-      <Link className="button secondary account-button" to={accountTarget} title={session?tr('Tài khoản'):tr('Đăng nhập')}><Icon name="user" size={17}/><MemberName member={profile} fallback={session?tr("Tài khoản"):tr("Đăng nhập")}/></Link>
-    </div>
+   <header className="site-masthead">
+     <Link className="brand" to="" aria-label="MamboOJ"><BrandLogo/></Link>
+     <div className="site-account">
+       <div className="top-actions">
+         <select className="language-select" aria-label={tr('Ngôn ngữ')} value={language} onChange={e=>setLanguage(e.target.value)}><option value="vi">Tiếng Việt</option><option value="en">English</option></select>
+         <MotionToggle/>
+       </div>
+       <div className="site-account-links">
+         <Link to={session?profilePath(profile):accountTarget} className="textlink"><MemberName member={profile} fallback={tr(session?'Hồ sơ':'Đăng nhập')}/></Link>
+         <span aria-hidden="true">|</span>
+         <Link className="textlink" to={session?'account':'account/signup'}>{tr(session?'Tài khoản':'Đăng ký')}</Link>
+       </div>
+     </div>
    </header>
-   <aside className="sidebar" id="navigation" inert={navigationOpen?undefined:''}>
-    <nav aria-label={tr("Điều hướng chính")}>{links.map(([path,label,icon])=>{
-      const current=page===path||page==='profile'&&path.startsWith('profile/')
-      return <Link className={current?'nav-link selected':'nav-link'} aria-current={current?'page':undefined} key={path} to={path}
-        onClick={event=>{if(event.button===0&&!event.ctrlKey&&!event.metaKey&&!event.shiftKey&&!event.altKey)setExpanded(false)}}><Icon name={icon}/><span>{tr(label)}</span></Link>
-    })}</nav>
-    <div className="sidebar-bottom">
-      <div className={'state-dot '+(health.data?.online?'online':'')}/>
-      <span role="status">{judgeStatus}</span>
-      <div className="judge-actions">
-        <button type="button" className="icon-btn judge-refresh" onClick={health.refresh} disabled={!db||health.loading}
-          aria-label={refreshLabel} title={health.loading&&db?tr('Đang tải…'):refreshLabel} aria-busy={health.loading&&Boolean(db)}><Icon name="refresh" size={15}/></button>
-        <JudgePowerButton launcher={launcher}/>
-      </div>
-      {health.error?<small className="judge-note" role="status">{tr('Không kiểm tra được trình chấm.')}</small>:
-        launcher.visible&&launcher.note&&<div className="judge-note">
-          <small role="status">{tr(launcher.note)}</small>
-          <button type="button" className="icon-btn judge-note-close" onClick={launcher.dismissNote}
-            aria-label={tr('Đóng thông báo')} title={tr('Đóng thông báo')}><Icon name="close" size={14}/></button>
-        </div>}
-    </div>
-   </aside>
-   {compact&&<button type="button" aria-label={tr("Đóng điều hướng")} inert={expanded?undefined:''} onClick={()=>setExpanded(false)} className="mobile-overlay"/>}
-   <div className="content">
-    <main id="main-content" className="main" tabIndex={-1}>
-     <Alert>{authError||member.error||(list.error?tr("Không tải được kho bài. Hãy thử lại sau."):'')}</Alert>
-     <Suspense fallback={<Empty>{tr("Đang tải…")}</Empty>}>
-      <ContentMotion revision={motionRevision} ready={!loadingProblem&&!loadingProblemset&&!csesId} className="route-content">{content()}</ContentMotion>
-     </Suspense>
-     <footer><PolicyLinks/></footer>
-    </main>
+   <div className="site-navigation">
+     <nav id="navigation" aria-label={tr("Điều hướng chính")}>{links.map(([path,label])=>{
+       const current=page===path
+       return <Link className={'nav-link'+(current?' selected':'')} aria-current={current?'page':undefined} key={path} to={path}>{tr(label)}</Link>
+     })}</nav>
+     <form className="site-search" role="search" onSubmit={event=>{event.preventDefault();go('problems?q='+encodeURIComponent(siteSearch.trim()))}}>
+       <input aria-label={tr('Tìm bài')} placeholder={tr('Tìm bài')} value={siteSearch} onChange={event=>setSiteSearch(event.target.value)}/>
+       <button type="submit" aria-label={tr('Tìm bài')}><Icon name="search" size={16}/></button>
+     </form>
    </div>
+   <div className={'site-columns'+(wideContent?' site-columns-wide':'')}>
+     <main id="main-content" className="main" tabIndex={-1}>
+       <Alert>{authError||member.error||(list.error?tr("Không tải được kho bài. Hãy thử lại sau."):'')}</Alert>
+       <Suspense fallback={<Empty>{tr("Đang tải…")}</Empty>}>
+         <ContentMotion revision={motionRevision} ready={!loadingProblem&&!loadingProblemset&&!csesId} className="route-content">{content()}</ContentMotion>
+       </Suspense>
+     </main>
+     {!wideContent&&<WebsiteSidebar {...shared} problems={problems} stats={stats} health={health} launcher={launcher} accountTarget={accountTarget}/>}
+   </div>
+   <footer className="site-footer"><span>MamboOJ</span><PolicyLinks/></footer>
  </div>
 }
 

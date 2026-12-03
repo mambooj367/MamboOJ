@@ -1,9 +1,14 @@
 import {useLanguage} from './language'
-import React,{useEffect,useState} from 'react'
+import React from 'react'
 import {go,href} from './route'
 import {validRating} from './problemMetadata'
 import {ratingAppearance} from './memberRating'
 import {useMotion} from './motion'
+
+// All application surfaces now use MamboOJ's dark palette. Ignore legacy light preferences.
+document.documentElement.dataset.theme='dark'
+try{localStorage.removeItem('mambo.theme')}catch{}
+
 const paths={
  flipHorizontal:'M12 3v18M8 5 3 19h5zM16 5l5 14h-5z',
  flipVertical:'M3 12h18M5 8l14-5v5zM5 16l14 5v-5z',
@@ -67,10 +72,6 @@ export function Gate({session,profile}){
  if(!session)return <div className="panel callout"><Icon name="user" size={34}/><h2>{tr("Đăng nhập để tiếp tục")}</h2><p>{tr("Lịch sử nộp bài và tiến độ được lưu theo tài khoản.")}</p><Link className="button" to="account">{tr("Đăng nhập")}</Link></div>;if(!profile?.enabled)return <Alert>{profile?.rejected?tr("Yêu cầu tham gia Beta của tài khoản đã bị từ chối."):tr("Tài khoản đang chờ quản trị viên duyệt quyền tham gia Beta.")}</Alert>;return null}
 export function PageTitle({title,subtitle,action}){return <div className="page-title"><div><h1>{title}</h1>{subtitle&&<p>{subtitle}</p>}</div>{action}</div>}
 export function Section({title,link,to,children}){return <section className="panel"><div className="panel-title"><h2>{title}</h2>{link&&<Link className="textlink" to={to}>{link}</Link>}</div>{children}</section>}
-export function Theme(){
- const {tr}=useLanguage()
- const [dark,setDark]=useState(()=>localStorage.getItem('mambo.theme')!=='light');useEffect(()=>{document.documentElement.dataset.theme=dark?'dark':'light';localStorage.setItem('mambo.theme',dark?'dark':'light')},[dark]);return <button className="icon-btn" onClick={()=>setDark(!dark)} aria-label={dark?tr("Giao diện sáng"):tr("Giao diện tối")} title={dark?tr("Giao diện sáng"):tr("Giao diện tối")}><Icon name={dark?'sun':'moon'}/></button>}
-
 export function MotionToggle(){
   const {tr}=useLanguage()
   const {reduced,toggle}=useMotion()

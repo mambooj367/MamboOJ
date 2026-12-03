@@ -1,7 +1,6 @@
 *{box-sizing:border-box}
 html{--topbar-height:96px;scroll-padding-top:calc(var(--topbar-height) + 8px)}
 :root{font-family:Inter,system-ui,sans-serif;font-synthesis:none;color-scheme:dark;--bg:#100e19;--sidebar:#151222;--panel:#1b172a;--raised:#221d34;--line:#302843;--text:#f5effc;--muted:#aaa0be;--primary:#bda1ff;--accent:#7244e5;--accent-light:#875cf0;--mint:#6adbbc;--gold:#ffd17c;--rose:#ff96ad;--input:#151222;--shadow:#0b0916}
-:root[data-theme=light]{color-scheme:light;--bg:#f5f1fc;--sidebar:#fff;--panel:#fff;--raised:#f3eefc;--line:#e0d6ee;--text:#221833;--muted:#625672;--primary:#6834c8;--accent:#6e3ad6;--accent-light:#5c2abf;--mint:#086c55;--gold:#865600;--rose:#a32043;--input:#faf8ff;--shadow:#e8e1f1}
 body{margin:0;background:var(--bg);color:var(--text);font-size:15px;line-height:1.5}
 a{color:inherit;text-decoration:none}button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}button:disabled{cursor:not-allowed;opacity:.48}
@@ -76,7 +75,6 @@ tr:last-child td{border:0}td small{display:block;margin-top:2px}
 .problem-link{font-weight:680;color:var(--text)}.problem-link:hover{color:var(--primary)}
 tr[data-returned-problem]>td{background:color-mix(in srgb,#f6c343 27%,var(--panel))}
 :root{--problem-status-solved:#49c967;--problem-status-mark:#121922;--problem-status-active:#eec65b;--problem-status-attempted:#f26b7b}
-:root[data-theme=light]{--problem-status-solved:#21883e;--problem-status-mark:#fff;--problem-status-active:#8e6100;--problem-status-attempted:#b32941}
 .problem-status{display:inline-block;width:18px;height:18px;margin-inline-start:6px;vertical-align:middle}
 .page-title .problem-status{width:clamp(20px,.55em,32px);height:clamp(20px,.55em,32px);margin-inline-start:.22em;vertical-align:.1em}
 .problem-status[data-state=solved]{color:var(--problem-status-solved)}
@@ -227,14 +225,6 @@ select{appearance:none;padding-right:30px;background-image:linear-gradient(45deg
 .rating-grandmaster{color:#ff7474}
 .standing-highlight td{background:color-mix(in srgb,#ffd14e 40%,var(--panel))}
 .standing-highlight td:first-child{box-shadow:3px 0 0 #ffd14e inset}
-[data-theme=light] .rating-unrated,[data-theme=light] .rating-newbie{color:#625b6d}
-[data-theme=light] .rating-pupil{color:#317046}
-[data-theme=light] .rating-specialist{color:#096d79}
-[data-theme=light] .rating-specialist:is(.member-handle,.member-rating,.rating-rank-title){color:#00758a}
-[data-theme=light] .rating-expert{color:#3458a6}
-[data-theme=light] .rating-candidate{color:#863b94}
-[data-theme=light] .rating-master{color:#925211}
-[data-theme=light] .rating-grandmaster{color:#a62a43}
 @media(max-width:670px){.member-directory{grid-template-columns:minmax(0,1fr)}}
 
 :is(.graph-editor,.whiteboard) [data-tone=gold]{color:#f3ca72}
@@ -242,11 +232,6 @@ select{appearance:none;padding-right:30px;background-image:linear-gradient(45deg
 :is(.graph-editor,.whiteboard) [data-tone=sky]{color:#84c8f6}
 :is(.graph-editor,.whiteboard) [data-tone=indigo]{color:#a99cf5}
 :is(.graph-editor,.whiteboard) [data-tone=rose]{color:#f699b6}
-[data-theme=light] :is(.graph-editor,.whiteboard) [data-tone=gold]{color:#8b6816}
-[data-theme=light] :is(.graph-editor,.whiteboard) [data-tone=lime]{color:#62800c}
-[data-theme=light] :is(.graph-editor,.whiteboard) [data-tone=sky]{color:#206e9c}
-[data-theme=light] :is(.graph-editor,.whiteboard) [data-tone=indigo]{color:#5141a5}
-[data-theme=light] :is(.graph-editor,.whiteboard) [data-tone=rose]{color:#a83b69}
 
 /* Hide scrollbars inside panels and fields while keeping their content scrollable. */
 :root{scrollbar-width:thin}
@@ -261,6 +246,6 @@ body *::-webkit-scrollbar{display:none}
 .website .brand{width:220px;height:104px}
 @media(max-width:570px){.website{--topbar-height:55px}.website .brand{width:clamp(68px,21vw,104px);height:43px}}
 
-.form-stack .remember-login{display:flex;align-items:center;gap:9px;cursor:pointer}.remember-login input[type=checkbox]{width:18px;height:18px;margin:0;accent-color:var(--accent)}
+.form-stack label.remember-login{display:flex;align-items:center;gap:9px;cursor:pointer}.remember-login>span{white-space:nowrap}.remember-login input[type=checkbox]{flex:none;width:18px;height:18px;margin:0;accent-color:var(--accent)}
 
 .results-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}.results-toggle{width:28px;height:28px;flex:none}.results-toggle svg{pointer-events:none}
