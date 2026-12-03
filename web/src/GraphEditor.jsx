@@ -231,12 +231,12 @@ function GraphEditorView({embedded,hideHeading,startBlank,storage}){
             </button>
             {embedded&&<>
               <button type="button" className="graph-mode-button" aria-label={tr('Danh sách cạnh')} title={tr('Danh sách cạnh')}
-                aria-expanded={showData} aria-controls="graph-tool-data" onClick={()=>{setShowData(value=>!value);setShowPalette(false)}}>
+                aria-expanded={showData} aria-controls="graph-tool-data" onClick={()=>{setShowData(value=>!value)}}>
                 <Icon name="list" size={16}/>
               </button>
               <button type="button" className="graph-mode-button" aria-label={tr('Màu của phần tử')} title={tr('Màu của phần tử')}
                 aria-expanded={showPalette&&Boolean(paletteLabel)} disabled={!paletteLabel}
-                onClick={()=>{setShowPalette(value=>!value);setShowData(false)}}><Icon name="palette" size={16}/></button>
+                onClick={()=>{setShowPalette(value=>!value)}}><Icon name="palette" size={16}/></button>
             </>}
           </div>
         </div>

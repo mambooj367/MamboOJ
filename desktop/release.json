@@ -1,11 +1,11 @@
 {
-  "version": "1.2.1",
+  "version": "1.2.2",
   "changelog": {
     "vi": [
-      "Thêm icon và logo chữ MamboOJ vào đầu hộp cập nhật phần mềm."
+      "Chuyển công cụ đồ thị sang trái, bảng màu lên đầu và cho phép mở đồng thời bảng màu với danh sách cạnh."
     ],
     "en": [
-      "Show the MamboOJ icon and wordmark at the top of Software Update."
+      "Move graph tools to the left and colors to the top; allow colors and the edge list to stay open together."
     ]
   }
 }
