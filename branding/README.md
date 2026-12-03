@@ -1,12 +1,12 @@
 # Bộ nhận diện MamboOJ
 
-Hai PNG do chủ dự án tự thiết kế, nhận từ `Downloads.rar` ngày 02/12/2026.
+Hai PNG do chủ dự án tự thiết kế, nhận từ `IMG.rar` ngày 03/12/2026.
 Không vẽ lại, đổi màu, thay đường nét, thêm chữ hoặc trang trí.
 
 | Master giữ nguyên byte | Tên trong gói đính kèm | SHA-256 |
 | --- | --- | --- |
-| `masters/header.png` (1029 × 470) | `header.png` | `a882d51c185b4099510705b56602ef00fe343cdbefabea0e7de4d3da5d371f0b` |
-| `masters/icon.png` (512 × 512) | `icon.png` | `c80df37af778c276a37175d301cc60f23a743280bc3c09cd96103d2ea9680309` |
+| `masters/header.png` (1745 × 597) | `IMG/header.png` | `3fc47cb13a06cba8bfc268ce7e19017693b341096da4e9fd35be02a91b386f43` |
+| `masters/icon.png` (263 × 276) | `IMG/icon.png` | `be0d8fb124252c2490a60ddb2f5038025a602459f123fd937b9859b3d1d7bce7` |
 
 ## Tạo lại tài nguyên
 
@@ -24,7 +24,7 @@ Icon được bỏ phần lề hoàn toàn trong suốt khi tính khung hình, g
 nội dung có alpha, thu phóng đồng dạng bằng LANCZOS và đặt giữa canvas RGBA.
 Mỗi cạnh có lề tối thiểu khoảng 6,25%. Không thêm nền đặc hoặc chỉnh màu.
 Các frame ICO được tạo độc lập từ master, không thu nhỏ nối tiếp qua nhiều cỡ.
-Biểu tượng mới có bố cục vuông; script giữ đầy đủ nét vẽ và khoảng cách an toàn với mép ảnh.
+Biểu tượng gốc 263 × 276 px được đặt giữa canvas vuông hoặc dọc, giữ nguyên tỉ lệ, nét vẽ và khoảng cách an toàn với mép ảnh.
 
 Đầu ra:
 
@@ -99,7 +99,7 @@ Chọn tùy chọn chỉ dùng ảnh listing đã upload nếu muốn Store ưu 
 này thay cho ảnh lấy từ package. Lưu từng ngôn ngữ và kiểm tra preview.
 
 4. Phần **Packages** dùng MSIX tương ứng khi bạn cho phép phát hành một phiên
-   bản mới. PR này giữ phiên bản **1.1.13 / 1.1.13.0**; không tự tăng để thay
+   bản mới. PR này giữ phiên bản **1.1.16 / 1.1.16.0**; không tự tăng để thay
    thế một package cùng phiên bản đã được Store nhận trước đó. Nếu Store
    yêu cầu số phiên bản cao hơn, chỉ tăng khi bạn phê duyệt việc phát hành.
 5. Tự kiểm tra submission rồi gửi chứng nhận khi sẵn sàng. Workflow không

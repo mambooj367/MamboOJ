@@ -6,13 +6,13 @@
   "display": "browser",
   "icons": [
     {
-      "src": "/icon-192.png?v=cde6ba7f0877",
+      "src": "/icon-192.png?v=e119c36f67d1",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/icon-512.png?v=cde6ba7f0877",
+      "src": "/icon-512.png?v=e119c36f67d1",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"

@@ -4,7 +4,7 @@ Trang `/#/credits` ghi công cho hình ảnh, đề bài, font và thư viện. 
 
 | Tài nguyên | Nguồn đối chiếu | Thông tin cần bổ sung |
 | --- | --- | --- |
-| `branding/masters/header.png`, `icon.png` | Hai PNG do chủ dự án tự thiết kế, cung cấp trong `Downloads.rar` ngày 02/12/2026 | Giữ nguyên file gốc; xem `branding/README.md` |
+| `branding/masters/header.png`, `icon.png` | Hai PNG do chủ dự án tự thiết kế, cung cấp trong `IMG.rar` ngày 03/12/2026 | Giữ nguyên file gốc; xem `branding/README.md` |
 | Favicon, `desktop/resources/app.ico`, tài nguyên MSIX và Store listing | Sinh từ hai master bằng `scripts/generate-branding.py` | Không vẽ lại hoặc đổi màu |
 | `mambo-orz-track.webp` | Bản chuyển đổi từ ảnh `mambo-san-chay-hoang-hon.png` tạo cho dự án | Nguồn tham chiếu nếu có sử dụng tài nguyên của bên thứ ba |
 | `stickers/chibi.png`, `meme.png`, `pose.png` | Trùng tệp xuất từ ChatGPT trong gói ảnh được cung cấp | Nguồn hình mẫu nếu có |
