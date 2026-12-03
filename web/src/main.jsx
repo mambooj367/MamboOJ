@@ -105,8 +105,18 @@ function App(){
      if(error)setAuthError(error.message);else setSession(data.session)
      setAuthReady(true)
    })
-   const {data:{subscription}}=db.auth.onAuthStateChange((event,next)=>{
-     if(alive){setSession(next);setAuthReady(true);if(event==='SIGNED_OUT')setAuthError('')}
+   const {data:{subscription}}=db.auth.onAuthStateChange((event)=>{
+     // Broadcasts may come from a different tab with a session-only login.
+     // Read this tab's actual session outside the SDK callback/lock.
+     setTimeout(()=>{
+       if(!alive)return
+       db.auth.getSession().then(({data,error})=>{
+         if(!alive)return
+         if(error)setAuthError(error.message)
+         else{setSession(data.session);if(event==='SIGNED_OUT')setAuthError('')}
+         setAuthReady(true)
+       })
+     },0)
    })
    return ()=>{alive=false;subscription.unsubscribe()}
  },[])

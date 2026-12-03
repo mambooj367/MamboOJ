@@ -1,4 +1,5 @@
 import {createClient} from '@supabase/supabase-js'
+import {authStorage} from './authStorage'
 import {useCallback, useEffect, useState} from 'react'
 
 const url = import.meta.env.VITE_SUPABASE_URL || ''
@@ -17,7 +18,7 @@ export function validConfig(origin,key) {
     return u.protocol==='https:' && !u.username && !u.password && u.pathname==='/' && !u.search && !u.hash && /^sb_publishable_[A-Za-z0-9_-]+$/.test(key)
   } catch { return false }
 }
-export const db=validConfig(url,publicKey)? createClient(url,publicKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}}):null
+export const db=validConfig(url,publicKey)? createClient(url,publicKey,{auth:{storage:authStorage,persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}}):null
 export async function value(query) {
   const {data,error}=await query
   if(error) throw new Error(error.message)
