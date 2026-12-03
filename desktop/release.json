@@ -1,11 +1,13 @@
 {
-  "version": "1.1.15",
+  "version": "1.1.16",
   "changelog": {
     "vi": [
-      "Chuyển logo Utilities xuống hàng riêng ngay dưới thanh điều hướng trên cùng."
+      "Cập nhật header và biểu tượng nho mới do chủ dự án cung cấp.",
+      "Cập nhật icon cửa sổ, taskbar và file EXE; giữ nguyên dữ liệu và bố cục Utilities."
     ],
     "en": [
-      "Move the Utilities logo to its own row directly below the top navigation bar."
+      "Update the header and grape icon using the project owner’s latest artwork.",
+      "Refresh window, taskbar and executable icons while preserving Utilities data and layout."
     ]
   }
 }
