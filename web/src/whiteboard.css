@@ -166,3 +166,8 @@
 .whiteboard .whiteboard-text-editing textarea.whiteboard-text-editor::selection{
   background:color-mix(in srgb,var(--primary) 28%,transparent);color:transparent;
 }
+
+.whiteboard-memory-menu{position:relative}
+.whiteboard-memory-menu>summary{display:none;list-style:none;cursor:pointer}
+.whiteboard-memory-menu>summary::-webkit-details-marker{display:none}
+.whiteboard-context{display:contents}

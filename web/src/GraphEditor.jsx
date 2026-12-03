@@ -83,9 +83,10 @@ export function Utilities(){
 
 export default function GraphEditor({embedded=false,persistDraft=true,hideHeading=false}){
   const {tr}=useLanguage()
+  const compact=import.meta.env.MODE==='desktop'
   const storage=useToolDraft('graph',persistDraft)
   if(storage===undefined)return <p className="empty" role="status">{tr('Đang tải…')}</p>
-  return <GraphEditorView embedded={embedded} hideHeading={hideHeading} startBlank={!persistDraft} storage={persistDraft?storage:undefined}/>
+  return <GraphEditorView embedded={embedded||compact} hideHeading={hideHeading} startBlank={!persistDraft} storage={persistDraft?storage:undefined}/>
 }
 
 function GraphEditorView({embedded,hideHeading,startBlank,storage}){

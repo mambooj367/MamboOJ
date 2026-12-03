@@ -79,6 +79,8 @@ function PenPalette({color,setColor,width,setWidth,showWidth=true}){
           onChange={event=>{setColor(event.currentTarget.value);setSaving(false)}}/>
       </label>
     </div>
+    <details className="whiteboard-memory-menu" open={!desktop}>
+      <summary className="whiteboard-button" title={tr('Ô nhớ màu')} aria-label={tr('Ô nhớ màu')}><Icon name="palette" size={16}/></summary>
     <div className="whiteboard-memory" role="group" aria-label={tr('Ô nhớ màu')}>
       {slots.map((slot,index)=><button type="button" key={index} className="whiteboard-swatch" style={slot?{color:slot}:undefined}
         disabled={!slot&&!custom} aria-pressed={Boolean(slot&&color===slot&&!saving)}
@@ -90,6 +92,7 @@ function PenPalette({color,setColor,width,setWidth,showWidth=true}){
         {tr(saving?'Chọn ô để lưu':'Lưu màu')}
       </button>}
     </div>
+    </details>
     {showWidth&&<label className="whiteboard-width">{tr('Nét bút')}
       <input type="range" min="1" max="24" value={width} onChange={event=>setWidth(Number(event.target.value))}/>
       <span>{width} px</span>
@@ -924,10 +927,10 @@ function WhiteboardEditor({embedded=false,active=true,fillWindow=false,storage})
     <WhiteboardQuickTools ref={quickMenu} tools={quickTools} active={active} onChoose={chooseQuickTool}/>
     {!embedded&&!fillWindow&&<><Link to="tools" className="textlink">‹ {tr('Tiện ích')}</Link>
     <PageTitle title="Whiteboard"/></>}
-    <section ref={board} className="panel whiteboard" onKeyDown={event=>{keyboard(event);previewShiftResize(event)}} onKeyUp={previewShiftResize}
+    <section ref={board} className={'panel whiteboard'+(desktop?' whiteboard-clean':'')} onKeyDown={event=>{keyboard(event);previewShiftResize(event)}} onKeyUp={previewShiftResize}
       onCopy={event=>copySelection(event,false)} onCut={event=>copySelection(event,true)}>
       <div className="whiteboard-toolbar">
-        <div className="whiteboard-actions" role="group" aria-label={tr('Công cụ bảng trắng')}>
+        <div className="whiteboard-actions whiteboard-tools" role="group" aria-label={tr('Công cụ bảng trắng')}>
           {tools.map(([id,label,icon])=><ToolButton key={id} icon={icon} label={tr(label)} aria-pressed={mode===id}
             onClick={()=>changeTool(id)}>{tr(label)}</ToolButton>)}
           <ToolButton icon="shapes" label={tr('Hình')} aria-expanded={showShapes} aria-controls="whiteboard-shapes"
@@ -935,7 +938,7 @@ function WhiteboardEditor({embedded=false,active=true,fillWindow=false,storage})
           {embedded&&<ToolButton icon="palette" label={tr('Màu bút')} aria-expanded={showPenColors} aria-controls="whiteboard-pen-settings"
             onClick={()=>setShowPenColors(value=>!value)}/>}
         </div>
-        <div className="whiteboard-actions">
+        <div className="whiteboard-actions whiteboard-file-actions">
           <ToolButton icon="undo" label={tr('Hoàn tác')} disabled={!past.length} onClick={()=>replayHistory('undo')}/>
           <ToolButton icon="redo" label={tr('Làm lại')} disabled={!future.length} onClick={()=>replayHistory('redo')}/>
           <ToolButton icon="folder" label={tr('Mở tệp')} onClick={()=>fileInput.current.click()}>{tr('Mở tệp')}</ToolButton>
@@ -1028,6 +1031,7 @@ function WhiteboardEditor({embedded=false,active=true,fillWindow=false,storage})
         {!items.length&&!preview&&!editing&&<span className="whiteboard-empty">{tr('Vẽ hoặc dán ảnh để bắt đầu.')}</span>}
       </div>
       <div className="whiteboard-footer">
+        <div className="whiteboard-context">
         {selection.length>0&&mode==='select'&&!editing&&<div className="whiteboard-actions" role="group" aria-label={tr('Lật vùng chọn')}>
           <ToolButton icon="flipHorizontal" label={tr('Lật ngang')} onClick={()=>flipSelection('horizontal')}>{tr('Lật ngang')}</ToolButton>
           <ToolButton icon="flipVertical" label={tr('Lật dọc')} onClick={()=>flipSelection('vertical')}>{tr('Lật dọc')}</ToolButton>
@@ -1053,6 +1057,7 @@ function WhiteboardEditor({embedded=false,active=true,fillWindow=false,storage})
           <span>{selection.length} {tr('đối tượng đã chọn')}</span>
           <ToolButton icon="trash" label={tr('Xóa vùng chọn')} onClick={deleteObject}/>
         </div>}
+        </div>
         <div className="whiteboard-actions whiteboard-zoom" role="group" aria-label={tr('Khung nhìn')}>
           <ToolButton icon="minus" label={tr('Thu nhỏ')} onClick={()=>zoomCenter(.8)}/>
           <span ref={zoomLabel}/>

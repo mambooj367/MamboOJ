@@ -161,7 +161,7 @@ export function Account({session,profile,mode,params}){
             <input name="password" type="password" minLength={login?undefined:6} required autoComplete={login?'current-password':'new-password'} aria-describedby={login?undefined:'password-help'}/>
             {!login&&<small id="password-help">{tr(errors.invalid_password)}</small>}
           </label>}
-          {login&&<label className="remember-login"><input type="checkbox" checked={remember} disabled={pending} onChange={event=>setRemember(event.target.checked)}/>{tr('Ghi nhớ đăng nhập')}</label>}
+          {login&&<label className="remember-login inline"><input type="checkbox" checked={remember} disabled={pending} onChange={event=>setRemember(event.target.checked)}/><span>{tr('Ghi nhớ đăng nhập')}</span></label>}
           {needsNewPassword&&<label>{tr("Nhập lại mật khẩu")}<input name="repeatPassword" type="password" required autoComplete="new-password"/></label>}
           {requiresCaptcha&&(signupSiteKey?<SignupCaptcha action={current} onToken={setCaptcha} attempt={captchaAttempt}/>:<Alert>{tr('CAPTCHA chưa được cấu hình.')}</Alert>)}
           <button disabled={pending||(requiresCaptcha&&!captcha)} className="button">{pending?tr("Đang xử lý…"):login?tr("Đăng nhập"):current==='activate'?tr("Tạo tài khoản"):needsNewPassword?tr("Lưu mật khẩu"):tr("Gửi email")}</button>

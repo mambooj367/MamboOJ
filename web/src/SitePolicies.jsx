@@ -24,7 +24,7 @@ const sections={
 export function PolicyLinks(){
   const {tr,language}=useLanguage()
   return <nav className="inline site-policy-links" aria-label={tr('Thông tin trang web')}>
-    {Object.entries(policyTitles).map(([page,title])=><Link key={page} className="textlink" to={page}>{tr(title)}</Link>)}
+    {Object.entries(policyTitles).filter(([page])=>page!=='credits').map(([page,title])=><Link key={page} className="textlink" to={page}>{tr(title)}</Link>)}
     <a className="textlink" href="/utilities/privacy">{language==='en'?'Utilities privacy':'Quyền riêng tư Utilities'}</a>
   </nav>
 }

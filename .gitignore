@@ -2,6 +2,7 @@ node_modules/
 dist/
 /build/msix/
 /build/branding-check/
+/build/interface-check/
 /desktop/rsrc_windows_amd64.syso
 .env
 .env.*
