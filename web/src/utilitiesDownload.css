@@ -9,3 +9,5 @@
 .utilities-gallery figcaption{padding:18px}.utilities-gallery h2{font-size:17px}.utilities-gallery p{color:var(--muted);font-size:13px;margin-top:8px;line-height:1.7}
 .utilities-download-note{margin-top:22px}
 @media(max-width:850px){.utilities-download-hero{grid-template-columns:1fr;padding:20px}.utilities-gallery{grid-template-columns:1fr}}
+
+.utilities-gallery>.panel+.panel{margin:0}

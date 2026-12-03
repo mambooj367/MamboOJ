@@ -44,6 +44,8 @@ try{
  await page.goto(origin+'/#/tools/workspace')
  await page.locator('.problem-tools-area .whiteboard-canvas').waitFor()
  await page.locator('.problem-tools-area .graph-canvas').waitFor()
+ await page.locator('.whiteboard-zoom button').last().click()
+ if(await page.locator('.graph-data').isVisible())await page.locator('.graph-data .icon-btn').click()
  await page.waitForTimeout(1200)
  await page.screenshot({path:output+'/workspace.png'})
  if(errors.length)throw new Error(errors.join('\n'))
