@@ -149,6 +149,6 @@ export function Home({problems,stats,health,profile}){
    </section>
    <div className="stat-grid">{[[problems.length,tr("Bài tập"),'book'],[topics.length,tr("Chủ đề"),'layers'],[stats?.solved.size??'—',tr("Bài đã giải"),'check']].map(([v,t,icon])=><div className="stat" key={t}><Icon name={icon} size={19}/><div><strong>{v}</strong><small>{t}</small></div></div>)}</div>
    <Section title={tr("Bài tập luyện")} link={tr("Xem tất cả")} to="problems"><ProblemRows items={problems.slice(0,10)} stats={stats}/></Section>
-   <section className="panel home-workspace"><div><h2>{tr('Không gian tiện ích')}</h2><p>{tr('Whiteboard và Graph Editor giúp bạn phác thảo ý tưởng trong lúc giải bài.')}</p></div><Link className="button secondary" to="tools">{tr('Tải bản Windows (.exe)')}<Icon name="arrow" size={16}/></Link></section>
+   <section className="panel home-workspace"><div><h2>{tr('Không gian tiện ích')}</h2><p>{tr('Whiteboard và Graph Editor giúp bạn phác thảo ý tưởng trong lúc giải bài.')}</p></div><Link className="button secondary" to="tools">{tr('Tải ứng dụng Utilities')}<Icon name="arrow" size={16}/></Link></section>
  </div>
 }

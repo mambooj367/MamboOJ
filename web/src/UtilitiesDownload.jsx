@@ -4,17 +4,29 @@ import {Icon,PageTitle} from './ui'
 import release from '../../desktop/release.json'
 import './utilitiesDownload.css'
 
+const linuxArchive='MamboOJ-Utilities-linux-x64.tar.gz'
+
 export default function UtilitiesDownload(){
  const {language}=useLanguage(),en=language==='en'
  const [preview,setPreview]=useState(null)
  const inspectProps=title=>({role:'button',tabIndex:0,'aria-haspopup':'dialog',title:en?'Double-click to inspect':'Nhấp đúp để xem ảnh lớn',onDoubleClick:event=>setPreview({src:event.currentTarget.src,title}),onKeyDown:event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();setPreview({src:event.currentTarget.src,title})}}})
  return <>
-  <PageTitle title="MamboOJ Utilities" subtitle={en?'Your Windows workspace for algorithms and ideas.':'Không gian phác thảo thuật toán và ý tưởng trên Windows.'}/>
+  <PageTitle title="MamboOJ Utilities" subtitle={en?'Your workspace for algorithms and ideas on Windows and Linux.':'Không gian phác thảo thuật toán và ý tưởng trên Windows và Linux.'}/>
   <section className="panel utilities-download-hero">
    <div><span className="badge subtle">Windows 10 / 11 · x64</span><h2>{en?'More room for your ideas':'Thêm không gian cho ý tưởng'}</h2>
     <p>{en?'Draw, write notes and explore graphs in a standalone desktop app. Work offline and keep your drafts on your computer.':'Vẽ, ghi chú và khám phá đồ thị trong ứng dụng riêng trên máy tính. Làm việc ngoại tuyến, lưu bản nháp ngay trên máy của bạn.'}</p>
-    <div className="inline"><a className="button" href="/downloads/MamboOJ-Utilities-win-x64.exe" download><Icon name="download"/>{en?'Download for Windows':'Tải cho Windows'}</a><a className="button secondary" href="https://apps.microsoft.com/detail/9P2G1TVC1ZPX" target="_blank" rel="noreferrer">Microsoft Store</a></div>
+    <div className="inline">
+      <a className="button" href="/downloads/MamboOJ-Utilities-win-x64.exe" download><Icon name="download"/>{en?'Download for Windows':'Tải cho Windows'}</a>
+      <a className="button" href={'/downloads/'+linuxArchive} download><Icon name="download"/>{en?'Download Linux x64':'Tải Linux x64'}</a>
+      <a className="button secondary" href="https://apps.microsoft.com/detail/9P2G1TVC1ZPX" target="_blank" rel="noreferrer">Microsoft Store</a>
+    </div>
     <small>{en?'Portable EXE · No installation required':'EXE Portable · Không cần cài đặt'}</small>
+    <details className="utilities-linux-help">
+      <summary>{en?'Run on Linux · Ubuntu 24.04 x64':'Cách chạy trên Linux · Ubuntu 24.04 x64'}</summary>
+      <p>{en?'Install WebKitGTK if needed, then run these commands in the download folder.':'Cài WebKitGTK nếu máy chưa có, rồi chạy các lệnh sau tại thư mục tải về.'}</p>
+      <pre><code>{'sudo apt install libwebkit2gtk-4.1-0\ntar -xzf '+linuxArchive+'\n./MamboOJ-Utilities-linux-x64/mambooj-utilities'}</code></pre>
+      <a className="textlink" href={'/downloads/'+linuxArchive+'.sha256'} download>SHA-256</a>
+    </details>
    </div>
    <img {...inspectProps("Whiteboard")} src={'/utilities-previews/whiteboard.png?v='+release.version+'-owner-layout-1'} alt="MamboOJ Utilities Whiteboard" width="1440" height="900"/>
   </section>

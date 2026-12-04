@@ -13,6 +13,7 @@ function bundledNotices() {
     generateBundle() {
       const source = licenseFiles.map(file => readFileSync(new URL(file, import.meta.url), 'utf8').trim()).join('\n\n')
       this.emitFile({ type: 'asset', fileName: 'NOTICES.txt', source: source + '\n' })
+      this.emitFile({ type: 'asset', fileName: 'app-icon.png', source: readFileSync(new URL('../web/public/icon-192.png', import.meta.url)) })
     },
   }
 }
@@ -23,7 +24,7 @@ export default defineConfig({
   envDir: false,
   envPrefix: 'MAMBO_DESKTOP_',
   plugins: [bundledNotices()],
-  build: { target: 'edge109' },
+  build: { target: ['edge109', 'safari16.4'] },
   resolve: {
     // The desktop bundle omits the website's hero images.
     alias: {
