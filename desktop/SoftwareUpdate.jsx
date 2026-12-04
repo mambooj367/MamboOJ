@@ -125,8 +125,7 @@ export function SoftwareUpdate({update,onClose}){
           <dt>{tr('Ngày phát hành')}</dt><dd>{new Date(latest.releasedAt).toLocaleDateString(language)}</dd>
         </>}
       </dl>
-      {storeEdition?<p>{tr('Bản này nhận cập nhật qua Microsoft Store. Mở Thư viện trong Store để kiểm tra cập nhật.')}</p>:
-        <p role="status">{tr(labels[status])}</p>}
+      {!storeEdition&&<p role="status">{tr(labels[status])}</p>}
       <Alert>{tr(error?(storeEdition?'Không mở được Microsoft Store. Hãy mở Store từ menu Start.':'Không thể liên lạc với trình cập nhật.'):errors[state.error])}</Alert>
       {hasUpdate&&log.length>0&&<div className="desktop-update-notes">
         <h3>{tr('Thay đổi trong bản cập nhật')}</h3>

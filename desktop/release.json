@@ -1,13 +1,11 @@
 {
-  "version": "1.2.3",
+  "version": "1.2.4",
   "changelog": {
     "vi": [
-      "Thêm đường phân cách và căn chỉnh hộp cập nhật.",
-      "Hai khung tiện ích chiếm trọn vùng làm việc, bỏ thanh tiêu đề phụ và chế độ xếp trên dưới."
+      "Bỏ dòng hướng dẫn cập nhật trong bản Microsoft Store."
     ],
     "en": [
-      "Add a divider and balanced spacing to Software Update.",
-      "Fill the workspace with two side-by-side panels, removing extra headings and the vertical stacking option."
+      "Remove the update instruction from the Microsoft Store edition."
     ]
   }
 }
