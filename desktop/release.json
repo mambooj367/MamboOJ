@@ -1,11 +1,11 @@
 {
-  "version": "1.2.4",
+  "version": "1.2.5",
   "changelog": {
     "vi": [
-      "Bỏ dòng hướng dẫn cập nhật trong bản Microsoft Store."
+      "Thêm bản MamboOJ Utilities cho Linux x64 trên trang Tiện ích."
     ],
     "en": [
-      "Remove the update instruction from the Microsoft Store edition."
+      "Add a Linux x64 edition of MamboOJ Utilities to the download page."
     ]
   }
 }

@@ -12,6 +12,12 @@
   Cache-Control: public, max-age=31536000, immutable
 /downloads/MamboOJ-Utilities-win-x64.exe
   Cache-Control: no-cache
+/downloads/MamboOJ-Utilities-linux-x64.tar.gz
+  Cache-Control: no-cache
+  Content-Type: application/gzip
+  Content-Disposition: attachment; filename="MamboOJ-Utilities-linux-x64.tar.gz"
+/downloads/MamboOJ-Utilities-linux-x64.tar.gz.sha256
+  Cache-Control: no-cache
 
 /favicon.ico
   Cache-Control: no-cache

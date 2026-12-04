@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#171326">
-  <meta name="description" content="Chính sách quyền riêng tư / Privacy Policy for MamboOJ Utilities Portable and Microsoft Store editions.">
+  <meta name="description" content="Chính sách quyền riêng tư / Privacy Policy for MamboOJ Utilities on Windows and Linux.">
   <title>Quyền riêng tư · MamboOJ Utilities</title>
   <link rel="canonical" href="https://mambooj.io.vn/utilities/privacy">
   <link rel="icon" href="/favicon.ico?v=e119c36f67d1" sizes="16x16 32x32 48x48"><link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png?v=e119c36f67d1"><link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png?v=e119c36f67d1"><link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=e119c36f67d1"><link rel="manifest" href="/site.webmanifest?v=e119c36f67d1">
@@ -21,8 +21,8 @@
     <article class="panel article">
       <div class="policy-language" lang="vi">
         <h1>Chính sách quyền riêng tư</h1>
-        <p class="policy-meta">MamboOJ Utilities · Cập nhật ngày 03/12/2026</p>
-        <p>Chính sách này mô tả cách MamboOJ Utilities xử lý dữ liệu trong bản EXE Portable và bản Microsoft Store dành cho Windows. Đơn vị phát triển và đầu mối xử lý yêu cầu là MamboOJ. Ứng dụng gồm Whiteboard, Graph Editor và Không gian tiện ích, hoạt động bằng giao diện nhúng trong EXE và không yêu cầu tài khoản MamboOJ.</p>
+        <p class="policy-meta">MamboOJ Utilities · Cập nhật ngày 04/12/2026</p>
+        <p>Chính sách này mô tả cách MamboOJ Utilities xử lý dữ liệu trong bản Portable và Microsoft Store dành cho Windows, cùng bản Linux x64. Đơn vị phát triển và đầu mối xử lý yêu cầu là MamboOJ. Ứng dụng gồm Whiteboard, Graph Editor và Không gian tiện ích, hoạt động bằng giao diện nhúng trong ứng dụng và không yêu cầu tài khoản MamboOJ.</p>
         <p>Việc dùng tài khoản, nộp bài và các chức năng trực tuyến của website được mô tả trong chính sách riêng của website. Chính sách dưới đây tập trung vào ứng dụng Utilities và việc truy cập trang này.</p>
 
         <section>
@@ -33,23 +33,24 @@
             <li><strong>Cấu hình</strong> như ngôn ngữ và Giảm chuyển động được lưu trong localStorage. Cookie cục bộ lưu mã ngẫu nhiên để gắn bản nháp với hồ sơ và các ô nhớ màu. Cookie bản nháp/màu có thời hạn tối đa một năm; bản nháp có thể tồn tại đến khi bạn xóa dữ liệu hồ sơ.</li>
           </ul>
           <p>Nội dung được nhập có thể chứa thông tin cá nhân do chính bạn đưa vào. Các công cụ xử lý và lưu nội dung này trên thiết bị. Mã Utilities hiện tại không có chức năng tải bản nháp, hình ảnh, đồ thị hoặc nội dung clipboard lên máy chủ MamboOJ, không có đăng nhập hay SDK quảng cáo/phân tích hành vi riêng trong ứng dụng.</p>
-          <p>Dữ liệu cục bộ phụ thuộc vào quyền truy cập tài khoản Windows và cơ chế bảo vệ của WebView2/Windows. Utilities không bổ sung lớp mã hóa riêng cho bản nháp hoặc tệp tài liệu. Người có quyền truy cập hồ sơ Windows hoặc các tệp bạn lưu có thể đọc được nội dung.</p>
+          <p>Dữ liệu cục bộ phụ thuộc vào quyền tài khoản và cơ chế bảo vệ của hệ điều hành. Utilities không bổ sung lớp mã hóa riêng cho bản nháp hoặc tệp tài liệu. Người có quyền truy cập hồ sơ ứng dụng hoặc các tệp bạn lưu có thể đọc được nội dung.</p>
         </section>
 
         <section>
-          <h2>2. WebView2 và vị trí lưu dữ liệu</h2>
+          <h2>2. Trình hiển thị và vị trí lưu dữ liệu</h2>
           <p>Microsoft Edge WebView2 hiển thị giao diện và quản lý IndexedDB, localStorage, cookie, cache cùng dữ liệu kỹ thuật của hồ sơ trình duyệt nhúng. Vị trí hồ sơ phụ thuộc bản phân phối.</p>
           <ul>
             <li><strong>Portable</strong> dùng <code>%APPDATA%\MamboOJ\Utilities\WebView2</code>.</li>
             <li><strong>Microsoft Store</strong> dùng <code>%LOCALAPPDATA%\Packages\&lt;PackageFamilyName&gt;\LocalState\WebView2</code>. Package family name giữ ổn định khi nâng phiên bản, giúp giữ bản nháp và tùy chọn qua cập nhật Store.</li>
           </ul>
-          <p>Hai bản dùng hồ sơ riêng. Nội dung trong các hồ sơ không tự đồng bộ với nhau. Các tệp bạn chủ động lưu hoặc xuất nằm ở vị trí tải/lưu bạn chọn.</p>
+          <p>Bản <strong>Linux</strong> dùng WebKitGTK. Bản nháp, cookie và tùy chọn nằm trong <code>mambooj-utilities/webkit</code> dưới <code>$XDG_DATA_HOME</code> (mặc định <code>~/.local/share</code>). Cache nằm trong thư mục cùng tên dưới <code>$XDG_CACHE_HOME</code> (mặc định <code>~/.cache</code>). Để xóa các dữ liệu này, đóng Utilities rồi xóa hai thư mục dành riêng cho ứng dụng ở trên.</p>
+          <p>Các bản dùng hồ sơ riêng. Nội dung trong các hồ sơ không tự đồng bộ với nhau. Các tệp bạn chủ động lưu hoặc xuất nằm ở vị trí tải/lưu bạn chọn.</p>
           <p>WebView2, Windows, Microsoft Store và Microsoft Defender SmartScreen có thể xử lý thông tin thiết bị, phiên bản phần mềm, chẩn đoán, sự cố và thông tin bảo mật theo cấu hình hệ thống và chính sách Microsoft. Báo cáo sự cố có thể chứa trạng thái bộ nhớ tại thời điểm lỗi. Utilities không cấu hình tắt các cơ chế bảo mật này. Bạn có thể quản lý dữ liệu chẩn đoán trong Cài đặt quyền riêng tư của Windows. Xem tài liệu Microsoft ở cuối trang.</p>
         </section>
 
         <section>
           <h2>3. Tệp và clipboard</h2>
-          <p>Utilities đọc tệp bạn chọn bằng Mở tệp, xử lý ảnh/chữ khi bạn chủ động dán và ghi dữ liệu vào clipboard khi bạn dùng sao chép hoặc cắt. Chữ dán từ bên ngoài được lấy ở dạng văn bản thuần. Tệp tài liệu và ảnh xuất được tạo trên thiết bị rồi lưu qua cơ chế tải/lưu của WebView2.</p>
+          <p>Utilities đọc tệp bạn chọn bằng Mở tệp, xử lý ảnh/chữ khi bạn chủ động dán và ghi dữ liệu vào clipboard khi bạn dùng sao chép hoặc cắt. Chữ dán từ bên ngoài được lấy ở dạng văn bản thuần. Tệp tài liệu và ảnh xuất được tạo trên thiết bị rồi lưu qua cơ chế lưu tệp của trình hiển thị.</p>
           <p>Bản Microsoft Store khai báo quyền <code>runFullTrust</code> để chạy chương trình Win32 Go, WebView2 và máy chủ giao diện cục bộ. Ứng dụng chạy với quyền người dùng hiện tại. Mã công cụ không quét toàn bộ ổ đĩa hay theo dõi clipboard định kỳ. Gói hiện tại không khai báo quyền camera, microphone hoặc vị trí.</p>
         </section>
 
@@ -60,7 +61,8 @@
             <li><strong>Portable</strong> kiểm tra manifest cập nhật trên <code>https://mambooj.io.vn/updates/latest.json</code> khi khởi động và khi bạn yêu cầu kiểm tra. Khi bạn chọn cập nhật, ứng dụng tải EXE theo phiên bản từ cùng miền, xác minh Ed25519 và SHA-256 trước khi cài theo xác nhận của bạn. Máy chủ/CDN Cloudflare nhận địa chỉ IP và dữ liệu yêu cầu mạng thông thường, gồm thời điểm, URL, User-Agent của updater và thông tin kết nối. Các yêu cầu này phục vụ cập nhật, phân phối tệp và bảo vệ dịch vụ. Mã updater không gắn email, tài khoản, nội dung tài liệu hoặc mã nhận dạng thiết bị riêng vào yêu cầu.</li>
             <li><strong>Microsoft Store</strong> nhận bản cập nhật ứng dụng qua Store. Nút Mở Microsoft Store mở trang sản phẩm <code>9P2G1TVC1ZPX</code> bằng ứng dụng Store hoặc trình duyệt ngoài. Microsoft xử lý dữ liệu tài khoản Store, thiết bị, cài đặt và cập nhật theo chính sách của Microsoft. Bản Store chặn cơ chế tự tải/thay EXE Portable.</li>
           </ul>
-          <p>Whiteboard, Graph Editor và các tài nguyên nhúng dùng được ngoại tuyến sau khi WebView2 Runtime đã được cài. Hoạt động kiểm tra/cài cập nhật của Runtime, Windows và Store còn phụ thuộc vào cài đặt hệ thống.</p>
+          <p>Bản <strong>Linux</strong> cập nhật thủ công bằng gói tải trên website. Nút Tải bản Linux mới nhất mở trang Tiện ích trong trình duyệt mặc định. WebKitGTK được cập nhật theo hệ thống Linux.</p>
+          <p>Whiteboard, Graph Editor và các tài nguyên nhúng dùng được ngoại tuyến sau khi cài WebView2 trên Windows hoặc WebKitGTK trên Linux. Hoạt động kiểm tra/cài cập nhật của Runtime, Windows và Store còn phụ thuộc vào cài đặt hệ thống.</p>
         </section>
 
         <section>
@@ -91,8 +93,8 @@
 
       <div class="policy-language" lang="en">
         <h1>Privacy Policy</h1>
-        <p class="policy-meta">MamboOJ Utilities · Updated December 3, 2026</p>
-        <p>This policy explains data handling in the Windows Portable EXE and Microsoft Store editions of MamboOJ Utilities. MamboOJ develops the app and handles privacy requests. Utilities includes Whiteboard, Graph Editor and a tools workspace, runs an interface embedded in the EXE, and requires no MamboOJ account.</p>
+        <p class="policy-meta">MamboOJ Utilities · Updated December 4, 2026</p>
+        <p>This policy explains data handling in the Windows Portable EXE, Microsoft Store and Linux x64 editions of MamboOJ Utilities. MamboOJ develops the app and handles privacy requests. Utilities includes Whiteboard, Graph Editor and a tools workspace, runs an interface embedded in the application, and requires no MamboOJ account.</p>
         <p>Account, submission and other online website features have a separate website policy. This policy covers the Utilities application and visits to this page.</p>
 
         <section>
@@ -103,23 +105,24 @@
             <li><strong>Preferences</strong> such as language and reduced motion are stored in localStorage. Local cookies store a random draft/profile identifier and saved color slots. Draft/color cookies last up to one year; drafts can remain until you clear the profile data.</li>
           </ul>
           <p>Content you enter may include personal information. The tools process and store that content on your device. The current Utilities code has no feature that uploads drafts, images, graphs or clipboard content to MamboOJ servers, and includes no account sign-in or dedicated advertising/behavior analytics SDK.</p>
-          <p>Local data relies on your Windows account permissions and the protection provided by WebView2/Windows. Utilities adds no separate encryption layer for drafts or document files. Someone with access to your Windows profile or exported files may be able to read the content.</p>
+          <p>Local data relies on your user account permissions and operating system protections. Utilities adds no separate encryption layer for drafts or document files. Someone with access to your app profile or exported files may be able to read the content.</p>
         </section>
 
         <section>
-          <h2>2. WebView2 and storage locations</h2>
+          <h2>2. Rendering engines and storage locations</h2>
           <p>Microsoft Edge WebView2 displays the interface and manages IndexedDB, localStorage, cookies, cache and technical data for the embedded browser profile. The profile location depends on the edition.</p>
           <ul>
             <li><strong>Portable</strong> uses <code>%APPDATA%\MamboOJ\Utilities\WebView2</code>.</li>
             <li><strong>Microsoft Store</strong> uses <code>%LOCALAPPDATA%\Packages\&lt;PackageFamilyName&gt;\LocalState\WebView2</code>. The package family name stays stable across version upgrades, helping retain drafts and preferences through Store updates.</li>
           </ul>
+          <p>The <strong>Linux</strong> edition uses WebKitGTK. Drafts, cookies and preferences are stored in <code>mambooj-utilities/webkit</code> under <code>$XDG_DATA_HOME</code> (default <code>~/.local/share</code>). The cache uses the same subfolder under <code>$XDG_CACHE_HOME</code> (default <code>~/.cache</code>). To remove this data, close Utilities and delete the two application folders described here.</p>
           <p>The editions use separate profiles and do not automatically synchronize them. Documents and images you explicitly save/export are stored at the download/save location you choose.</p>
           <p>WebView2, Windows, Microsoft Store and Microsoft Defender SmartScreen may process device information, software versions, diagnostics, crashes and security information under your system configuration and Microsoft's policies. Crash reports may contain memory state at the time of a failure. Utilities does not configure these security mechanisms to be disabled. You can manage diagnostic data in Windows privacy settings. Microsoft's documentation is linked below.</p>
         </section>
 
         <section>
           <h2>3. Files and clipboard</h2>
-          <p>Utilities reads files you select through Open file, processes images/text when you paste, and writes to the clipboard when you copy or cut. External text is pasted as plain text. Documents and exported images are created locally and saved through WebView2's download/save mechanism.</p>
+          <p>Utilities reads files you select through Open file, processes images/text when you paste, and writes to the clipboard when you copy or cut. External text is pasted as plain text. Documents and exported images are created locally and saved through the rendering engine’s download mechanism.</p>
           <p>The Microsoft Store package declares <code>runFullTrust</code> to run the Win32 Go program, WebView2 and the local UI server. It runs with the current user's privileges. The tools do not scan your entire drive or monitor the clipboard periodically. The current package declares no camera, microphone or location capabilities.</p>
         </section>
 
@@ -130,7 +133,8 @@
             <li><strong>Portable</strong> checks the update manifest at <code>https://mambooj.io.vn/updates/latest.json</code> at startup and when you request a check. If you choose to update, it downloads a versioned EXE from the same domain and verifies Ed25519 and SHA-256 before installation with your confirmation. The server/Cloudflare CDN receives your IP address and ordinary request metadata, including time, URL, the updater's User-Agent and connection information. These requests support updates, file delivery and service security. The updater code does not attach your email, account, document content or a custom device identifier.</li>
             <li><strong>Microsoft Store</strong> receives application updates through the Store. Open Microsoft Store launches product <code>9P2G1TVC1ZPX</code> in the Store app or an external browser. Microsoft processes Store account, device, installation and update data under its policies. This edition blocks the Portable EXE download/replacement mechanism.</li>
           </ul>
-          <p>Whiteboard, Graph Editor and embedded resources work offline once WebView2 Runtime is installed. Runtime, Windows and Store update activity also depends on system settings.</p>
+          <p>The <strong>Linux</strong> edition updates manually by downloading a new archive. Download the latest Linux version opens the Utilities page in your default browser. WebKitGTK is updated through the Linux system.</p>
+          <p>Whiteboard, Graph Editor and embedded resources work offline with WebView2 installed on Windows or WebKitGTK installed on Linux. Runtime, Windows and Store update activity also depends on system settings.</p>
         </section>
 
         <section>

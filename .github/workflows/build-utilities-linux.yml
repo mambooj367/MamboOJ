@@ -1,0 +1,57 @@
+name: Build MamboOJ Utilities Linux
+
+on:
+  workflow_call:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'desktop/**'
+      - 'web/src/**'
+      - 'web/public/assets/fonts/**'
+      - 'web/public/icon-192.png'
+      - 'branding/**'
+      - 'scripts/package-utilities-linux.mjs'
+      - 'scripts/test-utilities-linux.sh'
+      - 'docs/UTILITIES-LINUX.md'
+      - 'package*.json'
+      - '.github/workflows/build-utilities-linux.yml'
+      - '.github/workflows/deploy-pages.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: desktop/go.mod
+          cache-dependency-path: desktop/go.sum
+      - name: Install GTK and WebKitGTK
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libwebkit2gtk-4.1-dev xvfb xauth xdotool
+      - run: npm ci
+      - run: npm run package:linux
+      - run: go -C desktop test -tags=webkitgtk ./...
+      - name: Verify and run the packaged application
+        shell: bash
+        run: |
+          archive=MamboOJ-Utilities-linux-x64
+          (cd dist/downloads && sha256sum -c "$archive.tar.gz.sha256")
+          tar -xzf "dist/downloads/$archive.tar.gz" -C "$RUNNER_TEMP"
+          dbus-run-session -- xvfb-run -a -s '-screen 0 1440x900x24' bash scripts/test-utilities-linux.sh "$RUNNER_TEMP/$archive/mambooj-utilities"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: MamboOJ-Utilities-Linux-x64
+          if-no-files-found: error
+          path: |
+            dist/downloads/MamboOJ-Utilities-linux-x64.tar.gz
+            dist/downloads/MamboOJ-Utilities-linux-x64.tar.gz.sha256

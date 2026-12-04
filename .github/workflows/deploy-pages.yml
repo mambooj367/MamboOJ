@@ -20,7 +20,11 @@ permissions:
 concurrency: mambooj-production
 
 jobs:
+  linux:
+    uses: ./.github/workflows/build-utilities-linux.yml
+
   deploy:
+    needs: linux
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
@@ -83,6 +87,12 @@ jobs:
         run: |
           npm install --prefix "$RUNNER_TEMP/utilities-preview" --no-save --package-lock=false playwright-core@1.57.0
           node scripts/capture-utilities-previews.mjs dist/utilities-previews
+
+      - name: Stage the tested Linux download
+        uses: actions/download-artifact@v8
+        with:
+          name: MamboOJ-Utilities-Linux-x64
+          path: dist/downloads
 
       - name: Deploy to Cloudflare Pages
         shell: bash

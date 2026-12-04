@@ -11,6 +11,10 @@
 @media(max-width:850px){.utilities-download-hero{grid-template-columns:1fr;padding:20px}.utilities-gallery{grid-template-columns:1fr}}
 
 .utilities-gallery>.panel+.panel{margin:0}
+.utilities-linux-help{margin-top:12px;font-size:13px}
+.utilities-linux-help>summary{cursor:pointer;color:var(--primary)}
+.utilities-linux-help>p{margin:10px 0}
+.utilities-linux-help>pre{overflow:auto;padding:10px;background:var(--bg);border-radius:6px;margin:0 0 8px;font-size:12px}
 
 .utilities-download-hero>img,.utilities-gallery img{cursor:zoom-in;touch-action:manipulation}
 .utilities-inspector{width:min(1440px,96vw);max-width:96vw;max-height:94dvh;padding:0;background:var(--panel);color:var(--text)}
