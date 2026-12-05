@@ -7,19 +7,22 @@ if ($env:RUNNER_NAME -cne 'MAMBO' -or $identity.User.Value -ne 'S-1-5-20') {
 
 $storeRoot = 'C:\Dat\StoreUploader'
 $legacyTask = 'MamboOJ Store Updater'
-$legacyCommand = 'StoreUploader|update-store\.bat|test-upload\.js|check-store\.js|prepare-update\.ps1|CP_MamboOJ\\actions-runner\\(?:run(?:-helper)?\.cmd|bin\\Runner\.Listener\.exe)'
+$legacyCommand = 'StoreUploader|update-store\.bat|test-upload\.js|check-store\.js|prepare-update\.ps1'
+$manualRunnerCommand = 'run(?:-helper)?\.cmd|Runner\.Listener\.exe'
+$runnerRoot = $null
 
 Write-Host "Runner account: $($identity.Name)"
 Write-Host "Runner session ID: $([Diagnostics.Process]::GetCurrentProcess().SessionId)"
 try {
-    $serviceName = 'actions.runner.mambooj367-MamboOJ.MAMBO'
-    $serviceExe = 'C:\Dat\CP_MamboOJ\actions-runner\bin\RunnerService.exe'
-    $services = @(Get-CimInstance -ClassName Win32_Service -Filter "Name LIKE 'actions.runner.%'" |
-        Where-Object { $_.Name -eq $serviceName -or $_.PathName -like "*$serviceExe*" })
-    if ($services.Count -eq 0) {
+    $service = Get-CimInstance -ClassName Win32_Service -Filter "Name = 'actions.runner.mambooj367-MamboOJ.MAMBO'"
+    if (-not $service) {
         Write-Warning 'The MAMBO Windows service was not visible to the runner account.'
     } else {
-        $services | Select-Object Name, State, StartMode, StartName, ProcessId | Format-List | Out-String | Write-Host
+        $service | Select-Object Name, State, StartMode, StartName, ProcessId | Format-List | Out-String | Write-Host
+        if ($service.PathName -match '^\s*"?(.+?)\\bin\\RunnerService\.exe(?:"|\s|$)') {
+            $runnerRoot = $Matches[1]
+            $legacyCommand += '|' + [regex]::Escape($runnerRoot) + '\\(?:run(?:-helper)?\.cmd|bin\\Runner\.Listener\.exe)'
+        }
     }
 } catch {
     Write-Warning "Could not read MAMBO service configuration. $($_.Exception.Message)"
@@ -28,7 +31,11 @@ try {
 try {
     $tasks = @(Get-ScheduledTask | Where-Object {
         $_.TaskName -eq $legacyTask -or
-        ($_.Actions | Where-Object { "$($_.Execute) $($_.Arguments) $($_.WorkingDirectory)" -match $legacyCommand })
+        ($_.Actions | Where-Object {
+            "$($_.Execute) $($_.Arguments) $($_.WorkingDirectory)" -match $legacyCommand -or
+            ($runnerRoot -and ([string]$_.WorkingDirectory).TrimEnd('\') -eq $runnerRoot -and
+                "$($_.Execute) $($_.Arguments)" -match $manualRunnerCommand)
+        })
     })
     if (-not ($tasks | Where-Object TaskName -EQ $legacyTask)) {
         Write-Host 'MamboOJ Store Updater is not visible to NETWORK SERVICE.'
