@@ -41,7 +41,6 @@ $package = Join-Path $folder $packageName
 $sum = Join-Path $folder 'SHA256SUMS.txt'
 $uploader = Join-Path $root 'StoreUploader'
 [IO.Directory]::CreateDirectory($folder) | Out-Null
-[IO.Directory]::CreateDirectory($uploader) | Out-Null
 try {
     Copy-Item -LiteralPath $inputPackage -Destination $package
     $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $package).Hash.ToLowerInvariant()

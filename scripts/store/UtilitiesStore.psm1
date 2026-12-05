@@ -75,8 +75,11 @@ function Initialize-UtilitiesStorePackage {
     }
     Assert-PackageIdentity $package $packageVersion
 
-    $storeRoot = Get-Item -LiteralPath $StoreUploader
-    if (-not $storeRoot.PSIsContainer) { throw 'StoreUploader must be a directory.' }
+    try {
+        $storeRoot = [IO.Directory]::CreateDirectory($StoreUploader)
+    } catch {
+        throw "StoreUploader is unavailable to the runner account at '$StoreUploader'. $($_.Exception.Message)"
+    }
     $lane = if ($DryRun) { "dry-runs/$BuildRunId" } else { 'prepared' }
     $parent = Join-Path (Join-Path $storeRoot.FullName $lane) $productId
     $destination = Join-Path $parent $packageVersion

@@ -5,7 +5,7 @@ MamboOJ Utilities có Product ID **9P2G1TVC1ZPX**. Khi `desktop/release.json` t�
 ## Cấu hình MAMBO
 
 - Runner **MAMBO** của `mambooj367/MamboOJ` dùng các label `self-hosted`, `Windows`, `X64`. Job xác minh tên runner trước khi checkout. Nếu có thêm runner dùng cùng label, gán label riêng cho MAMBO rồi cập nhật `runs-on` của hai job tương ứng.
-- Tài khoản Windows chạy runner cần có quyền đọc và ghi trong `C:\Dat\StoreUploader`. Module [UtilitiesStore.psm1](../scripts/store/UtilitiesStore.psm1) dùng PowerShell và .NET có sẵn để kiểm tra và chép gói.
+- Tài khoản Windows chạy runner cần có quyền đọc và ghi trong `C:\Dat\StoreUploader`. Job tự tạo thư mục này nếu còn thiếu và có quyền. Module [UtilitiesStore.psm1](../scripts/store/UtilitiesStore.psm1) dùng PowerShell và .NET có sẵn để kiểm tra và chép gói.
 - Các job dùng MAMBO chỉ được gọi từ workflow trên `main`. Pull request build MSIX và kiểm tra module trên runner do GitHub quản lý. Quyền ghi lên `main` và sửa workflow trong repo private phải dành cho người tin cậy. Nếu dùng runner group giới hạn workflow, cho phép hai workflow trên `main` là `build-utilities-msix.yml` và `test-store-runner.yml`, đồng thời duyệt thay đổi workflow trước khi merge.
 - Bước chuẩn bị chỉ dùng quyền GitHub Actions để tải artifact. Microsoft Store chưa được kết nối và chưa có bước upload hay submit tự động. Khi có phương thức được Microsoft hỗ trợ, có thể bổ sung bước phát hành riêng đọc hồ sơ chuẩn bị của module. Giữ thông tin xác thực ngoài repository.
 
