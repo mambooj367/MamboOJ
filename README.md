@@ -1,6 +1,6 @@
 # MamboOJ
 
-MamboOJ là online judge thử nghiệm dành cho một người dùng. Website React/Vite và database Supabase hoạt động độc lập với máy chấm. Laptop đã tắt vẫn có thể nhận bài vào hàng đợi khi Supabase đang hoạt động.
+MamboOJ là online judge phi thương mại cho một cộng đồng luyện lập trình nhỏ. Khách có thể đọc đề CSES công khai. Thành viên được quản trị viên duyệt có thể nộp bài và xem kết quả chấm. Website React/Vite và database Supabase hoạt động độc lập với máy chấm, nên bài nộp vẫn vào hàng đợi khi máy chấm tắt.
 
 ## Trạng thái bản Beta
 
