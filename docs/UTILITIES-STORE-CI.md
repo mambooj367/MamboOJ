@@ -17,6 +17,8 @@ MamboOJ Utilities có Product ID **9P2G1TVC1ZPX**. Khi `desktop/release.json` t�
 3. Job Store lấy **artifact ID** do job MSIX của chính lần chạy đó tạo. Nó đối chiếu SHA-256 do job build xuất ra với tệp checksum và dữ liệu MSIX, rồi đọc `AppxManifest.xml` ngay trong gói. Tên **MamboOJ.MamboOJUtilities**, Publisher **CN=BC27F56D-AC7D-47CB-8316-EAC4B2031834**, kiến trúc **x64** và version **X.Y.Z.0** phải khớp. Product ID là thông tin định tuyến của Partner Center, được ghi trong hồ sơ bàn giao vì manifest MSIX không chứa Store Product ID.
 4. Kết quả nằm tại `C:\Dat\StoreUploader\dry-runs\<run-id>\9P2G1TVC1ZPX\<X.Y.Z.0>`. Kiểm tra `MamboOJ-Utilities-win-x64.msix`, `SHA256SUMS.txt` và `preparation.json` có `dryRun: true`. Job gọi bước chuẩn bị lần hai để xác nhận kết quả `already-prepared`. Mỗi lần chạy mới có thư mục riêng.
 
+Để kiểm tra riêng Windows Service và thư mục `prepared`, chạy **Test Store Runner** trên `main` với **audit_store** bật và **full_dry_run** tắt. Job xác nhận tài khoản NETWORK SERVICE, đọc trạng thái service và các mục tự chạy mà tài khoản này nhìn thấy. Bài kiểm tra tạo thư mục staging nếu thiếu, ghi và đọc lại một tệp tạm, đổi tên thư mục thử rồi dọn tệp và thư mục thử. Job không build hay gửi gói. Nếu log báo tác vụ cũ không hiển thị, kiểm tra Task Scheduler bằng tài khoản quản trị trên MAMBO trước khi kết luận tác vụ đã bị gỡ.
+
 ## Khi tăng version
 
 Sau khi merge version mới, mở hai lần chạy tương ứng trong **Actions**. Gói đã kiểm tra được đặt vào `C:\Dat\StoreUploader\prepared\9P2G1TVC1ZPX\<X.Y.Z.0>`. `preparation.json` ghi commit, ID workflow run, ID artifact, version và checksum để đối chiếu trước khi gửi xét duyệt thủ công trong Partner Center.

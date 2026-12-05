@@ -8,6 +8,10 @@ on:
         description: Build and verify a release without publishing
         type: boolean
         default: false
+      audit_store:
+        description: Audit the MAMBO service, legacy startup entries, and prepared directory
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -45,6 +49,18 @@ jobs:
           if (-not (Test-Path -LiteralPath 'C:\Dat\StoreUploader' -PathType Container)) {
             throw 'C:\Dat\StoreUploader is unavailable to the runner account.'
           }
+
+      - uses: actions/checkout@v6
+        if: inputs.audit_store
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Audit StoreUploader on MAMBO
+        if: inputs.audit_store
+        run: |
+          $ErrorActionPreference = 'Stop'
+          ./scripts/store/Test-StoreRunner.ps1
 
   dry-run-deployment:
     if: github.repository == 'mambooj367/MamboOJ' && github.ref == 'refs/heads/main' && inputs.full_dry_run
