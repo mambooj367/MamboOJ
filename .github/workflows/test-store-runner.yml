@@ -10,7 +10,7 @@ permissions:
 jobs:
   test-runner:
     if: github.ref == 'refs/heads/main'
-    runs-on: [self-hosted, Windows, X64, mambo-store]
+    runs-on: [self-hosted, Windows, X64]
 
     steps:
       - name: Check runner
