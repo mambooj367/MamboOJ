@@ -125,14 +125,18 @@ jobs:
     timeout-minutes: 15
     defaults:
       run:
-        shell: powershell
+        # The runner uses the shell name to give the generated script its .ps1 extension.
+        shell: powershell -NoLogo -NoProfile -NonInteractive -ExecutionPolicy RemoteSigned -File "{0}"
     steps:
       - name: Confirm MAMBO and create an empty artifact folder
         id: inbox
         env:
           STORE_ARTIFACT_ID: ${{ needs.msix.outputs.artifact_id }}
         run: |
+          $ErrorActionPreference = 'Stop'
           if ($env:RUNNER_NAME -cne 'MAMBO') { throw 'The Store job requires the MAMBO runner.' }
+          Write-Host "Runner account: $([Security.Principal.WindowsIdentity]::GetCurrent().Name)"
+          Get-ExecutionPolicy -List | Out-String | Write-Host
           if ($env:STORE_ARTIFACT_ID -notmatch '^[1-9][0-9]*$') { throw 'The MSIX build has no artifact ID.' }
           $folder = Join-Path $env:RUNNER_TEMP ('mambooj-store-' + [guid]::NewGuid())
           New-Item -ItemType Directory -Path $folder | Out-Null
@@ -156,6 +160,7 @@ jobs:
           STORE_APP_VERSION: ${{ needs.plan.outputs.version }}
           STORE_DRY_RUN: ${{ inputs.dry_run }}
         run: |
+          $ErrorActionPreference = 'Stop'
           Import-Module ./scripts/store/UtilitiesStore.psm1 -Force
           $parameters = @{
             ArtifactDirectory = $env:STORE_ARTIFACT_DIR
@@ -179,4 +184,6 @@ jobs:
         if: ${{ always() && steps.inbox.outputs.path != '' }}
         env:
           STORE_ARTIFACT_DIR: ${{ steps.inbox.outputs.path }}
-        run: Remove-Item -LiteralPath $env:STORE_ARTIFACT_DIR -Recurse -Force
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Remove-Item -LiteralPath $env:STORE_ARTIFACT_DIR -Recurse -Force

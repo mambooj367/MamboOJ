@@ -16,27 +16,32 @@ jobs:
   test-runner:
     if: github.repository == 'mambooj367/MamboOJ' && github.ref == 'refs/heads/main' && !inputs.full_dry_run
     runs-on: [self-hosted, Windows, X64]
+    defaults:
+      run:
+        # The runner uses the shell name to give the generated script its .ps1 extension.
+        shell: powershell -NoLogo -NoProfile -NonInteractive -ExecutionPolicy RemoteSigned -File "{0}"
 
     steps:
       - name: Check runner
-        shell: powershell
         run: |
-          Write-Host "[OK] Runner connected"
+          $ErrorActionPreference = 'Stop'
+          if ($env:RUNNER_NAME -cne 'MAMBO') { throw 'The Store job requires the MAMBO runner.' }
           Write-Host "Runner: $env:RUNNER_NAME"
           Write-Host "OS: $env:RUNNER_OS"
           Write-Host "Architecture: $env:RUNNER_ARCH"
+          Write-Host "Runner account: $([Security.Principal.WindowsIdentity]::GetCurrent().Name)"
+          Write-Host "PowerShell: $($PSVersionTable.PSVersion)"
+          Get-ExecutionPolicy -List | Out-String | Write-Host
 
-      - name: Check installed tools
-        shell: powershell
+      - name: Check Git on the runner PATH
         run: |
-          node --version
-          npm.cmd --version
-          gh --version
+          $ErrorActionPreference = 'Stop'
+          git.exe --version
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Check StoreUploader
-        shell: powershell
         run: |
-          if ($env:RUNNER_NAME -cne 'MAMBO') { throw 'The Store job requires the MAMBO runner.' }
+          $ErrorActionPreference = 'Stop'
           if (-not (Test-Path -LiteralPath 'C:\Dat\StoreUploader' -PathType Container)) {
             throw 'C:\Dat\StoreUploader is unavailable to the runner account.'
           }
