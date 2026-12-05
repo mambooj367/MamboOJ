@@ -4,30 +4,54 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  workflow_call:
     inputs:
-      release_utilities:
-        description: Publish the new Windows Utilities version in desktop/release.json
+      dry_run:
         type: boolean
-        default: false
-      first_utility_release:
-        description: Initialize the signed update feed only on the first release
-        type: boolean
-        default: false
+        required: true
 
 permissions:
   contents: read
 
-concurrency: mambooj-production
+concurrency:
+  group: ${{ inputs.dry_run && format('mambooj-release-test-{0}', github.run_id) || 'mambooj-production' }}
+  # Keep pending version bumps when an unrelated website push arrives.
+  queue: max
 
 jobs:
+  plan:
+    if: >-
+      github.ref == 'refs/heads/main' && github.repository == 'mambooj367/MamboOJ' &&
+      (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    outputs:
+      publish: ${{ steps.plan.outputs.publish }}
+      build: ${{ steps.plan.outputs.build }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - id: plan
+        env:
+          MAMBO_DRY_RUN: ${{ inputs.dry_run }}
+        run: node scripts/plan-utilities-release.mjs
+
   linux:
+    needs: plan
+    if: needs.plan.outputs.build == 'true'
     uses: ./.github/workflows/build-utilities-linux.yml
 
   deploy:
-    needs: linux
+    needs: [plan, linux]
+    if: ${{ !cancelled() && needs.plan.result == 'success' && (needs.linux.result == 'success' || needs.linux.result == 'skipped') }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
       - uses: actions/setup-node@v6
         with:
           node-version: '22'
@@ -47,7 +71,9 @@ jobs:
           VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
           VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
         run: |
-          test -n "$VITE_SUPABASE_URL" && test -n "$VITE_SUPABASE_PUBLISHABLE_KEY"
+          if [ "${{ inputs.dry_run }}" != true ]; then
+            test -n "$VITE_SUPABASE_URL" && test -n "$VITE_SUPABASE_PUBLISHABLE_KEY"
+          fi
           npm run build
 
       - uses: actions/setup-go@v6
@@ -55,31 +81,51 @@ jobs:
           go-version-file: desktop/go.mod
           cache-dependency-path: desktop/go.sum
       - name: Build Windows utilities
+        if: needs.plan.outputs.build == 'true'
+        env:
+          MAMBO_UPDATE_PUBLIC_KEY: ${{ !inputs.dry_run && vars.MAMBO_UPDATE_PUBLIC_KEY || '' }}
+        run: |
+          if [ "${{ inputs.dry_run }}" = true ]; then
+            node scripts/release-utilities.mjs keygen "$RUNNER_TEMP/mambooj-dry-run-key"
+            export MAMBO_UPDATE_PUBLIC_KEY="$(cat "$RUNNER_TEMP/mambooj-dry-run-key/public.base64")"
+          fi
+          npm run package:windows
+
+      - name: Build desktop interface for screenshots
+        if: needs.plan.outputs.build != 'true'
+        run: npm run build:desktop
+
+      - run: go -C desktop test ./...
+
+      - name: Keep currently published downloads
+        if: needs.plan.outputs.build != 'true'
         env:
           MAMBO_UPDATE_PUBLIC_KEY: ${{ vars.MAMBO_UPDATE_PUBLIC_KEY }}
         run: |
-          npm run package:windows
-          go -C desktop test ./...
+          node scripts/release-utilities.mjs restore
+          node scripts/release-utilities.mjs restore-linux
 
-      - name: Keep current signed Windows release
-        if: ${{ !inputs.release_utilities && vars.MAMBO_UPDATE_PUBLIC_KEY != '' }}
-        env:
-          MAMBO_UPDATE_PUBLIC_KEY: ${{ vars.MAMBO_UPDATE_PUBLIC_KEY }}
-        run: node scripts/release-utilities.mjs restore
+      - name: Stage the tested Linux download
+        if: needs.plan.outputs.build == 'true'
+        uses: actions/download-artifact@v8
+        with:
+          name: MamboOJ-Utilities-Linux-x64
+          path: dist/downloads
+
+      - name: Exercise Portable signing with a disposable key
+        if: inputs.dry_run
+        run: |
+          key_dir="$RUNNER_TEMP/mambooj-dry-run-key"
+          export MAMBO_UPDATE_PUBLIC_KEY="$(cat "$key_dir/public.base64")"
+          export MAMBO_UPDATE_SIGNING_KEY="$(cat "$key_dir/private.base64")"
+          node scripts/release-utilities.mjs sign
 
       - name: Prepare new signed Windows release
-        if: ${{ inputs.release_utilities }}
+        if: needs.plan.outputs.publish == 'true' && !inputs.dry_run
         env:
           MAMBO_UPDATE_PUBLIC_KEY: ${{ vars.MAMBO_UPDATE_PUBLIC_KEY }}
           MAMBO_UPDATE_SIGNING_KEY: ${{ secrets.MAMBO_UPDATE_SIGNING_KEY }}
-          FIRST_UTILITY_RELEASE: ${{ inputs.first_utility_release }}
-        run: |
-          test "$GITHUB_REF" = refs/heads/main
-          if [ "$FIRST_UTILITY_RELEASE" = true ]; then
-            node scripts/release-utilities.mjs release --first-release
-          else
-            node scripts/release-utilities.mjs release
-          fi
+        run: node scripts/release-utilities.mjs publish-new
 
       - name: Capture current Utilities screenshots
         env:
@@ -88,13 +134,17 @@ jobs:
           npm install --prefix "$RUNNER_TEMP/utilities-preview" --no-save --package-lock=false playwright-core@1.57.0
           node scripts/capture-utilities-previews.mjs dist/utilities-previews
 
-      - name: Stage the tested Linux download
-        uses: actions/download-artifact@v8
-        with:
-          name: MamboOJ-Utilities-Linux-x64
-          path: dist/downloads
+      - name: Verify dry-run deployment files
+        if: inputs.dry_run
+        run: |
+          test -s dist/index.html
+          test -s dist/updates/latest.json
+          test -s dist/downloads/MamboOJ-Utilities-win-x64.exe
+          (cd dist/downloads && sha256sum --check MamboOJ-Utilities-linux-x64.tar.gz.sha256)
+          echo 'Dry run passed. No Cloudflare deployment or public release was made.' >> "$GITHUB_STEP_SUMMARY"
 
       - name: Deploy to Cloudflare Pages
+        if: ${{ !inputs.dry_run }}
         shell: bash
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

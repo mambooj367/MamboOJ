@@ -64,9 +64,7 @@ Gỡ ứng dụng, reset ứng dụng trong Windows hoặc tự xóa hồ sơ c�
 4. Tải artifact **MamboOJ-Utilities-MSIX-x64** chứa MSIX, manifest đã điền
    phiên bản và SHA256SUMS.txt.
 
-Workflow có quyền `contents: read`, không dùng bí mật ký hoặc triển khai.
-Chạy workflow này chỉ tạo artifact. Quy trình phát hành portable và
-Cloudflare Pages nằm trong workflow riêng hiện có.
+Workflow build trên runner do GitHub quản lý với quyền `contents: read`. Bản build thủ công hoặc từ pull request chỉ tạo artifact. Khi version tăng trên `main`, job tiếp theo chuyển MSIX đã xác minh tới MAMBO để chuẩn bị. Dùng [quy trình Store](UTILITIES-STORE-CI.md) để chạy thử và tìm thư mục nhận gói. Deploy Portable và Cloudflare Pages chạy độc lập.
 
 ## Build trên Windows
 

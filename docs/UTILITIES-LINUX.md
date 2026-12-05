@@ -22,4 +22,4 @@ Bản nháp, cookie và tùy chọn nằm trong `${XDG_DATA_HOME:-~/.local/share
 
 Với Node.js, Go và các gói `build-essential` và `libwebkit2gtk-4.1-dev` trên Ubuntu 24.04 x64, chạy `npm ci` rồi `npm run package:linux`. Gói và SHA-256 nằm trong `dist/downloads/`. Phần giao diện chỉ truy cập cổng cục bộ `127.0.0.1:38948`.
 
-Workflow **Build MamboOJ Utilities Linux** build, kiểm tra và chạy bản giải nén trong Xvfb. Workflow **Deploy MamboOJ** đưa gói đã kiểm tra lên trang Tiện ích cùng website.
+Workflow **Build MamboOJ Utilities Linux** build, kiểm tra và chạy bản giải nén trong Xvfb. Khi version tăng trên `main`, **Deploy MamboOJ** đưa gói mới đã kiểm tra lên cùng website và Windows Portable. Các lần deploy web thông thường giữ lại chính gói Linux đã phát hành và xác minh SHA-256.

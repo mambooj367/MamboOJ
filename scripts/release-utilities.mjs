@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url'
 
 const origin = 'https://mambooj.io.vn'
 const exe = 'MamboOJ-Utilities-win-x64.exe'
+const linux = 'MamboOJ-Utilities-linux-x64.tar.gz'
 const repo = fileURLToPath(new URL('..', import.meta.url))
 const dist = join(repo, 'dist')
 const download = join(dist, 'downloads', exe)
@@ -97,8 +98,7 @@ async function writeBundle(wire, binary, release) {
   await writeFile(join(dist, 'updates', manifest), wire)
 }
 
-async function restore(key) {
-  const { wire, release } = await published(key)
+async function restore({ wire, release }) {
   const response = await get(release.url)
   if (!response.ok) throw new Error('Cannot restore the official executable (HTTP ' + response.status + ')')
   const binary = await responseBytes(response, release.size)
@@ -107,6 +107,27 @@ async function restore(key) {
   }
   await writeBundle(wire, binary, release)
   console.log('Kept signed desktop release ' + release.version)
+}
+
+async function restoreLinux() {
+  const base = origin + '/downloads/' + linux
+  const checksum = await get(base + '.sha256')
+  if (!checksum.ok) throw new Error('Cannot read the published Linux checksum (HTTP ' + checksum.status + ')')
+  const record = (await responseBytes(checksum, 256)).toString('ascii').trim()
+  const [hash, filename] = record.split(/\s+/)
+  if (!/^[a-f0-9]{64}$/.test(hash) || filename !== linux || record !== hash + '  ' + linux) {
+    throw new Error('Invalid published Linux checksum record')
+  }
+  const response = await get(base)
+  if (!response.ok) throw new Error('Cannot restore the published Linux archive (HTTP ' + response.status + ')')
+  const bytes = await responseBytes(response, maxExecutable)
+  if (bytes[0] !== 0x1f || bytes[1] !== 0x8b || digest(bytes).toString('hex') !== hash) {
+    throw new Error('The published Linux archive failed verification')
+  }
+  await mkdir(join(dist, 'downloads'), { recursive: true })
+  await writeFile(join(dist, 'downloads', linux), bytes)
+  await writeFile(join(dist, 'downloads', linux + '.sha256'), record + '\n')
+  console.log('Kept the published Linux archive')
 }
 
 async function signRelease(key, prior) {
@@ -168,10 +189,23 @@ async function keygen(path) {
 const [command, argument] = process.argv.slice(2)
 if (command === 'keygen') {
   await keygen(argument)
+} else if (command === 'restore-linux') {
+  await restoreLinux()
 } else {
   const key = checkedKey(process.env.MAMBO_UPDATE_PUBLIC_KEY)
-  if (command === 'restore') await restore(key)
+  if (command === 'restore') await restore(await published(key))
   else if (command === 'sign') await signRelease(key, null)
   else if (command === 'release') await signRelease(key, await published(key, argument === '--first-release'))
-  else throw new Error('Use keygen, sign, release or restore')
+  else if (command === 'publish-new') {
+    const live = await published(key)
+    const { version } = JSON.parse(await readFile(join(repo, 'desktop', 'release.json')))
+    executableURL(version)
+    if (versionCompare(version, live.release.version) <= 0) {
+      await restore(live)
+      await restoreLinux()
+      console.log('Version already released or superseded; kept the currently published downloads.')
+    } else {
+      await signRelease(key, live)
+    }
+  } else throw new Error('Use keygen, sign, release, restore, restore-linux or publish-new')
 }
