@@ -12,7 +12,7 @@
    ```
 
 3. Trong GitHub, mở **Settings → Secrets and variables → Actions**. Thêm nội dung `public.base64` vào **Variables** với tên `MAMBO_UPDATE_PUBLIC_KEY`. Thêm nội dung `private.base64` vào **Secrets** với tên `MAMBO_UPDATE_SIGNING_KEY`. Chép riêng nội dung Base64 của từng tệp. Giữ bản sao private key ở nơi riêng, ngoài repo và ngoài thư mục build. Cùng một khóa công khai phải được giữ trong các bản portable đang dùng để xác minh bản kế tiếp.
-4. Chỉ cấu hình khóa production khi sẵn sàng chạy lần phát hành đầu. Sau khi đặt public key, một lần chạy deploy web thông thường sẽ tìm manifest đã ký trên tên miền chính thức và dừng nếu chưa có. Lần phát hành đầu bật cả **release_utilities** và **first_utility_release** để khởi tạo manifest.
+4. Quy trình trên `main` dùng nguồn phát hành đã có ở `mambooj.io.vn`. Khi thiết lập một môi trường mới, người quản trị cần khởi tạo nguồn phát hành trước. Lệnh `release --first-release` của script ký có thể tạo manifest khởi tạo sau khi đã build EXE với public key tương ứng.
 5. Người dùng đang chạy EXE từ trước khi có Software Update cần tải bản đã ký đầu tiên từ mục **Tiện ích** và mở file mới một lần. EXE cục bộ được build khi thiếu public key vẫn dùng offline, nhưng mục cập nhật sẽ báo thiếu cấu hình.
 
 ## Kiểm tra trước khi phát hành
@@ -44,10 +44,12 @@
 
 ## Phát hành sau khi được phép
 
-1. Đưa thay đổi nguồn và phiên bản vào `main` theo quy trình của dự án. Vào **Actions → Deploy MamboOJ → Run workflow**, chọn `main` và bật **release_utilities**. Giữ **first_utility_release** tắt sau lần đầu.
-2. Workflow build EXE với public key, kiểm tra phiên bản mới cao hơn bản đã công bố, ký SHA-256 của EXE và ký manifest bằng Ed25519. Private key chỉ có trong bước ký. Sau khi toàn bộ kiểm tra đạt, workflow triển khai web, EXE và manifest trong cùng bản Cloudflare Pages.
-3. Kiểm tra `https://mambooj.io.vn/updates/latest.json`, tải file từ mục **Tiện ích**, rồi thử **Cài đặt → Cập nhật phần mềm** trên bản cũ. Lần deploy web thông thường giữ nguyên bản desktop đã ký bằng cách lấy và xác minh manifest cùng EXE đang công bố. Muốn đổi EXE chính thức, tăng phiên bản và chạy lại workflow phát hành. Giữ cấu hình public key trong GitHub Actions để các lần deploy web tiếp theo giữ được bản đã ký.
+1. Merge thay đổi đã duyệt cùng version mới trong `desktop/release.json` vào `main`. Hai workflow **Deploy MamboOJ** và **Build MamboOJ Utilities MSIX** dùng cùng SHA của lần push. Chúng chỉ mở luồng phát hành khi version lớn hơn bản trước và mọi version đã xuất hiện trên lịch sử `main` của lần push đó.
+2. Deploy build EXE với public key, kiểm tra version so với manifest đang công bố rồi ký SHA-256 của EXE và manifest bằng Ed25519. Khóa ký production chỉ có trong bước ký. Gói Linux đi qua quy trình build và chạy thử hiện có. Web, EXE, manifest và gói Linux được đưa lên cùng bản Cloudflare Pages.
+3. Kiểm tra `https://mambooj.io.vn/updates/latest.json`, tải từ **Tiện ích**, rồi thử **Cài đặt → Cập nhật phần mềm** trên bản Portable cũ. Các lần deploy web khi version không đổi lấy lại EXE, manifest và gói Linux đang công bố sau khi đối chiếu checksum. **Run workflow** trong Deploy chỉ triển khai lại website với các gói đang công bố.
 4. Nếu có lỗi khẩn cấp sau phát hành, sửa và phát hành phiên bản cao hơn. Ứng dụng từ chối cài phiên bản bằng hoặc thấp hơn bản hiện tại. Cơ chế tự khôi phục chỉ dùng EXE cũ đã sao lưu trong đúng lần cập nhật cục bộ.
+
+Để chạy thử cả Portable, Linux, Cloudflare staging và bàn giao MSIX cho MAMBO, dùng **Test Store Runner → Run workflow → main**, rồi bật **full_dry_run**. Xem cách đọc kết quả và xử lý lỗi trong [quy trình Store](UTILITIES-STORE-CI.md).
 
 ## Cách khôi phục và bảo vệ dữ liệu
 

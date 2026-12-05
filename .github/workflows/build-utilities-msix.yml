@@ -2,6 +2,13 @@ name: Build MamboOJ Utilities MSIX
 
 on:
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      dry_run:
+        type: boolean
+        required: true
+  push:
+    branches: [main]
   pull_request:
     paths:
       - 'desktop/**'
@@ -15,7 +22,11 @@ on:
       - 'scripts/package-utilities.mjs'
       - 'scripts/package-msix.mjs'
       - 'scripts/pack-msix.ps1'
+      - 'scripts/plan-utilities-release.mjs'
+      - 'scripts/store/**'
       - 'tests/msix-packaging.test.mjs'
+      - 'tests/prepare-store-package.ps1'
+      - 'tests/utilities-release-plan.test.mjs'
       - 'package.json'
       - 'package-lock.json'
       - '.github/workflows/build-utilities-msix.yml'
@@ -24,11 +35,39 @@ permissions:
   contents: read
 
 jobs:
-  msix:
-    runs-on: windows-2022
-    timeout-minutes: 20
+  plan:
+    if: >-
+      github.repository == 'mambooj367/MamboOJ' && github.ref == 'refs/heads/main' &&
+      (github.event_name == 'push' || inputs.dry_run)
+    runs-on: ubuntu-latest
+    outputs:
+      publish: ${{ steps.plan.outputs.publish }}
+      build: ${{ steps.plan.outputs.build }}
+      version: ${{ steps.plan.outputs.version }}
     steps:
       - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - id: plan
+        env:
+          MAMBO_DRY_RUN: ${{ inputs.dry_run }}
+        run: node scripts/plan-utilities-release.mjs
+
+  msix:
+    needs: plan
+    if: ${{ !cancelled() && ((github.event_name != 'push' && !inputs.dry_run) || needs.plan.outputs.build == 'true') }}
+    runs-on: windows-2022
+    timeout-minutes: 20
+    outputs:
+      artifact_id: ${{ steps.artifact.outputs.artifact-id }}
+      package_sha256: ${{ steps.package.outputs.sha256 }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
       - uses: actions/setup-node@v6
         with:
           node-version: '22'
@@ -39,7 +78,7 @@ jobs:
           cache-dependency-path: desktop/go.sum
       - run: npm ci
       - run: node --test tests/branding.test.mjs
-      - run: node --test tests/msix-packaging.test.mjs
+      - run: node --test tests/msix-packaging.test.mjs tests/utilities-release-plan.test.mjs
       - run: npm run build
       - run: npm run package:windows
       - name: Check portable icon through Windows Shell
@@ -50,9 +89,19 @@ jobs:
         shell: powershell
         run: ./scripts/verify-native-icon.ps1 -Executable build/msix/layout/app/MamboOJ-Utilities-win-x64.exe -OutputDirectory build/branding-check/store
       - run: go -C desktop test ./...
+      - name: Check Store preparation locally on the hosted runner
+        id: package
+        shell: powershell
+        run: |
+          $package = 'build/msix/MamboOJ-Utilities-win-x64.msix'
+          ./tests/prepare-store-package.ps1 -PackagePath $package
+          $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $package).Hash.ToLowerInvariant()
+          "sha256=$hash" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
       - uses: actions/upload-artifact@v7
+        id: artifact
         with:
           name: MamboOJ-Utilities-MSIX-x64
+          overwrite: true
           if-no-files-found: error
           path: |
             build/msix/MamboOJ-Utilities-win-x64.msix
@@ -62,3 +111,72 @@ jobs:
             build/msix/store-listing/
             build/branding-check/
             dist/downloads/MamboOJ-Utilities-win-x64.exe
+
+  prepare-store:
+    name: Prepare Store update on MAMBO
+    needs: [plan, msix]
+    if: >-
+      github.repository == 'mambooj367/MamboOJ' && github.ref == 'refs/heads/main' &&
+      ((github.event_name == 'push' && needs.plan.outputs.publish == 'true' &&
+        github.workflow_ref == 'mambooj367/MamboOJ/.github/workflows/build-utilities-msix.yml@refs/heads/main') ||
+       (github.event_name == 'workflow_dispatch' && inputs.dry_run && needs.plan.outputs.build == 'true' &&
+        github.workflow_ref == 'mambooj367/MamboOJ/.github/workflows/test-store-runner.yml@refs/heads/main'))
+    runs-on: [self-hosted, Windows, X64]
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: powershell
+    steps:
+      - name: Confirm MAMBO and create an empty artifact folder
+        id: inbox
+        env:
+          STORE_ARTIFACT_ID: ${{ needs.msix.outputs.artifact_id }}
+        run: |
+          if ($env:RUNNER_NAME -cne 'MAMBO') { throw 'The Store job requires the MAMBO runner.' }
+          if ($env:STORE_ARTIFACT_ID -notmatch '^[1-9][0-9]*$') { throw 'The MSIX build has no artifact ID.' }
+          $folder = Join-Path $env:RUNNER_TEMP ('mambooj-store-' + [guid]::NewGuid())
+          New-Item -ItemType Directory -Path $folder | Out-Null
+          "path=$folder" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Download the MSIX artifact from this workflow run
+        uses: actions/download-artifact@v8
+        with:
+          artifact-ids: ${{ needs.msix.outputs.artifact_id }}
+          path: ${{ steps.inbox.outputs.path }}
+          merge-multiple: true
+          digest-mismatch: error
+      - name: Verify and prepare the Store package
+        env:
+          STORE_ARTIFACT_DIR: ${{ steps.inbox.outputs.path }}
+          STORE_ARTIFACT_ID: ${{ needs.msix.outputs.artifact_id }}
+          STORE_EXPECTED_SHA256: ${{ needs.msix.outputs.package_sha256 }}
+          STORE_APP_VERSION: ${{ needs.plan.outputs.version }}
+          STORE_DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          Import-Module ./scripts/store/UtilitiesStore.psm1 -Force
+          $parameters = @{
+            ArtifactDirectory = $env:STORE_ARTIFACT_DIR
+            ExpectedSha256 = $env:STORE_EXPECTED_SHA256
+            Version = $env:STORE_APP_VERSION
+            SourceCommit = $env:GITHUB_SHA
+            BuildRunId = $env:GITHUB_RUN_ID
+            ArtifactId = $env:STORE_ARTIFACT_ID
+            StoreUploader = 'C:\Dat\StoreUploader'
+            DryRun = ($env:STORE_DRY_RUN -ceq 'true')
+          }
+          $result = Initialize-UtilitiesStorePackage @parameters
+          if ($parameters.DryRun) {
+            $repeat = Initialize-UtilitiesStorePackage @parameters
+            if ($repeat.Status -ne 'already-prepared') { throw 'Duplicate preparation check failed.' }
+          }
+          $result | ConvertTo-Json -Compress
+          ('Store package ' + $result.Status + ' at `' + $result.Path + '`.') |
+            Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Encoding utf8 -Append
+      - name: Remove the temporary artifact folder
+        if: ${{ always() && steps.inbox.outputs.path != '' }}
+        env:
+          STORE_ARTIFACT_DIR: ${{ steps.inbox.outputs.path }}
+        run: Remove-Item -LiteralPath $env:STORE_ARTIFACT_DIR -Recurse -Force

@@ -3,13 +3,18 @@ name: Test Store Runner
 
 on:
   workflow_dispatch:
+    inputs:
+      full_dry_run:
+        description: Build and verify a release without publishing
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 jobs:
   test-runner:
-    if: github.ref == 'refs/heads/main'
+    if: github.repository == 'mambooj367/MamboOJ' && github.ref == 'refs/heads/main' && !inputs.full_dry_run
     runs-on: [self-hosted, Windows, X64]
 
     steps:
@@ -31,4 +36,19 @@ jobs:
       - name: Check StoreUploader
         shell: powershell
         run: |
-          Test-Path "C:\Dat\StoreUploader"
+          if ($env:RUNNER_NAME -cne 'MAMBO') { throw 'The Store job requires the MAMBO runner.' }
+          if (-not (Test-Path -LiteralPath 'C:\Dat\StoreUploader' -PathType Container)) {
+            throw 'C:\Dat\StoreUploader is unavailable to the runner account.'
+          }
+
+  dry-run-deployment:
+    if: github.repository == 'mambooj367/MamboOJ' && github.ref == 'refs/heads/main' && inputs.full_dry_run
+    uses: ./.github/workflows/deploy-pages.yml
+    with:
+      dry_run: true
+
+  dry-run-store:
+    if: github.repository == 'mambooj367/MamboOJ' && github.ref == 'refs/heads/main' && inputs.full_dry_run
+    uses: ./.github/workflows/build-utilities-msix.yml
+    with:
+      dry_run: true
