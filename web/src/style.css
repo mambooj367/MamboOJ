@@ -122,6 +122,10 @@ select{appearance:none;padding-right:30px;background-image:linear-gradient(45deg
 .statement p,.statement ul,.statement ol,.statement pre{margin:6px 0}
 .statement a{color:var(--primary);text-decoration:underline}.statement img{max-width:100%}
 .statement pre,.source,.sample pre{border:1px solid var(--line);border-radius:8px;background:var(--input);padding:11px 13px;font-size:13px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}
+.submission-source{min-width:0;margin:16px 0;border:1px solid var(--line);border-radius:8px;background:var(--input)}
+.submission-source-bar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line)}
+.submission-source .source{margin:0;border:0;background:transparent;white-space:pre;overflow-wrap:normal;tab-size:4}
+.submission-source .source:focus-visible{outline-offset:-2px}
 .article section{margin-top:16px}.article h2{margin-bottom:7px}
 .katex-display{max-width:100%;overflow:auto}
 .sample{display:grid;grid-template-columns:1fr 1fr;gap:12px}

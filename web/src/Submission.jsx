@@ -1,5 +1,5 @@
 import {useLanguage} from './language'
-import React, {useEffect, useId, useRef, useState} from 'react'
+import React, {useEffect, useId, useMemo, useRef, useState} from 'react'
 import Prism from 'prismjs'
 import 'prismjs/components/prism-c'
 import 'prismjs/components/prism-cpp'
@@ -71,6 +71,35 @@ const ASKTREE_TEMPLATE='#include "asktreelib.h"\n\nvoid SOLVE(int N) {\n    \n}\
 async function copy(text,el,tr){
   try {await navigator.clipboard.writeText(text);el.textContent=tr("Đã chép");setTimeout(()=>{el.textContent=tr("Sao chép")},1200)}
   catch {el.textContent=tr("Hãy chọn và chép tay")}
+}
+function SubmissionSource({code,language}){
+  const {tr}=useLanguage()
+  const [copyStatus,setCopyStatus]=useState('')
+  const grammar=language==='py3'?'python':language?.startsWith('cpp')?'cpp':null
+  // Prism escapes source text as it generates token markup.
+  const highlighted=useMemo(()=>grammar?Prism.highlight(code,Prism.languages[grammar],grammar):null,[code,grammar])
+
+  async function copySource(){
+    try {
+      await navigator.clipboard.writeText(code)
+      setCopyStatus('Đã chép')
+    } catch {
+      setCopyStatus('Hãy chọn và chép tay')
+    }
+  }
+
+  return <div className="submission-source">
+    <div className="submission-source-bar">
+      <span>{langs[language]||tr('Mã nguồn')}</span>
+      <div className="inline">
+        <span role="status">{tr(copyStatus)}</span>
+        <button className="button secondary" type="button" onClick={copySource}>{tr('Sao chép')}</button>
+      </div>
+    </div>
+    <pre className="source" tabIndex={0} aria-label={tr('Mã nguồn')}>{highlighted===null
+      ?<code>{code}</code>
+      :<code className={'language-'+grammar} dangerouslySetInnerHTML={{__html:highlighted}}/>}</pre>
+  </div>
 }
 function ProblemTags({tags}){
   const {tr}=useLanguage()
@@ -385,7 +414,10 @@ export function Submissions({session,profile,id,problems,problemSlug}){
         })}
         {progress?.total>0&&<button type="button" className="button secondary" onClick={()=>jumpTo('submission-testcases')}>{tr("Toàn bộ testcase")}</button>}
       </nav>}
-      {showSource&&source&&<><pre className="source">{source.source}</pre>{source.diagnostic&&<pre className="source diagnostic">{source.diagnostic}</pre>}</>}
+      {showSource&&source&&<>
+        {typeof source.source==='string'&&<SubmissionSource code={source.source} language={row.language}/>}
+        {source.diagnostic&&<pre className="source diagnostic">{source.diagnostic}</pre>}
+      </>}
       <dl className="submission-facts">
         <dt>{tr("Người nộp")}</dt><dd><Submitter row={row}/></dd>
         <dt>{tr("Ngôn ngữ")}</dt><dd>{langs[row.language]}</dd>
