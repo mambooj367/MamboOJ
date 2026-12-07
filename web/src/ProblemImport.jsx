@@ -1,5 +1,5 @@
 import React,{useState} from 'react'
-import {db,rows,value} from './api'
+import {db,loadProblemTags,rows,value} from './api'
 import {useLanguage} from './language'
 import {Alert} from './ui'
 import {readGzipJson} from './readGzipJson'
@@ -113,7 +113,12 @@ function ProblemImport({reload,folder}){
           if(folder&&!nctExam){
             const slugs=problems.flatMap(({info})=>problemSlugAliases(info.slug))
             const columns=isMeetInMiddle?'slug,info,published,archived':'slug'
-            for(const row of await value(rows('problems',columns).in('slug',slugs)))existing.set(canonicalProblemSlug(row.slug),row)
+            const stored=await value(rows('problems',columns).in('slug',slugs))
+            const tags=isMeetInMiddle?await loadProblemTags(stored.map(row=>row.slug),{forEdit:true}):null
+            for(const row of stored){
+              const problem=tags?{...row,info:{...row.info,tags:tags.get(row.slug)??[]}}:row
+              existing.set(canonicalProblemSlug(row.slug),problem)
+            }
           }
           setProgress({file:file.name,done:0,total:problems.length})
           for(const [index,{info,cases,weights,published}] of problems.entries()){

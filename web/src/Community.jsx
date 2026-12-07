@@ -1,8 +1,9 @@
 import {useLanguage} from './language'
 import React,{useEffect,useRef,useState} from 'react'
-import {rows,value,useLoad,dateText,profilePath,profileDisplayInfo,db} from './api'
+import {rows,value,useLoad,dateText,profilePath,profileDisplayInfo,loadProblemTags,db} from './api'
 import {Alert,Empty,Gate,Icon,Link,MemberName,MemberRating,PageTitle,Section} from './ui'
-import {localizeProblem} from './problemMetadata'
+import {canonicalProblemSlug,localizeProblem} from './problemMetadata'
+import {ProblemTagBadges} from './ProblemTags'
 import {ratingDemoContest} from './ratingDemo'
 
 async function standingsPage(contestId,offset=0){
@@ -43,8 +44,11 @@ export function Contest({id,memberId,session,profile}){
     const contest=await value(rows('contests').eq('id',id).maybeSingle())
     if(!contest||Date.now()<Date.parse(contest.starts_at))return {contest}
     const links=await value(rows('contest_problems','slug,position').eq('contest_id',id).order('position'))
-    const problems=links.length?await value(rows('problems','slug,info').in('slug',links.map(r=>r.slug))):[]
-    return {contest,lineup:links.map(l=>({...l,problem:problems.find(p=>p.slug===l.slug)?.info})).filter(l=>l.problem)}
+    if(!links.length)return {contest}
+    const slugs=links.map(row=>row.slug)
+    const [problems,tags]=await Promise.all([value(rows('problems','slug,info').in('slug',slugs)),loadProblemTags(slugs)])
+    const bySlug=new Map(problems.map(row=>[row.slug,row.info]))
+    return {contest,lineup:links.filter(l=>bySlug.has(l.slug)).map(l=>({...l,problem:bySlug.get(l.slug),tags:tags?.get(l.slug)}))}
   },[id,profile?.id,profile?.enabled,profile?.is_admin,profile?.username],20000)
   if(!profile?.enabled)return <><PageTitle title={tr("Kỳ thi")}/><Gate session={session} profile={profile}/></>
   const contest=query.data?.contest
@@ -54,7 +58,7 @@ export function Contest({id,memberId,session,profile}){
     <Alert>{query.error}</Alert>
     {contest?<><section className="panel article"><div className="form-row"><div><small>{tr("Bắt đầu")}</small><strong className="block">{dateText(contest.starts_at,language)}</strong></div><div><small>{tr("Kết thúc")}</small><strong className="block">{dateText(contest.ends_at,language)}</strong></div></div></section>
     {!demo&&<Section title={tr("Đề thi")}>{query.data?.lineup?.length?<div className="list">
-     {query.data.lineup.map(x=><Link key={x.slug} to={'problems/'+x.slug+'?contest='+id}><span>{x.position}. {localizeProblem(x.problem,language).title}</span><small>{x.slug}</small></Link>)}
+     {query.data.lineup.map(x=><Link key={x.slug} to={'problems/'+x.slug+'?contest='+id}><span>{x.position}. {localizeProblem(x.problem,language).title}<ProblemTagBadges tags={x.tags}/></span><small>{canonicalProblemSlug(x.slug)}</small></Link>)}
     </div>:<Empty>{tr("Đề bài hiển thị khi kỳ thi bắt đầu.")}</Empty>}</Section>}
     {memberId&&<Standings contestId={id} memberId={memberId} session={session} profile={profile} embedded/>}
     </>:<Empty>{query.loading?tr("Đang tải…"):tr("Kỳ thi không khả dụng.")}</Empty>}</>

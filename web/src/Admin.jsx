@@ -1,11 +1,12 @@
 import {useLanguage} from './language'
 import React,{useState} from 'react'
-import {db,rows,rpc,value,useLoad,dateText,profilePath,resubmitPath} from './api'
+import {db,loadProblemTags,rows,rpc,value,useLoad,dateText,profilePath,resubmitPath} from './api'
 import {Alert,Empty,Gate,Link,MemberName,PageTitle,Section,Verdict} from './ui'
 import {nctExams,nctProblemFolder,nctSecondFolder,problemTextFields,tddlFolders,validRating} from './problemMetadata'
 import {MeetInMiddleImport,NctImport,TddlImport} from './ProblemImport'
 import {ContentMotion} from './ContentMotion'
 import {readGzipJson} from './readGzipJson'
+import {ContestProblemPicker} from './ContestProblemPicker'
 
 const emptyProblem={slug:'',title:'',tags:[],statement:'',input_format:'',output_format:'',constraints:'',samples:[],time_ms:2000,memory_mb:256,output_kb:1024,editorial:'',complexity:'',source:'',author:''}
 function ProblemForm({item,save,cancel}){
@@ -23,7 +24,7 @@ function ProblemForm({item,save,cancel}){
     const info={...problem}
     for(const key of ['slug',...problemTextFields,'editorial','complexity','source','author'])info[key]=String(form.get(key)).trim()
     for(const key of ['time_ms','memory_mb','output_kb'])info[key]=Number(form.get(key))
-    info.tags=String(form.get('tags')).split(',').map(s=>s.trim()).filter(Boolean)
+    info.tags=[...new Set(String(form.get('tags')).split(',').map(s=>s.trim()).filter(Boolean))]
     info.samples=samples.filter(s=>s.input!==''||s.output!=='')
     const rating=Number(form.get('rating'))
     const en=Object.fromEntries(problemTextFields.map(key=>[key,String(form.get('en_'+key)).trim()]).filter(([,text])=>text))
@@ -84,23 +85,36 @@ function ProblemForm({item,save,cancel}){
 const localTime=s=>{
  const d=new Date(s);d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,16)
 }
-function ContestForm({item,problemList,lineup,save,cancel}){
+async function contestProblemOptions(){
+  const options=[]
+  const size=250
+  for(let offset=0;;offset+=size){
+    const page=await value(rows('problems','slug,archived,title:info->>title,english_title:info->en->>title')
+      .order('slug').range(offset,offset+size-1))
+    options.push(...page)
+    if(page.length<size)return options
+  }
+}
+
+function ContestForm({item,problemList,lineup,save,cancel,busy}){
  const {tr}=useLanguage()
+ const [selected,setSelected]=useState(()=>lineup?.map(problem=>problem.slug)??[])
+ const archived=new Set(problemList.filter(problem=>problem.archived).map(problem=>problem.slug))
 
  async function submit(e){
   e.preventDefault()
+  if(!selected.length||selected.some(slug=>archived.has(slug)))return
   const form=new FormData(e.currentTarget)
   await save(async()=>{
-    const ids=String(form.get('slugs')).split(/[,\s]+/).filter(Boolean)
-    await rpc('save_contest',{p_id:item?.id||null,p_title:form.get('title'),p_mode:form.get('mode'),p_start:new Date(form.get('start')).toISOString(),p_end:new Date(form.get('end')).toISOString(),p_slugs:ids})
+    await rpc('save_contest',{p_id:item?.id||null,p_title:form.get('title'),p_mode:form.get('mode'),p_start:new Date(form.get('start')).toISOString(),p_end:new Date(form.get('end')).toISOString(),p_slugs:selected})
     cancel()
   },tr("Đã lưu kỳ thi."))
  }
  return <form className="form-stack padded" onSubmit={submit}>
    <div className="form-row"><label>{tr("Tên kỳ thi")}<input name="title" required maxLength={120} defaultValue={item?.title}/></label><label>{tr("Thể thức")}<select name="mode" defaultValue={item?.mode||'ICPC'}><option>ICPC</option><option>IOI</option></select></label></div>
    <div className="form-row"><label>{tr("Bắt đầu")}<input name="start" type="datetime-local" required defaultValue={item&&localTime(item.starts_at)}/></label><label>{tr("Kết thúc")}<input name="end" type="datetime-local" required defaultValue={item&&localTime(item.ends_at)}/></label></div>
-   <label>{tr("Mã bài theo thứ tự")}<textarea name="slugs" rows={2} required defaultValue={lineup?.map(p=>p.slug).join(', ')} placeholder="MBO001, MBO003"/><small>{problemList.filter(p=>!p.archived).map(p=>p.slug).join(' · ')}</small></label>
-   <div className="inline"><button className="button">{tr("Lưu kỳ thi")}</button><button className="button secondary" type="button" onClick={cancel}>{tr("Đóng")}</button></div>
+   <ContestProblemPicker problems={problemList} selected={selected} onChange={setSelected} disabled={busy}/>
+   <div className="inline"><button className="button" disabled={busy||!selected.length||selected.some(slug=>archived.has(slug))}>{tr("Lưu kỳ thi")}</button><button className="button secondary" type="button" disabled={busy} onClick={cancel}>{tr("Đóng")}</button></div>
  </form>
 }
 export function Admin({profile,session,health,reloadCatalog}){
@@ -110,7 +124,7 @@ export function Admin({profile,session,health,reloadCatalog}){
  const query=useLoad(async()=>{
   if(!profile?.is_admin||!profile.enabled)return null
   if(tab==='contests'){
-   const [contests,problems,lineup]=await Promise.all([value(rows('contests').order('starts_at',{ascending:false})),value(rows('problems','slug,archived').order('slug')),value(rows('contest_problems').order('position'))])
+   const [contests,problems,lineup]=await Promise.all([value(rows('contests').order('starts_at',{ascending:false})),contestProblemOptions(),value(rows('contest_problems').order('position'))])
    return {tab,contests,problems,lineup}
   }
   if(tab==='profiles'){
@@ -118,7 +132,10 @@ export function Admin({profile,session,health,reloadCatalog}){
    return {tab,items:profiles}
   }
   const query=tab==='submissions'?rows('submissions','*,submitter:mambo_profiles!inner(is_admin)').eq('submitter.is_admin',false):rows(tab)
-  return {tab,items:await value(query.order(tab==='problems'?'slug':'created_at',{ascending:tab==='problems'}).limit(150))}
+  const items=await value(query.order(tab==='problems'?'slug':'created_at',{ascending:tab==='problems'}).limit(150))
+  if(tab!=='problems')return {tab,items}
+  const tags=await loadProblemTags(items.map(problem=>problem.slug),{forEdit:true})
+  return {tab,items:tags?items.map(problem=>({...problem,info:{...problem.info,tags:tags.get(problem.slug)??[]}})):items}
  },[profile?.enabled,profile?.is_admin,tab])
  if(!profile?.enabled||!profile?.is_admin)return <><PageTitle title={tr("Quản trị")}/>{profile?.enabled?<Alert>{tr("Trang này cần quyền quản trị viên.")}</Alert>:<Gate profile={profile} session={session}/>}</>
  const data=query.data?.tab===tab?query.data:null
@@ -145,8 +162,8 @@ export function Admin({profile,session,health,reloadCatalog}){
  {tddlFolders.map(folder=><TddlImport key={folder} folder={folder} reload={()=>{query.refresh();reloadCatalog()}}/>)}</div>
  {edit&&<ProblemForm key={edit.item?.slug||'new'} item={edit.item} save={save} cancel={()=>setEdit(null)}/>}
  <div className="scroll"><table><thead><tr><th>{tr("Mã bài")}</th><th>{tr("Tên bài")}</th><th>{tr("Trạng thái")}</th><th>{tr("Thao tác")}</th></tr></thead><tbody>{items.map(p=><tr key={p.slug}><td className="mono">{p.slug}</td><td><Link className="problem-link" to={'problems/'+p.slug}>{p.info?.title||p.slug}</Link></td><td>{p.archived?tr("Đã lưu trữ"):p.published?tr("Đã công bố"):tr("Ẩn")}</td><td><div className="inline"><button disabled={busy} className="textlink" onClick={()=>setEdit({item:p})}>{tr("Sửa")}</button>{!p.archived&&(archive===p.slug?<><button disabled={busy} className="textlink" onClick={()=>save(async()=>{await rpc('archive',{p_slug:p.slug});setArchive(null)},tr("Đã lưu trữ bài."))}>{tr("Xác nhận lưu trữ")}</button><button className="textlink" onClick={()=>setArchive(null)}>{tr("Hủy")}</button></>:<button className="textlink" onClick={()=>setArchive(p.slug)}>{tr("Lưu trữ")}</button>)}</div></td></tr>)}</tbody></table></div></>}
- {tab==='contests'&&<><div className="padded"><button className="button" disabled={busy} onClick={()=>setEdit({kind:'new'})}>{tr("Thêm kỳ thi")}</button></div>
- {edit&&<ContestForm key={edit.item?.id||'new'} item={edit.item} problemList={data?.problems||[]} lineup={data?.lineup?.filter(p=>p.contest_id===edit.item?.id)} save={save} cancel={()=>setEdit(null)}/>}
+ {tab==='contests'&&<><div className="padded"><button className="button" disabled={busy||!data} onClick={()=>setEdit({kind:'new'})}>{tr("Thêm kỳ thi")}</button></div>
+ {edit&&data&&<ContestForm key={edit.item?.id||'new'} item={edit.item} problemList={data.problems} lineup={data.lineup.filter(p=>p.contest_id===edit.item?.id)} save={save} cancel={()=>setEdit(null)} busy={busy}/>}
  <div className="list">{data?.contests?.map(c=><div key={c.id}><Link to={'contests/'+c.id}>{c.title}</Link><small>{c.mode} · {dateText(c.starts_at,language)}</small>
  {c.rating_finalized_at?<small>{tr('Đã chốt rating')}</small>:Object.hasOwn(c,'rating_finalized_at')&&Date.now()>=Date.parse(c.ends_at)&&
    <button type="button" className="button secondary" disabled={busy} onClick={()=>{

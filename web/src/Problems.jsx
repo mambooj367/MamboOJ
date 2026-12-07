@@ -4,6 +4,7 @@ import React,{useState} from 'react'
 import {href,rpc,useLoad} from './api'
 import {Icon,Link,Empty,Section,PageTitle,Rating} from './ui'
 import {ProblemStatus} from './ProblemStatus'
+import {ProblemTagBadges} from './ProblemTags'
 import {useProblemReturn} from './problemReturn'
 import {canonicalProblemSlug,examFolder,meetInMiddleFolder,meetInMiddleSlugs,meetInMiddleTitle,nctExams,nctFolder,schoolTeamFolder,tddlFolder,tddlFolders,tddlProblemFolder,tddlRoot,validRating} from './problemMetadata'
 
@@ -30,7 +31,7 @@ export function ProblemRows({items,stats,labels,labelTitle="A–Z",returnTo,from
        return <tr key={p.slug} {...returnedRow(slug)}>
          {labels&&<td className="mono">{labels.get(slug)??'—'}</td>}
          <td className="mono id">{slug}</td>
-         <td><Link className="problem-link" to={'problems/'+slug+(fromFolder?'?folder='+encodeURIComponent(fromFolder):'')}>{p.title}</Link><ProblemStatus slug={slug} stats={stats}/></td>
+         <td><Link className="problem-link" to={'problems/'+slug+(fromFolder?'?folder='+encodeURIComponent(fromFolder):'')}>{p.title}</Link><ProblemStatus slug={slug} stats={stats}/><ProblemTagBadges tags={p.tags} links/></td>
          <td><Rating value={p.rating}/></td><td className="mono align-r">{p.points||100}</td>
        </tr>
      })}</tbody>

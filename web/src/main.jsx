@@ -4,7 +4,7 @@ import {go} from './route'
 import {LanguageProvider,useLanguage} from './language'
 import React,{lazy,Suspense,useEffect,useMemo,useState} from 'react'
 import {createRoot} from 'react-dom/client'
-import {db,profilePath,readRoute,rows,rpc,useLoad,value} from './api'
+import {db,loadProblemTags,profilePath,readRoute,rows,rpc,useLoad,value} from './api'
 import {Alert,Empty,Icon,Link,MemberName,MotionToggle} from './ui'
 import {Home,Problemset} from './Problems'
 import {Contest,Members,Standings} from './Community'
@@ -121,9 +121,6 @@ function App(){
      lastSlug=page.at(-1).slug
    }
  },[authReady,userId,canViewTddl,canViewNct])
- const problems=useMemo(()=>(list.data??[]).filter(problem=>(canViewNct||!isNctProblem(problem.slug))&&
-   (canViewTddl||(!isTddlProblem(problem.slug)&&userId)))
-   .map(problem=>localizeProblem(problem,language)),[list.data,language,canViewTddl,canViewNct,userId])
  const catalog=useLoad(async()=>{
    if(!statementFolder)return null
    const folders=statementFolder===tddlRoot?catalogFolders:[statementFolder]
@@ -131,13 +128,7 @@ function App(){
    const entries=Object.fromEntries(records.flatMap(row=>row.entries.map(problem=>[problem.slug,problem])))
    return {folder:statementFolder,userId,entries}
  },[statementFolder,userId])
- const statements=catalog.data?.folder===statementFolder&&catalog.data?.userId===userId?catalog.data.entries:null
- const problemset=useMemo(()=>{
-   if(!showFolderCatalog||!statements)return problems
-   const listed=new Map(problems.map(problem=>[problem.slug,problem]))
-   const ordered=Object.values(statements).map(problem=>listed.get(problem.slug)??problem)
-   return [...ordered,...problems.filter(problem=>!Object.hasOwn(statements,problem.slug))]
- },[problems,statements,showFolderCatalog])
+ const catalogEntries=catalog.data?.folder===statementFolder&&catalog.data?.userId===userId?catalog.data.entries:null
  const health=useLoad(()=>db?rpc('health'):null,[],30000,{keepData:true})
  const launcher=useJudgeLauncher({session,profile,health})
  const progressUser=profile?.enabled&&(!page||page==='problems'&&(!tddlRoute||canViewTddl)||showFolderDetail)?userId:null
@@ -158,21 +149,43 @@ function App(){
  const selected=useLoad(async()=>{
    if(!shouldLoadDetail)return null
    let selectedProblem
-   for(const slug of problemSlugAliases(id)){
+   const slugs=contestId?[...new Set([id,...problemSlugAliases(id)])]:problemSlugAliases(id)
+   for(const slug of slugs){
      selectedProblem=await rows('problems','info,published,archived').eq('slug',slug).maybeSingle()
      if(selectedProblem.data||selectedProblem.error)break
    }
    const {data,error}=selectedProblem
-   return {id,userId,info:data?.info,published:data?.published,archived:data?.archived,error:error?.message}
- },[userId,shouldLoadDetail,id])
- const detail=selected.data?.id===id&&selected.data?.userId===userId?selected.data:null
+   return {id,userId,contestId,info:data?.info,published:data?.published,archived:data?.archived,error:error?.message}
+ },[userId,shouldLoadDetail,id,contestId])
+ const detail=selected.data?.id===id&&selected.data?.userId===userId&&selected.data?.contestId===contestId?selected.data:null
+ const detailSlug=detail?.info?.slug
+ const tagSlugs=useMemo(()=>[
+   ...(list.data??[]).map(problem=>problem.slug),
+   ...Object.keys(catalogEntries??{}),
+   ...(detailSlug?[detailSlug]:[]),
+ ],[list.data,catalogEntries,detailSlug])
+ const tagQuery=useLoad(async()=>userId&&tagSlugs.length?
+   {userId,bySlug:await loadProblemTags(tagSlugs)}:null,[userId,tagSlugs],userId&&tagSlugs.length?20000:0,{keepData:true})
+ const tags=tagQuery.data?.userId===userId?tagQuery.data?.bySlug:null
+ const problems=useMemo(()=>(list.data??[]).filter(problem=>(canViewNct||!isNctProblem(problem.slug))&&
+   (canViewTddl||(!isTddlProblem(problem.slug)&&userId)))
+   .map(problem=>({...localizeProblem(problem,language),tags:tags?.get(problem.slug)??[]})),
+   [list.data,language,canViewTddl,canViewNct,userId,tags])
+ const problemset=useMemo(()=>{
+   if(!showFolderCatalog||!catalogEntries)return problems
+   const listed=new Map(problems.map(problem=>[problem.slug,problem]))
+   const ordered=Object.values(catalogEntries).map(problem=>listed.get(problem.slug)??{...problem,tags:tags?.get(problem.slug)??[]})
+   return [...ordered,...problems.filter(problem=>!Object.hasOwn(catalogEntries,problem.slug))]
+ },[problems,catalogEntries,showFolderCatalog,tags])
  const problemError=detail?.error||selected.error
  const loadingProblem=shouldLoadDetail&&!detail&&!problemError
  const localProblem=id?problems.find(p=>canonicalProblemSlug(p.slug)===canonicalProblemSlug(id)):null
- const problem=shouldLoadDetail?(detail?.info?.slug&&canonicalProblemSlug(detail.info.slug)===canonicalProblemSlug(id)?localizeProblem(detail.info,language):problemError?localProblem:null):localProblem
- const staticStatement=showFolderDetail?statements?.[id]:null
+ const problem=shouldLoadDetail?(detailSlug&&canonicalProblemSlug(detailSlug)===canonicalProblemSlug(id)?
+   {...localizeProblem(detail.info,language),tags:tags?.get(detailSlug)??[]}:problemError?localProblem:null):localProblem
+ const statement=showFolderDetail?catalogEntries?.[id]:null
+ const staticStatement=statement?{...statement,tags:tags?.get(statement.slug)??[]}:null
  const readOnlyFolder=showFolderDetail&&(!problem&&!!staticStatement||detail?.published===false||detail?.archived)
- const loadingFolder=showFolderDetail&&!problem&&!statements&&!catalog.error
+ const loadingFolder=showFolderDetail&&!problem&&!catalogEntries&&!catalog.error
  const loadingProblemset=page==='problems'&&!id&&list.loading
  const shared={session,profile}
  const title=page==='tools'?'MamboOJ Utilities':tr(labels[page]??({account:"Tài khoản",profile:"Hồ sơ",admin:"Quản trị",submit:"Nộp bài","judge-launcher":"Ghép nối trình chấm",...policyTitles}[page]||'MamboOJ'))
@@ -200,7 +213,7 @@ function App(){
      case '':return <Home profile={profile} problems={problems} stats={stats} health={health.data}/>
      case 'problems': {
        if(!id)return <><Alert>{statementFolder&&catalog.error}</Alert><Problemset key={routeKey} problems={problemset} stats={stats} params={route.params} canViewTddl={canViewTddl} canViewNct={canViewNct} signedIn={Boolean(userId)}
-         loading={list.loading||(showFolderCatalog&&!statements&&!catalog.error)}/></>
+         loading={list.loading||(showFolderCatalog&&!catalogEntries&&!catalog.error)}/></>
        if(loadingProblem||loadingFolder)return <Empty>{tr('Đang tải đề bài…')}</Empty>
        return <><Alert>{problemError}</Alert><Detail {...shared} problem={problem||staticStatement} contest={contestId} health={health.data} stats={stats} fromFolder={folder} readingOnly={Boolean(readOnlyFolder)}/></>
      }
@@ -219,7 +232,7 @@ function App(){
      case 'account':return <Account key={routeKey} {...shared} mode={id} params={route.params}/>
      case 'about':case 'credits':case 'privacy':case 'terms':return <SitePolicy page={page}/>
      case 'judge-launcher':return <JudgeLauncherSetup launcher={launcher} loading={Boolean(userId&&member.loading&&!profile)}/>
-     case 'admin':return <Admin key={userId} {...shared} health={health.data} reloadCatalog={list.refresh}/>
+     case 'admin':return <Admin key={userId} {...shared} health={health.data} reloadCatalog={()=>{list.refresh();tagQuery.refresh()}}/>
      default:return <><Empty>{tr("Trang không tồn tại.")}</Empty><Link className="button" to="">{tr("Về tổng quan")}</Link></>
    }
  }
