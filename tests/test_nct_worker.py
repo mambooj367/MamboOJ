@@ -22,7 +22,6 @@ class NctWorkerScoringTests(unittest.TestCase):
                 sandbox = Sandbox.__new__(Sandbox)
                 sandbox.languages = {"py3": "fixture"}
                 sandbox.max_memory = 256
-                sandbox.cses_native_slugs = set()
                 reports = []
                 cases = [{"input": f"{i}\n", "expected": f"{i}\n", "group_no": 1 if i < 4 else 2}
                          for i in range(1, 6)]

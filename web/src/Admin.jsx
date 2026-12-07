@@ -2,8 +2,8 @@ import {useLanguage} from './language'
 import React,{useState} from 'react'
 import {db,rows,rpc,value,useLoad,dateText,profilePath,resubmitPath} from './api'
 import {Alert,Empty,Gate,Link,MemberName,PageTitle,Section,Verdict} from './ui'
-import {csesCategories,csesGroup,nctExams,nctProblemFolder,nctSecondFolder,problemTextFields,tddlFolders,validRating} from './problemMetadata'
-import {CsesImport,MeetInMiddleImport,NctImport,TddlImport} from './CsesImport'
+import {nctExams,nctProblemFolder,nctSecondFolder,problemTextFields,tddlFolders,validRating} from './problemMetadata'
+import {MeetInMiddleImport,NctImport,TddlImport} from './ProblemImport'
 import {ContentMotion} from './ContentMotion'
 import {readGzipJson} from './readGzipJson'
 
@@ -26,20 +26,13 @@ function ProblemForm({item,save,cancel}){
     info.tags=String(form.get('tags')).split(',').map(s=>s.trim()).filter(Boolean)
     info.samples=samples.filter(s=>s.input!==''||s.output!=='')
     const rating=Number(form.get('rating'))
-    const csesId=String(form.get('cses_id')).trim()
-    const csesCategory=String(form.get('cses_group'))
     const en=Object.fromEntries(problemTextFields.map(key=>[key,String(form.get('en_'+key)).trim()]).filter(([,text])=>text))
     if(!hasExamPoints&&!validRating(rating))throw new Error(tr('Rating phải từ 800 đến 3500 và là bội số của 100.'))
-    if(csesId&&!csesGroup({cses_id:csesId,cses_group:csesCategory}))throw new Error(tr('Chọn nhóm CSES cho mã bài này.'))
     if(!hasExamPoints){
       info.rating=rating
       info.points=rating
     }
-    delete info.cses_id
-    delete info.cses_group
     delete info.en
-    if(csesId)info.cses_id=csesId
-    if(csesCategory)info.cses_group=csesCategory
     if(Object.keys(en).length)info.en=en
     if(!item&&!file)throw new Error(tr("Chọn tệp JSON chứa test cho bài mới."))
     const testLimit=2*1024*1024
@@ -53,7 +46,7 @@ function ProblemForm({item,save,cancel}){
     if(file&&!Array.isArray(tests))throw new Error(tr("Tệp test cần danh sách cases."))
     const args={p_info:info,p_tests:tests,p_weights:data?.weights||null,p_publish:form.has('published')}
     const response=await db.rpc('mambo_save_rated_problem',args)
-    if(response.error?.code==='PGRST202')throw new Error(tr('Cần chạy migration 019 trong Supabase để lưu rating, nhóm CSES và bản tiếng Anh.'))
+    if(response.error?.code==='PGRST202')throw new Error(tr('Cần chạy migration 019 trong Supabase để lưu rating và bản tiếng Anh.'))
     await value(response)
     cancel()
    },tr("Đã lưu bài tập."))
@@ -64,13 +57,6 @@ function ProblemForm({item,save,cancel}){
      {hasExamPoints?<label>{tr('Điểm theo đề')}<input readOnly value={problem.points}/></label>:
        <label>Rating<input name="rating" type="number" min="800" max="3500" step="100" defaultValue={problem.rating} required/><small>{tr('Theo thang Codeforces, 800–3500, bước 100.')} {tr('Điểm tối đa bằng rating.')}</small></label>}
      <label>{tr("Chủ đề, cách nhau bằng dấu phẩy")}<input name="tags" defaultValue={problem.tags.join(', ')}/></label>
-   </div>
-   <div className="form-row">
-     <label>{tr('Nhóm CSES')}<select name="cses_group" defaultValue={problem.cses_group||''}>
-       <option value="">{tr('Tự chọn theo mã CSES hoặc để trống')}</option>
-       {csesCategories.map(group=><option key={group.id} value={group.id}>{group[language]}</option>)}
-     </select></label>
-     <label>{tr('Mã bài CSES')}<input name="cses_id" inputMode="numeric" pattern="[1-9][0-9]{0,6}" maxLength={7} placeholder="1068" defaultValue={problem.cses_id}/></label>
    </div>
    <div className="form-row">
      <label>{tr('Nguồn')}<input name="source" maxLength={300} defaultValue={problem.source||''}/></label>
@@ -154,7 +140,6 @@ export function Admin({profile,session,health,reloadCatalog}){
  {busy&&<p className="empty">{tr("Đang lưu…")}</p>}
  {loading&&(tab==='problems'||tab==='profiles')&&<Empty>{tr('Đang tải…')}</Empty>}
  {tab==='problems'&&<><div className="padded form-stack"><button className="button" disabled={busy} onClick={()=>setEdit({kind:'new'})}>{tr("Thêm bài")}</button>
- <CsesImport reload={()=>{query.refresh();reloadCatalog()}}/>
  <MeetInMiddleImport reload={()=>{query.refresh();reloadCatalog()}}/>
  {Object.keys(nctExams).map(folder=><NctImport key={folder} folder={folder} reload={()=>{query.refresh();reloadCatalog()}}/>)}
  {tddlFolders.map(folder=><TddlImport key={folder} folder={folder} reload={()=>{query.refresh();reloadCatalog()}}/>)}</div>

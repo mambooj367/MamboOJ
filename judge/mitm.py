@@ -77,9 +77,6 @@ def playlist_accepts(case, out):
     )
 
 OUTPUT_CHECKERS = {
-    "CSES1640": partial(sum_indices_accepts, 2),
-    "CSES1641": partial(sum_indices_accepts, 3),
-    "CSES1642": partial(sum_indices_accepts, 4),
     "MITM_CF995E": number_clicker_accepts,
     "MITM_PLAYLIST": playlist_accepts,
 }

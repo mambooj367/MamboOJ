@@ -14,15 +14,14 @@ const packageLimits={
   [tddlThuanFolder]:{format:'mambo-tddl26-thuan-1',maxProblems:18,maxGroups:6},
   [tddlNDungFolder]:{format:'mambo-tddl26-ndung-1',maxProblems:15,maxGroups:7},
 }
-const csesLimits={format:'mambo-cses-1',maxProblems:400}
 
 export async function readPackage(file,folder){
   const nctExam=folder&&Object.hasOwn(nctExams,folder)?nctExams[folder]:null
-  const {format,maxProblems=nctExam?.slugs.length,maxGroups}=nctExam??(folder?packageLimits[folder]:csesLimits)
-  if(file.size>(folder?24:8)*mib)throw new Error(folder?'Gói đề và test vượt quá 24 MiB.':'Gói CSES vượt quá 8 MiB.')
-  const bundle=await readGzipJson(file,(folder?64:32)*mib,
-    folder?'Nội dung giải nén vượt quá 64 MiB.':'Nội dung giải nén vượt quá 32 MiB.')
-  const invalid=new Error(folder?'Gói đề và test không hợp lệ.':'Gói CSES không hợp lệ.')
+  const {format,maxProblems=nctExam?.slugs.length,maxGroups}=nctExam??packageLimits[folder]
+  if(file.size>24*mib)throw new Error('Gói đề và test vượt quá 24 MiB.')
+  const bundle=await readGzipJson(file,64*mib,
+    'Nội dung giải nén vượt quá 64 MiB.')
+  const invalid=new Error('Gói đề và test không hợp lệ.')
   if(bundle?.format!==format||!Array.isArray(bundle.problems)||!bundle.problems.length||bundle.problems.length>maxProblems){
     throw invalid
   }
@@ -36,10 +35,10 @@ export async function readPackage(file,folder){
     }else if(nctExam){
       if(!nctExam.slugs.includes(info.slug)||typeof published!=='boolean'||!validGroups(weights,cases,maxGroups)||
         cases.some(c=>Object.hasOwn(c,'input_encoding')&&c.input_encoding!=='gzip-base64'))throw invalid
-    }else if(folder){
+    }else{
       if(tddlProblemFolder(info.slug)!==folder||(folder===tddlFolder&&info.author!=='thai9cdb1')||cases.length!==50||
         typeof published!=='boolean'||!validTddlGroups(weights,cases,maxGroups))throw invalid
-    }else if(!/^[1-9][0-9]{0,6}$/.test(info.cses_id)||info.slug!=='CSES'+info.cses_id)throw invalid
+    }
     slugs.add(info.slug)
   }
   return bundle.problems
@@ -80,7 +79,6 @@ function importedProblemInfo(info,prior,slug){
   return current
 }
 
-export function CsesImport({reload}){return <ProblemImport reload={reload}/>}
 export function TddlImport({reload,folder=tddlFolder}){return <ProblemImport reload={reload} folder={folder}/>}
 export function MeetInMiddleImport({reload}){return <ProblemImport reload={reload} folder={meetInMiddleFolder}/>}
 export function NctImport({reload,folder=nctFolder}){return <ProblemImport reload={reload} folder={folder}/>}
@@ -130,18 +128,13 @@ function ProblemImport({reload,folder}){
               if(await value(response))added++
               else skipped++
               imported.add(slug)
-            }else if(folder){
+            }else{
               await value(db.rpc('mambo_save_rated_problem',{
                 p_info:importedProblemInfo(info,prior,slug),p_tests:cases,p_weights:weights,p_publish:prior?.published??published,
               }))
               imported.add(slug)
               if(prior)updated++
               else added++
-            }else{
-              const response=await db.rpc('mambo_import_cses_problem',{p_info:info,p_tests:cases})
-              if(response.error?.code==='PGRST202')throw new Error('Cần chạy migration 019 và 020 trong Supabase để nhập gói CSES.')
-              if(await value(response))added++
-              else skipped++
             }
             setProgress({file:file.name,done:index+1,total:problems.length})
           }
@@ -158,9 +151,9 @@ function ProblemImport({reload,folder}){
   }
 
   return <details className="problem-translation">
-    <summary>{folder?tr('Nhập bộ đề')+' '+folderTitle:tr('Nhập bộ đề CSES')}</summary>
+    <summary>{tr('Nhập bộ đề')+' '+folderTitle}</summary>
     <form className="form-stack" onSubmit={importPackages}>
-      <label>{folder?tr('Gói đề và test')+' '+folderTitle:tr('Gói đề và test CSES')}<input type="file" accept=".gz,application/gzip" disabled={busy} multiple={multiple} required
+      <label>{tr('Gói đề và test')+' '+folderTitle}<input type="file" accept=".gz,application/gzip" disabled={busy} multiple={multiple} required
         onChange={event=>{setFiles(Array.from(event.target.files));setNote('');setErrors([]);setProgress(null)}}/></label>
       {isMeetInMiddle&&<small>{tr('Cập nhật Judge Worker để hỗ trợ các bài có nhiều đáp án trước khi nhập gói.')}</small>}
       {nctExam&&<small>{tr('Cần Judge Worker hỗ trợ dữ liệu test nén. Trạng thái công bố lấy từ gói đã chọn.')}</small>}

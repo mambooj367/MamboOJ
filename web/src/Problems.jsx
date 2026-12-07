@@ -3,7 +3,6 @@ import {useLanguage} from './language'
 import React,{useState} from 'react'
 import {href,rpc,useLoad} from './api'
 import {Icon,Link,Empty,Section,PageTitle,Rating} from './ui'
-import {CsesFolder} from './CsesFolder'
 import {ProblemStatus} from './ProblemStatus'
 import {useProblemReturn} from './problemReturn'
 import {canonicalProblemSlug,examFolder,meetInMiddleFolder,meetInMiddleSlugs,meetInMiddleTitle,nctExams,nctFolder,schoolTeamFolder,tddlFolder,tddlFolders,tddlProblemFolder,tddlRoot,validRating} from './problemMetadata'
@@ -56,11 +55,8 @@ export function Problemset({problems:catalog,stats,params,loading,canViewTddl,ca
  const title=nctExam?.title??(inMeetInMiddle?meetInMiddleTitle:inTddl||folder===tddlRoot?folder:tr('Kho bài tập'))
  if(folder===tddlFolder)problems.sort((a,b)=>(tddlLabels.get(canonicalProblemSlug(a.slug))??'ZZ').localeCompare(tddlLabels.get(canonicalProblemSlug(b.slug))??'ZZ'))
  const labels=numbered?new Map((nctExam?.slugs??problems.map(problem=>problem.slug)).map((slug,index)=>[slug,index+1])):folder===tddlFolder?tddlLabels:undefined
- if(folder==='cses')return <CsesFolder problems={problems} groupId={params.get('group')} stats={stats} returnTo={returnTo}/>
  if(loading)return <><PageTitle title={title}/><Empty>{tr('Đang tải…')}</Empty></>
  const tddlLink=canViewTddl&&<Link className="button secondary" to={'problems?folder='+tddlRoot}><Icon name="folder"/>{tddlRoot}</Link>
- const meetInMiddleLink=signedIn&&<Link className="button secondary" to={'problems?folder='+meetInMiddleFolder}><Icon name="folder"/>{meetInMiddleTitle}</Link>
- const examLink=signedIn&&<Link className="button secondary" to={'problems?folder='+examFolder}><Icon name="folder"/>{tr('Đề thi')}</Link>
  if(folder===examFolder||folder===schoolTeamFolder){
    const atRoot=folder===examFolder
    const children=atRoot?[[schoolTeamFolder,tr('Chọn Đội Tuyển Cấp Trường'),null]]:
@@ -69,7 +65,7 @@ export function Problemset({problems:catalog,stats,params,loading,canViewTddl,ca
    return <>
      <Link className="textlink" to={atRoot?'problems':'problems?folder='+examFolder}>‹ {tr(atRoot?'Kho bài tập':'Đề thi')}</Link>
      <PageTitle title={tr(atRoot?'Đề thi':'Chọn Đội Tuyển Cấp Trường')}/>
-     {atRoot||canViewNct?<div className="tiles">{children.map(([child,childTitle,count])=><Link key={child} className="panel tile cses-folder" to={'problems?folder='+child}>
+     {atRoot||canViewNct?<div className="tiles">{children.map(([child,childTitle,count])=><Link key={child} className="panel tile problem-folder" to={'problems?folder='+child}>
        <span className="square violet"><Icon name="folder"/></span>
        <div><h2>{childTitle}</h2>{count!==null&&<small>{count} {tr('Bài tập')}</small>}</div>
      </Link>)}</div>:<Empty>{tr('Chưa có đề thi khả dụng.')}</Empty>}
@@ -77,12 +73,11 @@ export function Problemset({problems:catalog,stats,params,loading,canViewTddl,ca
  }
  if(folder===tddlRoot)return <>
    <PageTitle title={tddlRoot} action={<Link className="button secondary" to="problems">{tr('Kho bài tập')}</Link>}/>
-   <div className="tiles">{tddlFolders.map(child=><Link className="panel tile cses-folder" key={child} to={'problems?folder='+child}>
+   <div className="tiles">{tddlFolders.map(child=><Link className="panel tile problem-folder" key={child} to={'problems?folder='+child}>
      <span className="square violet"><Icon name="folder"/></span>
      <div><h2>{child}</h2><small>{catalog.filter(problem=>tddlProblemFolder(problem.slug)===child).length} {tr('Bài tập')}</small></div>
    </Link>)}</div>
  </>
- if(!inTddl&&!orderedSlugs&&!problems.length)return <>{tddlLink}{meetInMiddleLink}{examLink}<CsesFolder problems={problems} stats={stats} returnTo={returnTo} fromProblemset/></>
 
  const topics=[...new Set(problems.flatMap(p=>p.tags))].sort((a,b)=>a.localeCompare(b,language))
  const ratings=[...new Set(problems.map(p=>p.rating).filter(validRating))].sort((a,b)=>a-b)
@@ -93,12 +88,7 @@ export function Problemset({problems:catalog,stats,params,loading,canViewTddl,ca
  return <>
    <PageTitle title={title} subtitle={problems.length+tr(" bài tập · ")+topics.length+tr(" chủ đề")}
      action={nctExam?<Link className="button secondary" to={'problems?folder='+schoolTeamFolder}>{tr('Chọn Đội Tuyển Cấp Trường')}</Link>
-       :inMeetInMiddle?<Link className="button secondary" to="problems">{tr('Kho bài tập')}</Link>:inTddl?tddlLink:<div className="inline">
-       <Link className="button secondary" to="problems?folder=cses"><Icon name="folder"/>{tr('Thư mục CSES')}</Link>
-       {examLink}
-       {tddlLink}
-       {meetInMiddleLink}
-     </div>}/>
+       :inMeetInMiddle?<Link className="button secondary" to="problems">{tr('Kho bài tập')}</Link>:inTddl?tddlLink:undefined}/>
    <div className="panel">
      <div className="filters">
        <label className="search"><Icon name="search"/><input aria-label={tr("Tìm bài")} placeholder={tr("Tìm theo tên hoặc mã bài")} value={q} onChange={e=>setQ(e.target.value)}/></label>

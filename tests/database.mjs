@@ -197,11 +197,11 @@ async function exercise() {
     await rejectsPermission(() => rows('SELECT cases FROM mambo_private.testsets LIMIT 1'));
     await rejectsPermission(() => rows('SELECT * FROM public.mambo_submissions'));
   });
-  await test('only admins can see TDDL and guests can see published CSES', async () => {
+  await test('only admins can see TDDL and guests cannot read the problem table', async () => {
     await asOwner();
     await rows("INSERT INTO public.mambo_problems(slug,info,published) VALUES ('TDDL_THAI_TEST','{}',true),('CSES9000001','{}',true),('CSES9000002','{}',false)");
     await role('anon');
-    assert.deepEqual(await rows("SELECT slug FROM public.mambo_problems"), [{slug:'CSES9000001'}]);
+    assert.deepEqual(await rows("SELECT slug FROM public.mambo_problems"), []);
     await asMember(alice);
     assert.equal(await value("SELECT public.mambo_visible('TDDL_THAI_TEST')"), false);
     assert.deepEqual(await rows("SELECT slug FROM public.mambo_problems WHERE slug='TDDL_THAI_TEST'"), []);
@@ -828,27 +828,6 @@ async function exercise() {
     await role('anon');
     await rejectsPermission(() => rows('SELECT * FROM public.mambo_rating_history'));
   });
-  await test('CSES import requires an admin, preserves an existing version and queues a native submission', async () => {
-    const bundle = JSON.parse(gunzipSync(await readFile(join(root, 'db/imports/mambo-cses-tests.json.gz'))));
-    const { info: cses, cases } = bundle.problems.find(item => item.info.slug === 'CSES1072');
-    const load = (problem = cses) => value('SELECT public.mambo_import_cses_problem($1,$2)',
-      [JSON.stringify(problem), JSON.stringify(cases)]);
-    await role('anon');
-    await rejectsPermission(load);
-    await asMember(alice);
-    await rejectsPermission(load);
-    await asMember(admin);
-    assert.equal(await load(), true);
-    assert.equal(await load({ ...cses, title: 'Duplicate upload' }), false);
-    const problem = await one('SELECT info, revision FROM public.mambo_problems WHERE slug=$1', [cses.slug]);
-    assert.deepEqual(problem, { info: { ...cses, points: cses.rating }, revision: 1 });
-    await asOwner();
-    const stored = await value('SELECT cases FROM mambo_private.testsets WHERE slug=$1', [cses.slug]);
-    assert.deepEqual(stored, cases);
-    const id = await submit(bob, cses.slug);
-    const submission = await getSubmission(id);
-    assert.deepEqual([submission.slug, submission.revision, submission.state], [cses.slug, 1, 'Pending']);
-  });
   await test('TDDL submission permission follows both restricted prefixes', async () => {
     for (const slug of ['TDDL_THAI_QA', 'tddl26_QA']) {
       await asMember(admin);
@@ -1150,6 +1129,14 @@ async function exercise() {
     await asMember(admin);
     await updateRatedProblem({ ...problem.info, rating: 2400, points: 1 });
     assert.deepEqual(await contenders(), [[partial, 1200], [solved, 800]]);
+    await asOwner();
+    const removal = await readFile(join(root, 'db', '042_remove_cses.sql'), 'utf8');
+    await db.exec(removal);
+    assert.equal(await value('SELECT count(*)::int FROM public.mambo_problems WHERE slug=$1', [slug]), 0);
+    assert.equal(await value('SELECT count(*)::int FROM mambo_private.testsets WHERE slug=$1', [slug]), 0);
+    assert.equal(await value('SELECT count(*)::int FROM public.mambo_submissions WHERE slug=$1', [slug]), 0);
+    await asMember(admin);
+    assert.deepEqual(await contenders(), [[solved, 800]]);
   });
 }
 
