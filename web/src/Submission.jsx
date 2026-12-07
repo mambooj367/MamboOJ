@@ -12,7 +12,7 @@ import {db,value,rows,rpc,useLoad,dateText,langs,go,profilePath,withSubmissionMa
 import {Alert,Empty,Gate,Icon,Link,MemberName,PageTitle,Rating,Verdict} from './ui'
 import {canonicalProblemSlug,csesGroup,meetInMiddleFolder,meetInMiddleSlugs,meetInMiddleTitle,nctExams,nctProblemFolder,problemSlugAliases,tddlProblemFolder} from './problemMetadata'
 import ProblemWorkspace from './ProblemWorkspace'
-import {ProblemStatus} from './ProblemStatus'
+import {ProblemStatus,ProblemStatusIcon} from './ProblemStatus'
 import {accountRequest} from './Account'
 import {captchaProtection,SignupCaptcha,signupSiteKey} from './SignupCaptcha'
 import {ContentMotion} from './ContentMotion'
@@ -80,8 +80,14 @@ function DisclosureButton({open,controls,label,onToggle}){
     </svg>
   </button>
 }
+function DisclosurePanel({id,open,children}){
+  return <div id={id} className="submission-disclosure" data-open={open}
+    inert={open?undefined:''} aria-hidden={!open}>
+    <div className="submission-disclosure-inner">{children}</div>
+  </div>
+}
 function SubmissionSource({id,language,finished}){
-  const [open,setOpen]=useState(true)
+  const [open,setOpen]=useState(false)
   const contentId=useId()
   const query=useLoad(()=>rpc('source',{p_id:id}),[id,finished])
   const code=query.data?.source
@@ -110,14 +116,16 @@ function SubmissionSource({id,language,finished}){
         <DisclosureButton open={open} controls={contentId} label={tr(open?'Ẩn mã nguồn':'Xem mã nguồn')} onToggle={()=>setOpen(value=>!value)}/>
       </div>
     </div>
-    <div id={contentId} className="submission-source-content" hidden={!open}>
-      {query.loading&&<Empty>{tr('Đang tải…')}</Empty>}
-      <Alert>{query.error}</Alert>
-      {typeof code==='string'&&<pre className="source" tabIndex={0} aria-label={tr('Mã nguồn')}>{highlighted===null
-        ?<code>{code}</code>
-        :<code className={'language-'+grammar} dangerouslySetInnerHTML={{__html:highlighted}}/>}</pre>}
-      {diagnostic&&<pre className="source diagnostic">{diagnostic}</pre>}
-    </div>
+    <DisclosurePanel id={contentId} open={open}>
+      <div className="submission-source-content">
+        {query.loading&&<Empty>{tr('Đang tải…')}</Empty>}
+        <Alert>{query.error}</Alert>
+        {typeof code==='string'&&<pre className="source" tabIndex={0} aria-label={tr('Mã nguồn')}>{highlighted===null
+          ?<code>{code}</code>
+          :<code className={'language-'+grammar} dangerouslySetInnerHTML={{__html:highlighted}}/>}</pre>}
+        {diagnostic&&<pre className="source diagnostic">{diagnostic}</pre>}
+      </div>
+    </DisclosurePanel>
   </div>
 }
 function ProblemTags({tags}){
@@ -325,7 +333,7 @@ const explanations={Pending:'Bài đã được lưu và đang chờ worker.',Ru
 const usage=(v,unit)=>v!=null?v+' '+unit:'—'
 function SubtaskResults({group,summary,tests,numberFormat,maxPoints}){
   const {tr}=useLanguage()
-  const [open,setOpen]=useState(true)
+  const [open,setOpen]=useState(false)
   const tableId=useId()
   const title=group==null?tr('Testcase'):'Subtask '+group
   return <section>
@@ -339,15 +347,17 @@ function SubtaskResults({group,summary,tests,numberFormat,maxPoints}){
           label={(open?tr('Thu gọn testcase'):tr('Mở rộng testcase'))+' · '+title} onToggle={()=>setOpen(value=>!value)}/>
       </div>
     </div>
-    <div id={tableId} className="scroll" hidden={!open}>
-      {tests.length?<table>
-        <thead><tr><th>Test</th><th>{tr('Kết quả')}</th><th>{tr('Thời gian')}</th><th>{tr('Bộ nhớ')}</th></tr></thead>
-        <tbody>{tests.map(test=><tr key={test.test_no}>
-          <td>{test.test_no}</td><td><Verdict row={{...test,state:'Finished'}}/></td>
-          <td>{usage(test.time_ms,'ms')}</td><td>{usage(test.memory_kb,'KiB')}</td>
-        </tr>)}</tbody>
-      </table>:<Empty>{tr('Chưa có kết quả chi tiết')}</Empty>}
-    </div>
+    <DisclosurePanel id={tableId} open={open}>
+      <div className="scroll">
+        {tests.length?<table>
+          <thead><tr><th>Test</th><th>{tr('Kết quả')}</th><th>{tr('Thời gian')}</th><th>{tr('Bộ nhớ')}</th></tr></thead>
+          <tbody>{tests.map(test=><tr key={test.test_no}>
+            <td>{test.test_no}</td><td><Verdict row={{...test,state:'Finished'}}/></td>
+            <td>{usage(test.time_ms,'ms')}</td><td>{usage(test.memory_kb,'KiB')}</td>
+          </tr>)}</tbody>
+        </table>:<Empty>{tr('Chưa có kết quả chi tiết')}</Empty>}
+      </div>
+    </DisclosurePanel>
   </section>
 }
 function TestcaseProgress({progress,groups,numberFormat,maxPoints}){
@@ -422,7 +432,9 @@ export function Submissions({session,profile,id,problems,problemSlug}){
   function titleFor(slug){return problems.find(p=>p.slug===slug)?.title||slug}
   if(id) return <><Link to="submissions" className="textlink">{tr('‹ Lịch sử bài nộp')}</Link><PageTitle title={row?<span className="submission-title">
       <Link className="submission-title-link" to={'problems/'+row.slug+(row.contest_id?'?contest='+encodeURIComponent(row.contest_id):'')}>{titleFor(row.slug)}</Link>
-      <span title={tr(explanations[row.verdict||row.state])}><Verdict row={row}/></span>
+      {row.verdict==='AC'||row.verdict==='WA'
+        ?<ProblemStatusIcon state={row.verdict==='AC'?'solved':'attempted'} label={row.verdict+' · '+tr(explanations[row.verdict])}/>
+        :<span title={tr(explanations[row.verdict||row.state])}><Verdict row={row}/></span>}
     </span>:tr('Chi tiết bài nộp')} subtitle={id}/>
     <Alert>{query.error}</Alert>
     {!row?<Empty>{query.loading?tr('Đang tải…'):tr('Bài nộp không khả dụng.')}</Empty>:<section className="panel article">

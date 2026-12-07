@@ -15,8 +15,10 @@ export function ProblemStatus({slug,stats}){
     :stats?.active.has(id)?'active'
     :stats?.attempted.has(id)?'attempted':null
   if(!state)return null
-  const label=tr(labels[state])
+  return <ProblemStatusIcon state={state} label={tr(labels[state])}/>
+}
 
+export function ProblemStatusIcon({state,label}){
   return <svg className="problem-status" data-state={state} role="img" aria-label={label} viewBox="0 0 20 20"
     fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
     <title>{label}</title>
