@@ -1010,7 +1010,14 @@ async function exercise() {
     assert.equal(await visible(), 1);
     assert.equal(await lineup(), 1);
     await rejectsPermission(() => rows('SELECT cases FROM mambo_private.testsets WHERE slug=$1', [slug]));
+    await asOwner();
+    await db.exec("UPDATE public.mambo_submissions SET state='Finished' WHERE state IN ('Pending','Running')");
     const submission=await submit(orz,slug);
+    const oldCaps={...caps,_gzip_input_v1:'1'};
+    assert.equal(await claim(randomUUID(),oldCaps),null);
+    const assigned=await claim(randomUUID(),{...oldCaps,_nct_ii_scoring_v1:'1'});
+    assert.equal(assigned.id,submission);
+    assert.equal(await finish(assigned.id,assigned.lease),true);
     await asMember(alice);
     assert.equal(await value('SELECT count(*)::int FROM public.mambo_submissions WHERE id=$1',[submission]),0);
     await asOwner();

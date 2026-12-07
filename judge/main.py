@@ -117,7 +117,7 @@ def process(api,box,job):
                 time.sleep(3)
 
 def serve(api,box):
-    capabilities={**box.languages,GZIP_INPUT_CAPABILITY:"1"}
+    capabilities={**box.languages,GZIP_INPUT_CAPABILITY:"1","_nct_ii_scoring_v1":"1"}
     nonce=str(uuid.uuid4())
     delay=2
     while True:
