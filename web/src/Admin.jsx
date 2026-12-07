@@ -2,7 +2,7 @@ import {useLanguage} from './language'
 import React,{useState} from 'react'
 import {db,rows,rpc,value,useLoad,dateText,profilePath,resubmitPath} from './api'
 import {Alert,Empty,Gate,Link,MemberName,PageTitle,Section,Verdict} from './ui'
-import {csesCategories,csesGroup,problemTextFields,tddlFolders,validRating} from './problemMetadata'
+import {csesCategories,csesGroup,nctExams,nctProblemFolder,nctSecondFolder,problemTextFields,tddlFolders,validRating} from './problemMetadata'
 import {CsesImport,MeetInMiddleImport,NctImport,TddlImport} from './CsesImport'
 import {ContentMotion} from './ContentMotion'
 import {readGzipJson} from './readGzipJson'
@@ -14,6 +14,7 @@ function ProblemForm({item,save,cancel}){
  const [samples,setSamples]=useState(item?.info.samples?.length?item.info.samples:[{input:'',output:''}])
  const [file,setFile]=useState(null)
  const problem=item?.info||emptyProblem
+ const hasExamPoints=nctProblemFolder(problem.slug)===nctSecondFolder
  const fields=[['statement',tr("Đề bài")],['input_format',tr("Dữ liệu vào")],['output_format',tr("Dữ liệu ra")],['constraints',tr("Ràng buộc")],['editorial',tr("Gợi ý lời giải")]]
  async function submit(e){
    e.preventDefault()
@@ -28,10 +29,12 @@ function ProblemForm({item,save,cancel}){
     const csesId=String(form.get('cses_id')).trim()
     const csesCategory=String(form.get('cses_group'))
     const en=Object.fromEntries(problemTextFields.map(key=>[key,String(form.get('en_'+key)).trim()]).filter(([,text])=>text))
-    if(!validRating(rating))throw new Error(tr('Rating phải từ 800 đến 3500 và là bội số của 100.'))
+    if(!hasExamPoints&&!validRating(rating))throw new Error(tr('Rating phải từ 800 đến 3500 và là bội số của 100.'))
     if(csesId&&!csesGroup({cses_id:csesId,cses_group:csesCategory}))throw new Error(tr('Chọn nhóm CSES cho mã bài này.'))
-    info.rating=rating
-    info.points=rating
+    if(!hasExamPoints){
+      info.rating=rating
+      info.points=rating
+    }
     delete info.cses_id
     delete info.cses_group
     delete info.en
@@ -58,7 +61,8 @@ function ProblemForm({item,save,cancel}){
  return <form className="form-stack padded" onSubmit={submit}>
    <div className="form-row"><label>{tr("Mã bài")}<input name="slug" defaultValue={problem.slug} readOnly={!!item} pattern="[A-Za-z0-9_\-]+" maxLength={48} required/></label><label>{tr("Tên bài")}<input name="title" defaultValue={problem.title} maxLength={160} required/></label></div>
    <div className="form-row">
-     <label>Rating<input name="rating" type="number" min="800" max="3500" step="100" defaultValue={problem.rating} required/><small>{tr('Theo thang Codeforces, 800–3500, bước 100.')} {tr('Điểm tối đa bằng rating.')}</small></label>
+     {hasExamPoints?<label>{tr('Điểm theo đề')}<input readOnly value={problem.points}/></label>:
+       <label>Rating<input name="rating" type="number" min="800" max="3500" step="100" defaultValue={problem.rating} required/><small>{tr('Theo thang Codeforces, 800–3500, bước 100.')} {tr('Điểm tối đa bằng rating.')}</small></label>}
      <label>{tr("Chủ đề, cách nhau bằng dấu phẩy")}<input name="tags" defaultValue={problem.tags.join(', ')}/></label>
    </div>
    <div className="form-row">
@@ -152,7 +156,7 @@ export function Admin({profile,session,health,reloadCatalog}){
  {tab==='problems'&&<><div className="padded form-stack"><button className="button" disabled={busy} onClick={()=>setEdit({kind:'new'})}>{tr("Thêm bài")}</button>
  <CsesImport reload={()=>{query.refresh();reloadCatalog()}}/>
  <MeetInMiddleImport reload={()=>{query.refresh();reloadCatalog()}}/>
- <NctImport reload={()=>{query.refresh();reloadCatalog()}}/>
+ {Object.keys(nctExams).map(folder=><NctImport key={folder} folder={folder} reload={()=>{query.refresh();reloadCatalog()}}/>)}
  {tddlFolders.map(folder=><TddlImport key={folder} folder={folder} reload={()=>{query.refresh();reloadCatalog()}}/>)}</div>
  {edit&&<ProblemForm key={edit.item?.slug||'new'} item={edit.item} save={save} cancel={()=>setEdit(null)}/>}
  <div className="scroll"><table><thead><tr><th>{tr("Mã bài")}</th><th>{tr("Tên bài")}</th><th>{tr("Trạng thái")}</th><th>{tr("Thao tác")}</th></tr></thead><tbody>{items.map(p=><tr key={p.slug}><td className="mono">{p.slug}</td><td><Link className="problem-link" to={'problems/'+p.slug}>{p.info?.title||p.slug}</Link></td><td>{p.archived?tr("Đã lưu trữ"):p.published?tr("Đã công bố"):tr("Ẩn")}</td><td><div className="inline"><button disabled={busy} className="textlink" onClick={()=>setEdit({item:p})}>{tr("Sửa")}</button>{!p.archived&&(archive===p.slug?<><button disabled={busy} className="textlink" onClick={()=>save(async()=>{await rpc('archive',{p_slug:p.slug});setArchive(null)},tr("Đã lưu trữ bài."))}>{tr("Xác nhận lưu trữ")}</button><button className="textlink" onClick={()=>setArchive(null)}>{tr("Hủy")}</button></>:<button className="textlink" onClick={()=>setArchive(p.slug)}>{tr("Lưu trữ")}</button>)}</div></td></tr>)}</tbody></table></div></>}

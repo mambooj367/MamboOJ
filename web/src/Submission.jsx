@@ -10,7 +10,7 @@ import DOMPurify from 'dompurify'
 import 'katex/dist/katex.min.css'
 import {db,value,rows,rpc,useLoad,dateText,langs,go,profilePath,resubmitPath,withSubmissionMaxPoints} from './api'
 import {Alert,Empty,Gate,Icon,Link,MemberName,PageTitle,Rating,Verdict} from './ui'
-import {canonicalProblemSlug,csesGroup,meetInMiddleFolder,meetInMiddleSlugs,meetInMiddleTitle,nctFolder,nctSlugs,nctTitle,problemSlugAliases,tddlProblemFolder} from './problemMetadata'
+import {canonicalProblemSlug,csesGroup,meetInMiddleFolder,meetInMiddleSlugs,meetInMiddleTitle,nctExams,nctProblemFolder,problemSlugAliases,tddlProblemFolder} from './problemMetadata'
 import ProblemWorkspace from './ProblemWorkspace'
 import {ProblemStatus} from './ProblemStatus'
 import {accountRequest} from './Account'
@@ -96,10 +96,10 @@ export function Detail({problem,contest,session,profile,health,stats,fromFolder,
   const author=problem.author||(csesLink?'CSES':null)
   const authorLink=author==='thai9cdb1'?'https://codeforces.com/profile/thai9cdb1':csesLink
   const backToMeetInMiddle=meetInMiddleSlugs.includes(problem.slug)&&(fromFolder===meetInMiddleFolder||!category)
-  const backToNct=nctSlugs.includes(problem.slug)
-  const backList=backToNct?'problems?folder='+nctFolder:backToMeetInMiddle?'problems?folder='+meetInMiddleFolder:
+  const backToNct=nctProblemFolder(problem.slug)
+  const backList=backToNct?'problems?folder='+backToNct:backToMeetInMiddle?'problems?folder='+meetInMiddleFolder:
     category?'problems?folder=cses&group='+category:folder?'problems?folder='+folder:'problems'
-  const backName=contest?tr('Về kỳ thi'):backToNct?nctTitle:backToMeetInMiddle?meetInMiddleTitle:
+  const backName=contest?tr('Về kỳ thi'):backToNct?nctExams[backToNct].title:backToMeetInMiddle?meetInMiddleTitle:
     category?tr('Thư mục CSES'):folder||tr('Kho bài tập')
   const back=contest?'contests/'+contest:backList+(backList.includes('?')?'&':'?')+'returnTo='+encodeURIComponent(canonicalProblemSlug(problem.slug))
   const title=<>{problem.title}<ProblemStatus slug={problem.slug} stats={stats}/></>

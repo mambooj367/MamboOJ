@@ -23,9 +23,16 @@ export const examFolder='de-thi'
 export const schoolTeamFolder='chon-doi-tuyen-cap-truong'
 export const nctFolder='nct-2627-lan-i'
 export const nctTitle='NCT - 2627 - Lần I'
-export const examFolders=[examFolder,schoolTeamFolder,nctFolder]
 export const nctSlugs=['NCT2627I_BTSTR','NCT2627I_VANCHUYEN','NCT2627I_MATRAN','NCT2627I_TPTMDT']
-export const isNctProblem=slug=>/^NCT2627I_/i.test(slug??'')
+export const nctSecondFolder='nct-2627-lan-ii'
+export const nctExams={
+  [nctFolder]:{title:nctTitle,slugs:nctSlugs,format:'mambo-nct-2627-i-1',maxGroups:5,rpc:'mambo_import_nct_problem',migration:29},
+  [nctSecondFolder]:{title:'NCT - 2627 - Lần II',slugs:['NCT2627II_DIENMT','NCT2627II_DENLONG','NCT2627II_THONGTIN','NCT2627II_BANGSO'],
+    format:'mambo-nct-2627-ii-1',maxGroups:4,rpc:'mambo_import_nct_ii_problem',migration:40},
+}
+export const examFolders=[examFolder,schoolTeamFolder,...Object.keys(nctExams)]
+export const isNctProblem=slug=>/^NCT2627II?_/i.test(slug??'')
+export const nctProblemFolder=slug=>Object.entries(nctExams).find(([,exam])=>exam.slugs.includes(slug))?.[0]
 
 const sourceLabels=new Map([
   ['cses.fi','CSES Problem Set'],

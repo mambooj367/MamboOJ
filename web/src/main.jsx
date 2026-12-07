@@ -16,7 +16,7 @@ import {SitePolicy,policyTitles} from './SitePolicies'
 import {ContentMotion} from './ContentMotion'
 import {MotionProvider} from './motion'
 import {JudgeLauncherSetup,useJudgeLauncher} from './JudgeLauncher'
-import {canonicalProblemSlug,examFolders,isNctProblem,isTddlProblem,localizeProblem,meetInMiddleFolder,nctFolder,problemSlugAliases,tddlDongFolder,tddlFolders,tddlNDungFolder,tddlProblemFolder,tddlRoot,tddlThuanFolder} from './problemMetadata'
+import {canonicalProblemSlug,examFolders,isNctProblem,isTddlProblem,localizeProblem,meetInMiddleFolder,nctExams,problemSlugAliases,tddlDongFolder,tddlFolders,tddlNDungFolder,tddlProblemFolder,tddlRoot,tddlThuanFolder} from './problemMetadata'
 import './style.css'
 import './interface.css'
 import './website.css'
@@ -64,7 +64,7 @@ function App(){
  const canViewTddl=Boolean(profile?.enabled&&profile.is_admin)
  const canViewNct=Boolean(profile?.enabled&&(profile.is_admin||profile.banner_rank==='orz'))
  const tddlRoute=folder===tddlRoot||tddlFolders.includes(folder)||isTddlProblem(id)
- const nctRoute=(!id&&folder===nctFolder)||isNctProblem(id)
+ const nctRoute=(!id&&Object.hasOwn(nctExams,folder))||isNctProblem(id)
  const isCses=/^CSES[1-9][0-9]{0,6}$/.test(id??'')
  const showFolderCatalog=canViewTddl&&page==='problems'&&!id&&(folder===tddlRoot||catalogFolders.includes(folder))
  const detailFolder=tddlProblemFolder(id)

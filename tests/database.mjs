@@ -942,6 +942,82 @@ async function exercise() {
     assert.deepEqual(await rows('SELECT id FROM public.mambo_submissions WHERE slug=$1', [slug]), [{id}]);
     await rejectsPermission(() => submit(orzMember, slug, source, request, contest));
   });
+  if (process.env.MAMBO_NCT_II_PACKAGE) {
+    await test('private NCT Lần II package imports in the local database', async () => {
+      const bundle = JSON.parse(gunzipSync(await readFile(process.env.MAMBO_NCT_II_PACKAGE)));
+      assert.equal(bundle.format,'mambo-nct-2627-ii-1');
+      assert.equal(bundle.problems.length,4);
+      await asOwner();
+      await db.exec('BEGIN');
+      try {
+        await asMember(admin);
+        for (const {info:metadata,cases,weights:groups,published} of bundle.problems) {
+          assert.equal(published,false);
+          const load=()=>value('SELECT public.mambo_import_nct_ii_problem($1,$2,$3,$4)',
+            [JSON.stringify(metadata),JSON.stringify(cases),JSON.stringify(groups),published]);
+          assert.equal(await load(),true);
+          assert.equal(await load(),false);
+          assert.deepEqual(await one(
+            "SELECT (info->>'points')::int AS points,published,revision FROM public.mambo_problems WHERE slug=$1",
+            [metadata.slug]),{points:metadata.points,published:false,revision:1});
+        }
+        await asOwner();
+        assert.equal(await value("SELECT sum(jsonb_array_length(cases))::int FROM mambo_private.testsets WHERE slug LIKE 'NCT2627II_%'"),160);
+      } finally {
+        await db.exec('ROLLBACK');
+        await asOwner();
+      }
+    });
+  }
+  await test('NCT Lần II import validates scoring, skips existing rows, and hides test data', async () => {
+    const slug = 'NCT2627II_DIENMT';
+    const expectedWeights = {1:40,2:40,3:20};
+    const exams = Array.from({length:40}, (_,i) => ({
+      input: gzipSync(`${i}\n`).toString('base64'),
+      expected: `${i}\n`, group_no:i<16?1:i<32?2:3, input_encoding:'gzip-base64',
+    }));
+    const load = (metadata, cases=exams, groups=expectedWeights, publish=true) =>
+      value('SELECT public.mambo_import_nct_ii_problem($1,$2,$3,$4)',
+        [JSON.stringify(metadata),JSON.stringify(cases),JSON.stringify(groups),publish]);
+    const visible = () => value('SELECT count(*)::int FROM public.mambo_problems WHERE slug=$1', [slug]);
+    const orz = randomUUID();
+    await asOwner();
+    await db.query('INSERT INTO auth.users(id) VALUES ($1)', [orz]);
+    await db.query("UPDATE public.mambo_profiles SET enabled=true,banner_rank='orz' WHERE id=$1", [orz]);
+    await asMember(alice);
+    await rejectsPermission(() => load({...info,slug}));
+    await asMember(admin);
+    await assert.rejects(() => load({...info,slug:'NCT2627I_BTSTR'}), /Mã bài NCT Lần II/);
+    await assert.rejects(() => load({...info,slug},exams,{1:100}), /Nhóm điểm/);
+    await assert.rejects(() => load({...info,slug},exams.slice(1)), /Số lượng test/);
+    const original = {...info,slug,rating:1300};
+    assert.equal(await load(original), true);
+    assert.equal(await load({...original,title:'Do not replace'},exams,expectedWeights,false), false);
+    const stored = await one('SELECT info,published,revision FROM public.mambo_problems WHERE slug=$1',[slug]);
+    assert.equal(stored.info.title, original.title);
+    assert.equal(stored.info.points, 6);
+    assert.equal(stored.info.rating, undefined);
+    assert.equal(stored.info.cases, undefined);
+    assert.equal(stored.published, true);
+    assert.equal(stored.revision, 1);
+    const contest = await value("SELECT public.mambo_save_contest(NULL,'NCT II access fixture',now()-interval '1 hour',now()+interval '1 hour','IOI',ARRAY[$1]::text[])", [slug]);
+    const lineup = () => value('SELECT count(*)::int FROM public.mambo_contest_problems WHERE contest_id=$1', [contest]);
+    await asMember(alice);
+    assert.equal(await visible(), 0);
+    assert.equal(await lineup(), 0);
+    await rejectsPermission(() => submit(alice,slug));
+    await asMember(orz);
+    assert.equal(await visible(), 1);
+    assert.equal(await lineup(), 1);
+    await rejectsPermission(() => rows('SELECT cases FROM mambo_private.testsets WHERE slug=$1', [slug]));
+    const submission=await submit(orz,slug);
+    await asMember(alice);
+    assert.equal(await value('SELECT count(*)::int FROM public.mambo_submissions WHERE id=$1',[submission]),0);
+    await asOwner();
+    assert.deepEqual(await one('SELECT cases,weights FROM mambo_private.testsets WHERE slug=$1',[slug]),
+      {cases:exams,weights:expectedWeights});
+    await db.query("UPDATE public.mambo_submissions SET state='Finished' WHERE id=$1",[submission]);
+  });
   await test('8 outstanding per member, 64 overall, including running jobs and rejudges', async () => {
     await asOwner();
     await db.exec("UPDATE public.mambo_submissions SET state='Finished' WHERE state IN ('Pending','Running')");

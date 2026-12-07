@@ -197,7 +197,7 @@ class Sandbox:
         partial = PARTIAL_CHECKERS.get(slug)
         checker = OUTPUT_CHECKERS.get(slug)
         native_checker = slug in self.cses_native_slugs
-        exam = slug.upper().startswith("NCT2627I_")
+        exam = slug.upper().startswith(("NCT2627I_", "NCT2627II_"))
         run_all = exam or partial is not None
         cpu = limits["time_ms"]/1000
         default_budget = 240
