@@ -31,7 +31,6 @@ const Profile=lazy(()=>loadProfile().then(module=>({default:module.Profile})))
 const Detail=lazy(()=>loadSubmission().then(module=>({default:module.Detail})))
 const Submit=lazy(()=>loadSubmission().then(module=>({default:module.Submit})))
 const Submissions=lazy(()=>loadSubmission().then(module=>({default:module.Submissions})))
-const CsesProblem=lazy(()=>import('./CsesProblem'))
 const Utilities=lazy(()=>import('./UtilitiesDownload'))
 
 async function activeProblems(userId){
@@ -65,7 +64,6 @@ function App(){
  const canViewNct=Boolean(profile?.enabled&&(profile.is_admin||profile.banner_rank==='orz'))
  const tddlRoute=folder===tddlRoot||tddlFolders.includes(folder)||isTddlProblem(id)
  const nctRoute=(!id&&Object.hasOwn(nctExams,folder))||isNctProblem(id)
- const isCses=/^CSES[1-9][0-9]{0,6}$/.test(id??'')
  const showFolderCatalog=canViewTddl&&page==='problems'&&!id&&(folder===tddlRoot||catalogFolders.includes(folder))
  const detailFolder=tddlProblemFolder(id)
  const showFolderDetail=canViewTddl&&(page==='problems'||page==='submit')&&!contestId&&catalogFolders.includes(detailFolder)
@@ -110,12 +108,12 @@ function App(){
    return ()=>{alive=false;subscription.unsubscribe()}
  },[])
  const list=useLoad(async()=>{
-   if(!db||!authReady)return []
+   if(!db||!authReady||!userId)return []
    const problems=[]
    let lastSlug
    for(;;){
      let query=rows('problems','slug,info').eq('published',true).eq('archived',false).order('slug').limit(100)
-     if(!userId)query=query.like('slug','CSES%')
+     query=query.not('slug','ilike','CSES%')
      if(lastSlug)query=query.gt('slug',lastSlug)
      const page=await value(query)
      if(!page.length)return problems
@@ -124,7 +122,7 @@ function App(){
    }
  },[authReady,userId,canViewTddl,canViewNct])
  const problems=useMemo(()=>(list.data??[]).filter(problem=>(canViewNct||!isNctProblem(problem.slug))&&
-   (canViewTddl||(!isTddlProblem(problem.slug)&&(userId||/^CSES[1-9][0-9]{0,6}$/.test(problem.slug)))))
+   (canViewTddl||(!isTddlProblem(problem.slug)&&userId)))
    .map(problem=>localizeProblem(problem,language)),[list.data,language,canViewTddl,canViewNct,userId])
  const catalog=useLoad(async()=>{
    if(!statementFolder)return null
@@ -156,7 +154,7 @@ function App(){
  },[progressUser],progressUser?8000:0,{keepData:true})
  const stats=progress.data?.userId===progressUser?progress.data:null
  const shouldLoadDetail=!!db&&authReady&&(page==='problems'||page==='submit')&&validId(id)
-   &&(!tddlRoute||canViewTddl)&&(!nctRoute||canViewNct)&&(!!userId||page==='problems'&&isCses)
+   &&(!tddlRoute||canViewTddl)&&(!nctRoute||canViewNct)&&!!userId&&!/^CSES[0-9]+$/i.test(id)
  const selected=useLoad(async()=>{
    if(!shouldLoadDetail)return null
    let selectedProblem
@@ -175,8 +173,7 @@ function App(){
  const staticStatement=showFolderDetail?statements?.[id]:null
  const readOnlyFolder=showFolderDetail&&(!problem&&!!staticStatement||detail?.published===false||detail?.archived)
  const loadingFolder=showFolderDetail&&!problem&&!statements&&!catalog.error
- const loadingProblemset=page==='problems'&&!id&&route.params.get('folder')!=='cses'&&list.loading
- const csesId=page==='problems'&&!problem&&!contestId?/^CSES([1-9][0-9]{0,6})$/.exec(id)?.[1]:null
+ const loadingProblemset=page==='problems'&&!id&&list.loading
  const shared={session,profile}
  const title=page==='tools'?'MamboOJ Utilities':tr(labels[page]??({account:"Tài khoản",profile:"Hồ sơ",admin:"Quản trị",submit:"Nộp bài","judge-launcher":"Ghép nối trình chấm",...policyTitles}[page]||'MamboOJ'))
  useEffect(()=>{document.title=page?title+' · MamboOJ':'Mambo Online Judge'},[page,title])
@@ -188,7 +185,7 @@ function App(){
      if(!authReady||userId&&member.loading)return <Empty>{tr('Đang tải…')}</Empty>
      return <Empty>{tr('Không tìm thấy bài hoặc bài chưa mở.')}</Empty>
    }
-   if(!userId&&(page==='submit'||page==='problems'&&(id?!isCses:folder===meetInMiddleFolder||examFolders.includes(folder)))){
+   if(!userId&&(page==='submit'||page==='problems')){
      if(!authReady)return <Empty>{tr('Đang tải…')}</Empty>
      return <div className="panel callout">
        <h2>{tr('Đăng nhập để xem kho bài')}</h2>
@@ -205,7 +202,7 @@ function App(){
        if(!id)return <><Alert>{statementFolder&&catalog.error}</Alert><Problemset key={routeKey} problems={problemset} stats={stats} params={route.params} canViewTddl={canViewTddl} canViewNct={canViewNct} signedIn={Boolean(userId)}
          loading={list.loading||(showFolderCatalog&&!statements&&!catalog.error)}/></>
        if(loadingProblem||loadingFolder)return <Empty>{tr('Đang tải đề bài…')}</Empty>
-       return <><Alert>{problemError}</Alert>{csesId?<CsesProblem {...shared} id={csesId} stats={stats} fromFolder={folder}/>:<Detail {...shared} problem={problem||staticStatement} contest={contestId} health={health.data} stats={stats} fromFolder={folder} readingOnly={Boolean(readOnlyFolder)}/>}</>
+       return <><Alert>{problemError}</Alert><Detail {...shared} problem={problem||staticStatement} contest={contestId} health={health.data} stats={stats} fromFolder={folder} readingOnly={Boolean(readOnlyFolder)}/></>
      }
      case 'submit': {
        if(loadingProblem||loadingFolder)return <Empty>{tr('Đang tải đề bài…')}</Empty>
@@ -267,7 +264,7 @@ function App(){
      <main id="main-content" className="main" tabIndex={-1}>
        <Alert>{authError||member.error||(list.error?tr("Không tải được kho bài. Hãy thử lại sau."):'')}</Alert>
        <Suspense fallback={<Empty>{tr("Đang tải…")}</Empty>}>
-         <ContentMotion revision={motionRevision} ready={!loadingProblem&&!loadingProblemset&&!csesId} className="route-content">{content()}</ContentMotion>
+         <ContentMotion revision={motionRevision} ready={!loadingProblem&&!loadingProblemset} className="route-content">{content()}</ContentMotion>
        </Suspense>
      </main>
      {!wideContent&&<WebsiteSidebar {...shared} problems={problems} stats={stats} health={health} launcher={launcher} accountTarget={accountTarget}/>}

@@ -1,10 +1,3 @@
-import categories from './cses.json'
-import csesRatings from './csesRatings.json'
-
-export const csesCategories=categories
-const categoryByTask=new Map(categories.flatMap(group=>group.tasks.flatMap(([,,id])=>id?[[id,group.id]]:[])))
-const categoryIds=new Set(categories.map(group=>group.id))
-
 export const problemTextFields=['title','statement','input_format','output_format','constraints']
 export const tddlFolder='TDDL26_Thai'
 export const tddlDongFolder='TDDL26_Dong'
@@ -16,7 +9,7 @@ export const meetInMiddleFolder='meet-in-the-middle'
 export const meetInMiddleTitle='Meet In The Middle'
 export const increasingTriplesSlug='MITM_INCTRIPLE'
 export const meetInMiddleSlugs=[
-  'CSES1628','MITM_DTTUI1','CSES1642','MITM_PLAYLIST','MITM_DGOLD','MITM_LQDDIV','MITM_MBIPALIN',
+  'MITM_DTTUI1','MITM_PLAYLIST','MITM_DGOLD','MITM_LQDDIV','MITM_MBIPALIN',
   'MITM_CF888E','MITM_CF1006F','MITM_CF995E','MITM_ARC135F',increasingTriplesSlug,
 ]
 export const examFolder='de-thi'
@@ -35,7 +28,6 @@ export const isNctProblem=slug=>/^NCT2627II?_/i.test(slug??'')
 export const nctProblemFolder=slug=>Object.entries(nctExams).find(([,exam])=>exam.slugs.includes(slug))?.[0]
 
 const sourceLabels=new Map([
-  ['cses.fi','CSES Problem Set'],
   ['oj.vnoi.info','VNOJ (VNOI)'],
   ['wiki.vnoi.info','VNOI Wiki'],
   ['open.kattis.com','Kattis'],
@@ -72,10 +64,6 @@ export function tddlProblemFolder(slug){
   return null
 }
 
-export function csesGroup(problem){
-  if(categoryIds.has(problem.cses_group))return problem.cses_group
-  return categoryByTask.get(problem.cses_id)
-}
 
 export function localizeProblem(problem,language){
   if(language!=='en'||!problem?.en)return problem
@@ -88,8 +76,4 @@ export function localizeProblem(problem,language){
 
 export function validRating(rating){
   return Number.isInteger(rating)&&rating>=800&&rating<=3500&&rating%100===0
-}
-
-export function csesProblemRating(id){
-  return csesRatings[id]
 }

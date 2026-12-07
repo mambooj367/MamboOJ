@@ -10,7 +10,7 @@ import DOMPurify from 'dompurify'
 import 'katex/dist/katex.min.css'
 import {db,value,rows,rpc,useLoad,dateText,langs,go,profilePath,withSubmissionMaxPoints} from './api'
 import {Alert,Empty,Gate,Icon,Link,MemberName,PageTitle,Rating,Verdict} from './ui'
-import {canonicalProblemSlug,csesGroup,meetInMiddleFolder,meetInMiddleSlugs,meetInMiddleTitle,nctExams,nctProblemFolder,problemSlugAliases,tddlProblemFolder} from './problemMetadata'
+import {canonicalProblemSlug,meetInMiddleFolder,meetInMiddleSlugs,meetInMiddleTitle,nctExams,nctProblemFolder,problemSlugAliases,tddlProblemFolder} from './problemMetadata'
 import ProblemWorkspace from './ProblemWorkspace'
 import {ProblemStatus,ProblemStatusIcon} from './ProblemStatus'
 import {accountRequest} from './Account'
@@ -146,17 +146,15 @@ export function Detail({problem,contest,session,profile,health,stats,fromFolder,
   const submissionsId=useId()
 
   if(!problem)return <><PageTitle title={tr("Đề bài")}/><Empty>{tr("Không tìm thấy bài hoặc bài chưa mở.")}</Empty></>
-  const category=csesGroup(problem)
   const folder=tddlProblemFolder(problem.slug)
-  const csesLink=category&&problem.cses_id?'https://cses.fi/problemset/task/'+problem.cses_id:null
-  const author=problem.author||(csesLink?'CSES':null)
-  const authorLink=author==='thai9cdb1'?'https://codeforces.com/profile/thai9cdb1':csesLink
-  const backToMeetInMiddle=meetInMiddleSlugs.includes(problem.slug)&&(fromFolder===meetInMiddleFolder||!category)
+  const author=problem.author
+  const authorLink=author==='thai9cdb1'?'https://codeforces.com/profile/thai9cdb1':null
+  const backToMeetInMiddle=meetInMiddleSlugs.includes(problem.slug)
   const backToNct=nctProblemFolder(problem.slug)
   const backList=backToNct?'problems?folder='+backToNct:backToMeetInMiddle?'problems?folder='+meetInMiddleFolder:
-    category?'problems?folder=cses&group='+category:folder?'problems?folder='+folder:'problems'
+    folder?'problems?folder='+folder:'problems'
   const backName=contest?tr('Về kỳ thi'):backToNct?nctExams[backToNct].title:backToMeetInMiddle?meetInMiddleTitle:
-    category?tr('Thư mục CSES'):folder||tr('Kho bài tập')
+    folder||tr('Kho bài tập')
   const back=contest?'contests/'+contest:backList+(backList.includes('?')?'&':'?')+'returnTo='+encodeURIComponent(canonicalProblemSlug(problem.slug))
   const title=<>{problem.title}<ProblemStatus slug={problem.slug} stats={stats}/></>
   return <ProblemWorkspace key={JSON.stringify([problem.slug,contest])} title={title} subtitle={canonicalProblemSlug(problem.slug)}
@@ -186,7 +184,6 @@ export function Detail({problem,contest,session,profile,health,stats,fromFolder,
               {authorLink?<a className="textlink" href={authorLink} target="_blank" rel="noreferrer">{author}</a>:author}
             </dd></div>}
           </dl>
-          {category&&problem.cses_id&&<p className="cses-credit"><small>{tr('Bản dịch tiếng Việt lấy từ bộ sưu tập của')} <a className="textlink" href="https://github.com/ntanthedev/CSES-Problems-set/tree/dbc77ad8d2f7438379c46975f9ecc9dcb069c251" target="_blank" rel="noreferrer">ntanthedev</a>. {tr('MamboOJ định dạng lại nội dung đề.')} <Link className="textlink" to="credits">{tr('Ghi công và nguồn')}</Link></small></p>}
           <ProblemTags key={problem.slug} tags={problem.tags}/>
         </section><article className="panel article">
           <Text text={problem.statement}/>

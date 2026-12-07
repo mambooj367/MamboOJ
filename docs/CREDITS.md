@@ -16,9 +16,4 @@ Trang `/#/credits` ghi công cho hình ảnh, đề bài, font và thư viện. 
 ## Bộ đề
 
 - **MBO001–MBO024** ghi tác giả Mambo367 trong catalog. Khi trường nguồn để trống, trang đề ghi nguồn MamboOJ dựa trên mã bài và tác giả.
-- **CSES** có 400 đề trong catalog tĩnh và 89 bài trong gói nhập chấm. README của nguồn thu thập ghi CC BY-SA 4.0 cho văn bản đề. Cần đối chiếu điều khoản gốc và quyền phân phối dữ liệu chấm, hình minh họa. [Nguồn và phiên bản đã nhập](CSES.md#dữ-liệu)
 - **Trại đông Đà Lạt 2026** gồm các nhóm Thái, Đông, Thuận và NDung. Nhóm Thái được đối chiếu với `26NOV_TDDL.pdf`. Nhóm Đông có gói 29 PDF và liên kết đề trên HNOJ ở một số bài. Nhóm Thuận được đối chiếu với `TDDL26_Thuan.pdf`. Nhóm NDung hiện ghi tên sự kiện, cần bổ sung nguồn phát hành chính thức. Cần xác nhận quyền sử dụng đề và test cho các nhóm này.
-
-Có 24 tham chiếu hình trong các bản đề CSES song ngữ, tương ứng 9 tên tệp và 12 bài. Các tên tương đối này chưa có tệp tương ứng trong `web/public/`. Bản đề gốc được liên kết trên trang của từng bài.
-
-`CSES1071`, `CSES1625`, `CSES2413`, `CSES2415`, `CSES2418`, `CSES2419`, `CSES2423`, `CSES3111`, `CSES3194`, `CSES3195`, `CSES3306`, `CSES3307`.

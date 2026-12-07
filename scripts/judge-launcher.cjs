@@ -309,7 +309,7 @@ function updateWslWorker(distro, wsl) {
   if (!DISTRO.test(distro || '')) throw new Error('Invalid WSL distro name.');
   const directory = path.resolve(__dirname, '../judge');
   const files = ['main.py', 'sandbox.py', 'smoke.py', 'test_input.py', 'dong.py', 'mitm.py', 'ndung.py',
-    'thuan.py', 'asktreelib.h', 'asktree_driver.cpp', 'cses.py', 'cses-checkers.zip'];
+    'thuan.py', 'asktreelib.h', 'asktree_driver.cpp'];
   const stageFiles = files.map(name => {
     const file = path.join(directory, name);
     const source = name.endsWith('.zip')

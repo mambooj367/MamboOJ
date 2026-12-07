@@ -1,10 +1,10 @@
 # Meet In The Middle
 
-Thư mục nằm trong **Kho bài** sau khi đăng nhập. Từng bài có mục **Nguồn** dẫn đến đề gốc hoặc bài viết tham khảo. CSES1628 và CSES1642 dùng mã CSES hiện có để giữ lịch sử bài nộp và liên kết cũ.
+Thư mục nằm trong **Kho bài** sau khi đăng nhập. Từng bài có mục **Nguồn** dẫn đến đề gốc hoặc bài viết tham khảo.
 
 ## Đưa bộ đề vào Supabase
 
-1. Cập nhật các tệp Python của Judge Worker và khởi động lại dịch vụ. CSES1642, Kattis Playlist và CF995E dùng checker chấp nhận nhiều đáp án hợp lệ. [Cài đặt Judge Worker](WORKER.md)
+1. Cập nhật các tệp Python của Judge Worker và khởi động lại dịch vụ. Kattis Playlist và CF995E dùng checker chấp nhận nhiều đáp án hợp lệ. [Cài đặt Judge Worker](WORKER.md)
 2. Tải `mambo-meet-in-the-middle.json.gz` từ nhánh `testsets/meet-in-the-middle` của kho riêng MamboOJ. Giữ gói test trong khu vực quản trị. [Tệp nhập](https://github.com/mambooj367/MamboOJ/blob/testsets/meet-in-the-middle/db/imports/mambo-meet-in-the-middle.json.gz)
 3. Trong **Quản trị → Bài tập → Nhập bộ đề Meet In The Middle**, chọn gói và bấm **Nhập và cập nhật test**.
 
@@ -16,9 +16,7 @@ Lượt nhập tạo phiên bản test mới cho bài có sẵn và giữ trạn
 
 | Bài | Số test | Điểm từng nhóm |
 | --- | ---: | --- |
-| CSES1628 · Meet in the Middle | 32 | 20 / 25 / 55 |
 | DTTUI1 · Cái túi 1 | 29 | 20 / 25 / 55 |
-| CSES1642 · Sum of Four Values | 33 | 20 / 25 / 55 |
 | Kattis · Playlist | 32 | 20 / 30 / 50 |
 | DGOLD · Chia vàng | 32 | 20 / 25 / 55 |
 | LQDDIV · Phân tập | 32 | 20 / 25 / 55 |

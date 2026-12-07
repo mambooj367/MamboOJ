@@ -7,7 +7,7 @@ export const policyTitles={about:'Giới thiệu MamboOJ',credits:'Ghi công và
 
 const sections={
   about:[
-    ['Mambo Online Judge','MamboOJ là dự án luyện lập trình độc lập, phi thương mại, được xây dựng cho một cộng đồng nhỏ. Khách có thể đọc đề CSES công khai. Thành viên đã được duyệt có thể nộp lời giải C++ hoặc Python và xem kết quả chấm.'],
+    ['Mambo Online Judge','MamboOJ là dự án luyện lập trình độc lập, phi thương mại, được xây dựng cho một cộng đồng nhỏ. Thành viên đã được duyệt có thể nộp lời giải C++ hoặc Python và xem kết quả chấm.'],
   ],
   privacy:[
     ['Dữ liệu tài khoản','MamboOJ yêu cầu xác nhận email khi đăng ký. Bạn có thể đăng nhập bằng tên đăng nhập hoặc email đã xác nhận và dùng email để khôi phục tài khoản. Supabase Auth xử lý mật khẩu.'],

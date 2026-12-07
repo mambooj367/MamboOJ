@@ -12,9 +12,6 @@ export function Credits(){
     <div className="credits-grid">
       <section aria-labelledby="problem-credits">
         <h2 id="problem-credits">{tr('Đề bài và bản dịch')}</h2>
-        <p>{tr('Đề gốc và tên tác giả, nếu có, nằm trên từng trang CSES. MamboOJ định dạng lại nội dung lấy từ bộ sưu tập của ntanthedev, gồm bản dịch tiếng Việt.')} <CreditLink href="https://cses.fi/problemset/">CSES Problem Set</CreditLink> · <CreditLink href="https://github.com/ntanthedev/CSES-Problems-set/tree/dbc77ad8d2f7438379c46975f9ecc9dcb069c251">ntanthedev</CreditLink></p>
-        <p>{tr('README của bộ sưu tập ghi CC BY-SA 4.0 cho văn bản đề. Điều khoản của CSES gốc và giấy phép của dữ liệu chấm, hình minh họa vẫn cần được xác nhận từ nguồn phát hành.')} <CreditLink href="https://github.com/ntanthedev/CSES-Problems-set/blob/dbc77ad8d2f7438379c46975f9ecc9dcb069c251/README.MD">README · CC BY-SA 4.0</CreditLink></p>
-        <p>{tr('Dự án MamboOJ hoạt động độc lập với CSES.')}</p>
         <p>{tr('Một số bài luyện tập tham khảo đề từ VNOJ của VNOI và bài viết hướng dẫn của VNOI Wiki.')} <CreditLink href="https://oj.vnoi.info/">VNOJ</CreditLink> · <CreditLink href="https://vnoi.info/">VNOI</CreditLink> · <CreditLink href="https://wiki.vnoi.info/">VNOI Wiki</CreditLink></p>
         <p>{tr('Các bài tham khảo từ Kattis, Codeforces và AtCoder ghi liên kết đề gốc trên trang từng bài.')} <CreditLink href="https://open.kattis.com/">Kattis</CreditLink> · <CreditLink href="https://codeforces.com/problemset">Codeforces</CreditLink> · <CreditLink href="https://atcoder.jp/">AtCoder</CreditLink></p>
       </section>

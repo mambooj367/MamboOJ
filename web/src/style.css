@@ -168,11 +168,9 @@ select{appearance:none;padding-right:30px;background-image:linear-gradient(45deg
 .account-email>.panel>.button{justify-self:start}
 .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
 .tile{padding:16px}.tile+.tile{margin:0}.tile:hover{border-color:var(--primary)}.tile h2{margin:8px 0}
-.cses-folder{display:flex;align-items:center;gap:12px}
-.cses-folder .square{flex:none}
-.cses-folder h2{margin:0 0 3px;font-size:16px}
-.cses-filter label,.cses-filter select{max-width:100%}
-.cses-credit{margin-top:12px}
+.problem-folder{display:flex;align-items:center;gap:12px}
+.problem-folder .square{flex:none}
+.problem-folder h2{margin:0 0 3px;font-size:16px}
 @media(max-width:570px){.breadcrumb{min-width:0}.top-actions{flex-shrink:0}}
 .problem-translation{padding:12px;border:1px solid var(--line);border-radius:10px}
 .problem-translation summary{cursor:pointer;font-weight:600}
