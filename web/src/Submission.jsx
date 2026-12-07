@@ -8,7 +8,7 @@ import markdownIt from 'markdown-it'
 import katex from 'katex'
 import DOMPurify from 'dompurify'
 import 'katex/dist/katex.min.css'
-import {db,value,rows,rpc,useLoad,dateText,langs,go,profilePath,resubmitPath,withSubmissionMaxPoints} from './api'
+import {db,value,rows,rpc,useLoad,dateText,langs,go,profilePath,withSubmissionMaxPoints} from './api'
 import {Alert,Empty,Gate,Icon,Link,MemberName,PageTitle,Rating,Verdict} from './ui'
 import {canonicalProblemSlug,csesGroup,meetInMiddleFolder,meetInMiddleSlugs,meetInMiddleTitle,nctExams,nctProblemFolder,problemSlugAliases,tddlProblemFolder} from './problemMetadata'
 import ProblemWorkspace from './ProblemWorkspace'
@@ -72,12 +72,25 @@ async function copy(text,el,tr){
   try {await navigator.clipboard.writeText(text);el.textContent=tr("Đã chép");setTimeout(()=>{el.textContent=tr("Sao chép")},1200)}
   catch {el.textContent=tr("Hãy chọn và chép tay")}
 }
-function SubmissionSource({code,language}){
+function DisclosureButton({open,controls,label,onToggle}){
+  return <button type="button" className="icon-btn results-toggle disclosure-toggle" aria-expanded={open}
+    aria-controls={controls} aria-label={label} title={label} onClick={onToggle}>
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+      <path d="m6 9 6 6 6-6" strokeLinecap="round" strokeLinejoin="round"/>
+    </svg>
+  </button>
+}
+function SubmissionSource({id,language,finished}){
+  const [open,setOpen]=useState(true)
+  const contentId=useId()
+  const query=useLoad(()=>rpc('source',{p_id:id}),[id,finished])
+  const code=query.data?.source
+  const diagnostic=query.data?.diagnostic
   const {tr}=useLanguage()
   const [copyStatus,setCopyStatus]=useState('')
   const grammar=language==='py3'?'python':language?.startsWith('cpp')?'cpp':null
   // Prism escapes source text as it generates token markup.
-  const highlighted=useMemo(()=>grammar?Prism.highlight(code,Prism.languages[grammar],grammar):null,[code,grammar])
+  const highlighted=useMemo(()=>grammar&&typeof code==='string'?Prism.highlight(code,Prism.languages[grammar],grammar):null,[code,grammar])
 
   async function copySource(){
     try {
@@ -93,12 +106,18 @@ function SubmissionSource({code,language}){
       <span>{langs[language]||tr('Mã nguồn')}</span>
       <div className="inline">
         <span role="status">{tr(copyStatus)}</span>
-        <button className="button secondary" type="button" onClick={copySource}>{tr('Sao chép')}</button>
+        <button className="button secondary" type="button" onClick={copySource} disabled={typeof code!=='string'}>{tr('Sao chép')}</button>
+        <DisclosureButton open={open} controls={contentId} label={tr(open?'Ẩn mã nguồn':'Xem mã nguồn')} onToggle={()=>setOpen(value=>!value)}/>
       </div>
     </div>
-    <pre className="source" tabIndex={0} aria-label={tr('Mã nguồn')}>{highlighted===null
-      ?<code>{code}</code>
-      :<code className={'language-'+grammar} dangerouslySetInnerHTML={{__html:highlighted}}/>}</pre>
+    <div id={contentId} className="submission-source-content" hidden={!open}>
+      {query.loading&&<Empty>{tr('Đang tải…')}</Empty>}
+      <Alert>{query.error}</Alert>
+      {typeof code==='string'&&<pre className="source" tabIndex={0} aria-label={tr('Mã nguồn')}>{highlighted===null
+        ?<code>{code}</code>
+        :<code className={'language-'+grammar} dangerouslySetInnerHTML={{__html:highlighted}}/>}</pre>}
+      {diagnostic&&<pre className="source diagnostic">{diagnostic}</pre>}
+    </div>
   </div>
 }
 function ProblemTags({tags}){
@@ -304,28 +323,51 @@ function SubmitForm({problem,contest,session,profile,health,from,draft,embedded=
 
 const explanations={Pending:'Bài đã được lưu và đang chờ worker.',Running:'Worker đang xử lý bài nộp.',AC:'Lời giải đạt toàn bộ nhóm test.',WA:'Kết quả khác đáp án.',TLE:'Vượt giới hạn thời gian.',MLE:'Vượt giới hạn bộ nhớ.',RE:'Chương trình gặp lỗi khi chạy.',CE:'Biên dịch không thành công.',OLE:'Vượt giới hạn dung lượng đầu ra.',JE:'Worker gặp lỗi trong quá trình chấm.'}
 const usage=(v,unit)=>v!=null?v+' '+unit:'—'
-function ResultsToggle({collapsed,onToggle,controls,label}){
-  return <button type="button" className="icon-btn results-toggle" aria-expanded={!collapsed} aria-controls={controls}
-    aria-label={label} title={label} onClick={onToggle}><Icon name={collapsed?'plus':'minus'} size={16}/></button>
+function SubtaskResults({group,summary,tests,numberFormat,maxPoints}){
+  const {tr}=useLanguage()
+  const [open,setOpen]=useState(true)
+  const tableId=useId()
+  const title=group==null?tr('Testcase'):'Subtask '+group
+  return <section>
+    <div className="subtask-heading">
+      <h3>{title}</h3>
+      <div className="inline">
+        {summary&&<><span>{summary.passed}/{summary.total} {tr('Đạt').toLowerCase()}</span>
+          <Verdict row={{state:'Finished',verdict:summary.verdict}}/>
+          <span>{formatSubmissionPoints(summary.score,maxPoints,numberFormat)}</span></>}
+        <DisclosureButton open={open} controls={tableId}
+          label={(open?tr('Thu gọn testcase'):tr('Mở rộng testcase'))+' · '+title} onToggle={()=>setOpen(value=>!value)}/>
+      </div>
+    </div>
+    <div id={tableId} className="scroll" hidden={!open}>
+      {tests.length?<table>
+        <thead><tr><th>Test</th><th>{tr('Kết quả')}</th><th>{tr('Thời gian')}</th><th>{tr('Bộ nhớ')}</th></tr></thead>
+        <tbody>{tests.map(test=><tr key={test.test_no}>
+          <td>{test.test_no}</td><td><Verdict row={{...test,state:'Finished'}}/></td>
+          <td>{usage(test.time_ms,'ms')}</td><td>{usage(test.memory_kb,'KiB')}</td>
+        </tr>)}</tbody>
+      </table>:<Empty>{tr('Chưa có kết quả chi tiết')}</Empty>}
+    </div>
+  </section>
 }
-function TestcaseProgress({progress,finished,collapsed,onToggle,bodyId}){
- const {tr}=useLanguage()
-
-  if(!progress?.total)return null
-  const byNumber=new Map(progress.cases.map(test=>[test.test_no,test]))
-  return <section id="submission-testcases" tabIndex={-1} className="submission-jump-target">
-    <h2>{tr("Toàn bộ testcase")}</h2>
-    <p>{progress.cases.length}/{progress.total}{tr(" đã chạy")}</p>
-    <progress aria-label={tr("Tiến độ chấm testcase")} max={progress.total} value={progress.cases.length}/>
-    <div className="scroll"><table>
-      <thead><tr><th>Test</th><th>{tr("Nhóm")}</th><th>{tr("Kết quả")}</th><th>{tr("Thời gian")}</th><th><span className="results-heading">{tr("Bộ nhớ")}<ResultsToggle collapsed={collapsed} onToggle={onToggle} controls={bodyId} label={tr(collapsed?'Mở rộng testcase':'Thu gọn testcase')}/></span></th></tr></thead>
-      <tbody id={bodyId} hidden={collapsed}>{Array.from({length:progress.total},(_,i)=>{
-        const number=i+1,test=byNumber.get(number)
-        return <tr key={number} id={'submission-testcase-'+number} tabIndex={-1} className="submission-jump-target"><td>{number}</td><td>{test?.group_no??'—'}</td>
-          <td>{test?<Verdict row={{...test,state:'Finished'}}/>:finished?tr("Chưa chạy"):tr("Đang chờ")}</td>
-          <td>{usage(test?.time_ms,'ms')}</td><td>{test?usage(test.memory_kb,'KiB'):'—'}</td></tr>
-      })}</tbody>
-    </table></div>
+function TestcaseProgress({progress,groups,numberFormat,maxPoints}){
+  const {tr}=useLanguage()
+  const subtasks=new Map(groups.map(summary=>[Number(summary.group),{summary,tests:[]}]))
+  const tests=progress?.cases??[]
+  for(const test of tests){
+    const key=test.group_no==null?null:Number(test.group_no)
+    if(!subtasks.has(key))subtasks.set(key,{tests:[]})
+    subtasks.get(key).tests.push(test)
+  }
+  if(!subtasks.size&&!progress?.total)return null
+  return <section>
+    {progress?.total>0&&<>
+      <p>{tests.length}/{progress.total}{tr(' đã chạy')}</p>
+      <progress aria-label={tr('Tiến độ chấm testcase')} max={progress.total} value={tests.length}/>
+    </>}
+    {[...subtasks].sort(([a],[b])=>(a??Infinity)-(b??Infinity)).map(([group,{summary,tests}])=>
+      <SubtaskResults key={group??'ungrouped'} group={group} summary={summary}
+        tests={tests.sort((a,b)=>a.test_no-b.test_no)} numberFormat={numberFormat} maxPoints={maxPoints}/>)}
   </section>
 }
 function Submitter({row}){
@@ -340,14 +382,11 @@ function Submitter({row}){
 export function Submissions({session,profile,id,problems,problemSlug}){
  const {tr,language}=useLanguage()
 
-  const [groupsCollapsed,setGroupsCollapsed]=useState(false),[testsCollapsed,setTestsCollapsed]=useState(false)
-  const groupsBodyId=useId(),testsBodyId=useId()
-  useEffect(()=>{setGroupsCollapsed(false);setTestsCollapsed(false)},[id])
   const compact=Boolean(problemSlug)
   const userId=session?.user.id
   const isAdmin=Boolean(profile?.is_admin)
   const listLimit=100
-  const [all,setAll]=useState(false),[error,setError]=useState(''),[busy,setBusy]=useState(false),[showSource,setShowSource]=useState(false),[source,setSource]=useState(null)
+  const [all,setAll]=useState(false)
   const query=useLoad(async()=>{
     if(!userId||!profile?.enabled)return {all,entries:[]}
     async function read(allMembers){
@@ -381,43 +420,13 @@ export function Submissions({session,profile,id,problems,problemSlug}){
   const row=entries?.[0]
   const numberFormat=new Intl.NumberFormat(language)
   function titleFor(slug){return problems.find(p=>p.slug===slug)?.title||slug}
-  async function action(fn){
-    if(busy)return
-    setError('');setBusy(true)
-    try {await fn()}catch(e){setError(e.message)}finally{setBusy(false)}
-  }
-  const groups=row?.groups??[]
-  const progress=row?.test_progress
-  function jumpTo(id){
-    if(id.startsWith('submission-group-'))setGroupsCollapsed(false)
-    else setTestsCollapsed(false)
-    requestAnimationFrame(()=>{
-      const target=document.getElementById(id)
-      target?.focus({preventScroll:true})
-      target?.scrollIntoView({block:'start'})
-    })
-  }
-  if(id) return <><Link to="submissions" className="textlink">{tr("‹ Lịch sử bài nộp")}</Link><PageTitle title={row?<Link className="submission-title-link" to={'problems/'+row.slug+(row.contest_id?'?contest='+encodeURIComponent(row.contest_id):'')}>{titleFor(row.slug)}</Link>:tr("Chi tiết bài nộp")} subtitle={id}/>
-    <Alert>{query.error||error}</Alert>
-    {!row?<Empty>{query.loading?tr("Đang tải…"):tr("Bài nộp không khả dụng.")}</Empty>:<section className="panel article">
-      <div className="inline"><Verdict row={row}/><span>{tr(explanations[row.verdict||row.state])}</span></div>
-      <div className="inline submission-actions">
-        {(profile.is_admin||row.user_id===session.user.id)&&<button className="button secondary" disabled={busy} onClick={()=>action(async()=>{if(!showSource)setSource(await rpc('source',{p_id:id}));setShowSource(!showSource)})}>{showSource?tr("Ẩn mã nguồn"):tr("Xem mã nguồn")}</button>}
-        {row.user_id===session.user.id&&row.state==='Finished'&&<Link className="button secondary" to={resubmitPath(row)}>{tr('Nộp lại')}</Link>}
-      </div>
-      {(groups.length>0||progress?.total>0)&&<nav className="inline submission-actions" aria-label={tr("Đi tới kết quả chấm")}>
-        {groups.map(group=>{
-          const first=progress?.cases?.filter(test=>Number(test.group_no)===Number(group.group))
-            .reduce((min,test)=>Math.min(min,test.test_no),Infinity)
-          const target=Number.isFinite(first)?'submission-testcase-'+first:'submission-group-'+group.group
-          return <button key={group.group} type="button" className="button secondary" onClick={()=>jumpTo(target)}>Subtask {group.group}</button>
-        })}
-        {progress?.total>0&&<button type="button" className="button secondary" onClick={()=>jumpTo('submission-testcases')}>{tr("Toàn bộ testcase")}</button>}
-      </nav>}
-      {showSource&&source&&<>
-        {typeof source.source==='string'&&<SubmissionSource code={source.source} language={row.language}/>}
-        {source.diagnostic&&<pre className="source diagnostic">{source.diagnostic}</pre>}
-      </>}
+  if(id) return <><Link to="submissions" className="textlink">{tr('‹ Lịch sử bài nộp')}</Link><PageTitle title={row?<span className="submission-title">
+      <Link className="submission-title-link" to={'problems/'+row.slug+(row.contest_id?'?contest='+encodeURIComponent(row.contest_id):'')}>{titleFor(row.slug)}</Link>
+      <span title={tr(explanations[row.verdict||row.state])}><Verdict row={row}/></span>
+    </span>:tr('Chi tiết bài nộp')} subtitle={id}/>
+    <Alert>{query.error}</Alert>
+    {!row?<Empty>{query.loading?tr('Đang tải…'):tr('Bài nộp không khả dụng.')}</Empty>:<section className="panel article">
+      {(isAdmin||row.user_id===userId)&&<SubmissionSource key={row.id} id={row.id} language={row.language} finished={row.state==='Finished'}/>}
       <dl className="submission-facts">
         <dt>{tr("Người nộp")}</dt><dd><Submitter row={row}/></dd>
         <dt>{tr("Ngôn ngữ")}</dt><dd>{langs[row.language]}</dd>
@@ -427,11 +436,7 @@ export function Submissions({session,profile,id,problems,problemSlug}){
         <dt>{tr("Điểm")}</dt><dd>{formatSubmissionPoints(row.score,row.maxPoints,numberFormat)}</dd>
         <dt>{tr("Thời điểm nộp")}</dt><dd>{dateText(row.created_at,language)}</dd>
       </dl>
-      {groups.length>0&&<div className="scroll"><table><thead><tr><th>{tr("Nhóm test")}</th><th>{tr("Đạt")}</th><th>{tr("Kết quả")}</th><th><span className="results-heading">{tr("Điểm")}<ResultsToggle collapsed={groupsCollapsed} onToggle={()=>setGroupsCollapsed(value=>!value)} controls={groupsBodyId} label={tr(groupsCollapsed?'Mở rộng nhóm test':'Thu gọn nhóm test')}/></span></th></tr></thead><tbody id={groupsBodyId} hidden={groupsCollapsed}>{groups.map(g=><tr key={g.group} id={'submission-group-'+g.group} tabIndex={-1} className="submission-jump-target">
-        <td>{g.group}</td><td>{g.passed}/{g.total}</td><td>{g.verdict}</td>
-        <td>{formatSubmissionPoints(g.score,row.maxPoints,numberFormat)}</td>
-      </tr>)}</tbody></table></div>}
-      <TestcaseProgress progress={row.test_progress} finished={row.state==='Finished'} collapsed={testsCollapsed} onToggle={()=>setTestsCollapsed(value=>!value)} bodyId={testsBodyId}/>
+      <TestcaseProgress key={row.id} progress={row.test_progress} groups={row.groups??[]} numberFormat={numberFormat} maxPoints={row.maxPoints}/>
     </section>}
   </>
   return <>{!compact&&<PageTitle title={tr("Bài nộp")}/>}
