@@ -13,6 +13,7 @@ import {Alert,Empty,Gate,Icon,Link,MemberName,PageTitle,Rating,Verdict} from './
 import {canonicalProblemSlug,meetInMiddleFolder,meetInMiddleSlugs,meetInMiddleTitle,nctExams,nctProblemFolder,problemSlugAliases,tddlProblemFolder} from './problemMetadata'
 import ProblemWorkspace from './ProblemWorkspace'
 import {ProblemStatus,ProblemStatusIcon} from './ProblemStatus'
+import {ProblemTags} from './ProblemTags'
 import {accountRequest} from './Account'
 import {captchaProtection,SignupCaptcha,signupSiteKey} from './SignupCaptcha'
 import {ContentMotion} from './ContentMotion'
@@ -128,18 +129,6 @@ function SubmissionSource({id,language,finished}){
     </DisclosurePanel>
   </div>
 }
-function ProblemTags({tags}){
-  const {tr}=useLanguage()
-  const [visible,setVisible]=useState(false)
-  if(!tags?.length)return null
-  return <>
-    <button type="button" className="button secondary" aria-expanded={visible} onClick={()=>setVisible(value=>!value)}>
-      {visible?tr('Ẩn chủ đề'):tr('Hiện chủ đề')}
-    </button>
-    {visible&&<div className="tags problem-tags">{tags.map(tag=><Link key={tag} className="badge subtle" to={'problems?topic='+encodeURIComponent(tag)}>{tag}</Link>)}</div>}
-  </>
-}
-
 export function Detail({problem,contest,session,profile,health,stats,fromFolder,readingOnly=false}){
  const {tr,language}=useLanguage()
   const [showSubmissions,setShowSubmissions]=useState(false)

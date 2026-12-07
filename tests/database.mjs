@@ -174,7 +174,7 @@ async function setup() {
 
 async function exercise() {
   await setup();
-  await test('seed, Auth trigger/backfill, RLS on all 20 Mambo tables', async () => {
+  await test('seed, Auth trigger/backfill, RLS on all 21 Mambo tables', async () => {
     await asOwner();
     assert.equal(await value('SELECT count(*)::int FROM public.mambo_profiles'), 5);
     assert.equal(await value('SELECT count(*)::int FROM public.mambo_problems WHERE published'), 24);
@@ -182,7 +182,7 @@ async function exercise() {
       WHERE revision=1 AND info->>'author'='Mambo367' AND info->>'source'=''`), 24);
     assert.equal(await value('SELECT sum(jsonb_array_length(cases))::int FROM mambo_private.testsets'), 168);
     assert.equal(await value(`SELECT count(*)::int FROM pg_class c JOIN pg_namespace n ON c.relnamespace=n.oid
-      WHERE c.relkind='r' AND c.relrowsecurity AND ((n.nspname='public' AND c.relname LIKE 'mambo_%') OR n.nspname='mambo_private')`), 20);
+      WHERE c.relkind='r' AND c.relrowsecurity AND ((n.nspname='public' AND c.relname LIKE 'mambo_%') OR n.nspname='mambo_private')`), 21);
     await role('anon');
     assert.equal(await value('SELECT count(*)::int FROM public.mambo_problems'), 0);
     await rejectsPermission(() => rows('SELECT * FROM public.mambo_problem_catalogs'));
@@ -1137,6 +1137,58 @@ async function exercise() {
     assert.equal(await value('SELECT count(*)::int FROM public.mambo_submissions WHERE slug=$1', [slug]), 0);
     await asMember(admin);
     assert.deepEqual(await contenders(), [[solved, 800]]);
+  });
+
+  await test('problem tags stay private across all read paths until every associated contest ends', async () => {
+    const slug = 'TAG_EMBARGO_TEST';
+    const unlinkedExam = 'NCT9999I_TAG_TEST';
+    const catalogSlug = 'TDDL26_NDUNG_A';
+    const readTags = (slugs, forEdit = false) =>
+      rows('SELECT * FROM public.mambo_problem_tags($1::text[],$2) ORDER BY slug', [slugs, forEdit]);
+    await asMember(admin);
+    await saveProblem({...info, slug, tags:['dp','kmp']}, privateCases, weights, true);
+    await saveProblem({...info, slug:unlinkedExam, tags:['string']}, privateCases, weights, true);
+    const slugs = [slug, unlinkedExam, 'MBO003', catalogSlug];
+
+    await role('anon');
+    await rejectsPermission(() => readTags(slugs));
+    await asMember(bob);
+    await rejectsPermission(() => rows('SELECT * FROM mambo_private.problem_tags'));
+    assert.deepEqual(await readTags(slugs), [
+      {slug:'MBO003',tags:['string','kmp']}, {slug,tags:['dp','kmp']},
+    ]);
+    assert.deepEqual(await value('SELECT info->\'tags\' FROM public.mambo_problems WHERE slug=$1', [slug]), []);
+    await asMember(admin);
+    assert.deepEqual(await readTags([catalogSlug]), [{slug:catalogSlug,tags:['string','dp','greedy','counting']}]);
+    assert.equal(await value(`SELECT count(*)::int FROM public.mambo_problem_catalogs c,
+      jsonb_array_elements(c.entries) e WHERE e->'tags' <> '[]'::jsonb`), 0);
+
+    await asOwner();
+    const [past, active, future] = [randomUUID(), randomUUID(), randomUUID()];
+    await db.query(`INSERT INTO public.mambo_contests(id,title,starts_at,ends_at,mode) VALUES
+      ($1,'Finished',now()-interval '3 days',now()-interval '2 days','ICPC'),
+      ($2,'Live',now()-interval '1 day',now()+interval '1 day','ICPC'),
+      ($3,'Scheduled',now()+interval '1 day',now()+interval '2 days','ICPC')`, [past, active, future]);
+    await db.query('INSERT INTO public.mambo_contest_problems VALUES ($1,$4,1),($2,$4,1),($3,$4,1),($1,$5,2)',
+      [past, active, future, slug, unlinkedExam]);
+    await asMember(bob);
+    assert.deepEqual(await readTags([slug], true), []);
+    assert.deepEqual(await readTags([unlinkedExam]), [{slug:unlinkedExam,tags:['string']}]);
+    assert.deepEqual(await value('SELECT info->\'tags\' FROM public.mambo_problems WHERE slug=$1', [slug]), []);
+    await asMember(admin);
+    assert.deepEqual(await readTags([slug]), []);
+    assert.deepEqual(await readTags([slug], true), [{slug,tags:['dp','kmp']}]);
+    const revision = await updateRatedProblem({...info, slug, rating:1200, tags:['kmp','string']});
+    assert.equal(revision, 2);
+
+    await asOwner();
+    await db.query("UPDATE public.mambo_contests SET ends_at=now()-interval '1 second' WHERE id=$1", [active]);
+    await asMember(bob);
+    assert.deepEqual(await readTags([slug]), []);
+    await asOwner();
+    await db.query("UPDATE public.mambo_contests SET starts_at=now()-interval '1 hour', ends_at=now() WHERE id=$1", [future]);
+    await asMember(bob);
+    assert.deepEqual(await readTags([slug]), [{slug,tags:['kmp','string']}]);
   });
 }
 

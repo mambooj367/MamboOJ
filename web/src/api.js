@@ -30,6 +30,20 @@ export function rpc(name,args={}) {
 }
 export function rows(table,columns='*') { return db.from('mambo_'+table).select(columns) }
 
+export async function loadProblemTags(slugs,{forEdit=false}={}) {
+  const unique=[...new Set(slugs)]
+  const tags=new Map()
+  for(let offset=0;offset<unique.length;offset+=250){
+    const result=await db.rpc('mambo_problem_tags',{
+      p_slugs:unique.slice(offset,offset+250),p_for_edit:forEdit,
+    })
+    // Deployments can briefly run against the previous database schema.
+    if(result.error?.code==='PGRST202')return null
+    for(const row of await value(result))tags.set(row.slug,row.tags)
+  }
+  return tags
+}
+
 export async function withSubmissionMaxPoints(submissions){
   const slugs=[...new Set(submissions.filter(row=>row.score!=null).map(row=>row.slug))]
   if(!slugs.length)return submissions
