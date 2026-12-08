@@ -89,11 +89,13 @@ async function contestProblemOptions(){
   const options=[]
   const size=250
   for(let offset=0;;offset+=size){
-    const page=await value(rows('problems','slug,archived,title:info->>title,english_title:info->en->>title')
+    const page=await value(rows('problems','slug,archived,title:info->>title,english_title:info->en->>title,rating:info->rating')
       .order('slug').range(offset,offset+size-1))
     options.push(...page)
-    if(page.length<size)return options
+    if(page.length<size)break
   }
+  const tags=await loadProblemTags(options.filter(problem=>!problem.archived).map(problem=>problem.slug),{forEdit:true})
+  return options.map(problem=>({...problem,tags:tags?.get(problem.slug)??[]}))
 }
 
 function ContestForm({item,problemList,lineup,save,cancel,busy}){
