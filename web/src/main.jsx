@@ -131,7 +131,7 @@ function App(){
  const catalogEntries=catalog.data?.folder===statementFolder&&catalog.data?.userId===userId?catalog.data.entries:null
  const health=useLoad(()=>db?rpc('health'):null,[],30000,{keepData:true})
  const launcher=useJudgeLauncher({session,profile,health})
- const progressUser=profile?.enabled&&(!page||page==='problems'&&(!tddlRoute||canViewTddl)||showFolderDetail)?userId:null
+ const progressUser=profile?.enabled&&(!page||page==='problems'&&(!tddlRoute||canViewTddl)||showFolderDetail||page==='contests')?userId:null
  const progress=useLoad(async()=>{
    if(!progressUser)return null
    const [{problems:activity={}},active]=await Promise.all([
