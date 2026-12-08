@@ -4,6 +4,7 @@ import {rows,value,useLoad,dateText,profilePath,profileDisplayInfo,loadProblemTa
 import {Alert,Empty,Gate,Icon,Link,MemberName,MemberRating,PageTitle,Section} from './ui'
 import {canonicalProblemSlug,localizeProblem} from './problemMetadata'
 import {ProblemTagBadges} from './ProblemTags'
+import {ProblemStatus} from './ProblemStatus'
 import {ratingDemoContest} from './ratingDemo'
 
 async function standingsPage(contestId,offset=0){
@@ -34,7 +35,7 @@ async function rankings(contestId){
 const active=c=>Date.parse(c.starts_at)<=Date.now()&&Date.now()<Date.parse(c.ends_at)
 const phase=c=>active(c)?'Đang diễn ra':Date.now()>=Date.parse(c.ends_at)?'Đã kết thúc':'Sắp diễn ra'
 
-export function Contest({id,memberId,session,profile}){
+export function Contest({id,memberId,session,profile,stats}){
  const {tr,language}=useLanguage()
 
   const query=useLoad(async()=>{
@@ -58,7 +59,7 @@ export function Contest({id,memberId,session,profile}){
     <Alert>{query.error}</Alert>
     {contest?<><section className="panel article"><div className="form-row"><div><small>{tr("Bắt đầu")}</small><strong className="block">{dateText(contest.starts_at,language)}</strong></div><div><small>{tr("Kết thúc")}</small><strong className="block">{dateText(contest.ends_at,language)}</strong></div></div></section>
     {!demo&&<Section title={tr("Đề thi")}>{query.data?.lineup?.length?<div className="list">
-     {query.data.lineup.map(x=><Link key={x.slug} to={'problems/'+x.slug+'?contest='+id}><span>{x.position}. {localizeProblem(x.problem,language).title}<ProblemTagBadges tags={x.tags}/></span><small>{canonicalProblemSlug(x.slug)}</small></Link>)}
+     {query.data.lineup.map(x=><Link key={x.slug} to={'problems/'+x.slug+'?contest='+id}><span>{x.position}. {localizeProblem(x.problem,language).title}<ProblemStatus slug={x.slug} stats={stats}/><ProblemTagBadges tags={x.tags}/></span><small>{canonicalProblemSlug(x.slug)}</small></Link>)}
     </div>:<Empty>{tr("Đề bài hiển thị khi kỳ thi bắt đầu.")}</Empty>}</Section>}
     {memberId&&<Standings contestId={id} memberId={memberId} session={session} profile={profile} embedded/>}
     </>:<Empty>{query.loading?tr("Đang tải…"):tr("Kỳ thi không khả dụng.")}</Empty>}</>
