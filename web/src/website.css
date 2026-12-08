@@ -124,3 +124,8 @@
   .website .page-title h1{font-size:25px}.website .article,.website .facts{padding:14px}
   .website .utilities-privacy-header{padding:12px;min-height:100px;gap:8px}.website .utilities-privacy-header .brand{width:170px;height:72px}
 }
+
+.contest-picker-filters{display:grid;gap:8px;margin-top:8px}
+.contest-picker-tags summary{cursor:pointer}
+.contest-picker-tag-options{display:flex;flex-wrap:wrap;gap:6px 12px;max-height:140px;overflow:auto;margin:8px 0}
+.contest-picker-tag-options input{width:auto}
