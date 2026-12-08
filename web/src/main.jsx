@@ -224,7 +224,7 @@ function App(){
        return <Submit key={routeKey+':'+userId} {...shared} problem={problem} contest={contestId} from={route.params.get('from')} health={health.data}/>
      }
      case 'submissions':return <Submissions key={routeKey+':'+userId} {...shared} id={id} problems={problems}/>
-     case 'contests':return <Contest key={routeKey+':'+userId} {...shared} id={id} memberId={route.params.get('member')}/>
+     case 'contests':return <Contest key={routeKey+':'+userId} {...shared} stats={stats} id={id} memberId={route.params.get('member')}/>
      case 'standings':return <Standings key={routeKey+':'+userId} {...shared} contestId={id} memberId={route.params.get('member')}/>
      case 'members':return <Members key={userId} {...shared}/>
      case 'tools':return <Utilities/>
