@@ -2,6 +2,7 @@ import React,{useState} from 'react'
 import {useLanguage} from './language'
 import {canonicalProblemSlug,problemSlugAliases} from './problemMetadata'
 import {Icon} from './ui'
+import {ProblemTagBadges} from './ProblemTags'
 
 const maxContestProblems=50
 const fold=value=>value.toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu,'').replaceAll('đ','d')
@@ -73,7 +74,11 @@ export function ContestProblemPicker({problems,selected,onChange,disabled}){
         </div>
         {matches.length?<ul className="contest-picker-list">
           {matches.map(([code,problem])=><li key={code}>
-            <span className="contest-picker-title"><strong>{title(problem)||code}</strong><small className="mono">{code}{Number.isFinite(problem.rating)&&' · Rating '+problem.rating}</small></span>
+            <span className="contest-picker-title">
+              <strong>{title(problem)||code}</strong>
+              <small className="mono">{code}{Number.isFinite(problem.rating)&&' · Rating '+problem.rating}</small>
+              <ProblemTagBadges tags={problem.tags}/>
+            </span>
             <button type="button" className="button secondary" disabled={selected.length>=maxContestProblems}
               aria-label={tr('Thêm bài')+' '+code} onClick={()=>onChange([...selected,problem.slug])}>
               <Icon name="plus" size={16}/>{tr('Thêm')}
@@ -93,6 +98,7 @@ export function ContestProblemPicker({problems,selected,onChange,disabled}){
               <span aria-hidden="true" className="contest-picker-position">{index+1}</span>
               <span className="contest-picker-title"><strong>{title(problem)||code}</strong>
                 <small className="mono">{code}{problem?.archived?' · '+tr('Đã lưu trữ'):''}</small>
+                <ProblemTagBadges tags={problem?.tags}/>
               </span>
               <div className="contest-picker-actions">
                 <button type="button" className="button secondary" disabled={index===0}
