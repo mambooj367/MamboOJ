@@ -1,4 +1,4 @@
-CREATE OR REPLACE FUNCTION public.problem_ac_stats()
+CREATE OR REPLACE FUNCTION public.mambo_problem_ac_stats()
 RETURNS TABLE (
   slug text,
   ac_users bigint,
@@ -20,4 +20,4 @@ AS $$
   GROUP BY s.slug;
 $$;
 
-GRANT EXECUTE ON FUNCTION public.problem_ac_stats() TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.mambo_problem_ac_stats() TO anon, authenticated;
