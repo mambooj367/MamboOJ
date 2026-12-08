@@ -19,20 +19,35 @@ const tddlLabels=new Map(tddlOrder.map((name,index)=>['TDDL_THAI_'+name,String.f
 export function ProblemRows({items,stats,labels,labelTitle="A–Z",returnTo,fromFolder}){
  const {tr}=useLanguage()
  const returnedRow=useProblemReturn(returnTo)
+ const acStats=useLoad(()=>rpc('problem_ac_stats'),[],30000,{keepData:true})
+ const acBySlug=new Map()
+ for(const row of acStats.data||[]){
+   const key=canonicalProblemSlug(row.slug)
+   const prev=acBySlug.get(key)||{acUsers:0,acSubs:0,totalSubs:0}
+   acBySlug.set(key,{
+     acUsers:prev.acUsers+Number(row.ac_users||0),
+     acSubs:prev.acSubs+Number(row.ac_submissions||0),
+     totalSubs:prev.totalSubs+Number(row.total_submissions||0),
+   })
+ }
  return <div className="scroll">
    <table>
      <thead><tr>
        {labels&&<th scope="col">{labelTitle}</th>}
        <th scope="col">{tr('Mã bài')}</th><th scope="col">{tr('Bài tập')}</th>
-       <th scope="col">Rating</th><th scope="col" className="align-r">{tr('Điểm')}</th>
+       <th scope="col">Rating</th><th scope="col" className="align-r">{tr('Số người AC')}</th><th scope="col" className="align-r">{tr('Tỉ lệ AC')}</th><th scope="col" className="align-r">{tr('Điểm')}</th>
      </tr></thead>
      <tbody>{items.map(p=>{
        const slug=canonicalProblemSlug(p.slug)
+       const ac=acBySlug.get(slug)
        return <tr key={p.slug} {...returnedRow(slug)}>
          {labels&&<td className="mono">{labels.get(slug)??'—'}</td>}
          <td className="mono id">{slug}</td>
          <td><Link className="problem-link" to={'problems/'+slug+(fromFolder?'?folder='+encodeURIComponent(fromFolder):'')}>{p.title}</Link><ProblemStatus slug={slug} stats={stats}/><ProblemTagBadges tags={p.tags} links/></td>
-         <td><Rating value={p.rating}/></td><td className="mono align-r">{p.points||100}</td>
+         <td><Rating value={p.rating}/></td>
+         <td className="mono align-r">{ac?ac.acUsers:'—'}</td>
+         <td className="mono align-r">{ac&&ac.totalSubs?Math.round((ac.acSubs/ac.totalSubs)*100)+'%':'—'}</td>
+         <td className="mono align-r">{p.points||100}</td>
        </tr>
      })}</tbody>
    </table>
