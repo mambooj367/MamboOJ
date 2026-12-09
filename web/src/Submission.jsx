@@ -388,28 +388,19 @@ export function Submissions({session,profile,id,problems,problemSlug}){
     async function read(allMembers){
       function submissions(extra){
         const fields=id?'*':'id,slug,user_id,contest_id,language,state,verdict,time_ms,score,created_at'
-        const join=allMembers?'!inner':''
-        const query=rows('submissions',fields+',submitter:mambo_profiles'+join+'(handle,username,is_admin'+extra+')')
+        const query=rows('submissions',fields+',submitter:mambo_profiles(handle,username,is_admin'+extra+')')
         if(id)return query.eq('id',id).limit(1)
         if(problemSlug)query.in('slug',problemSlugAliases(problemSlug))
         const list=query.order('created_at',{ascending:false}).limit(listLimit)
-        return allMembers?list.eq('submitter.is_admin',false):list.eq('user_id',userId)
+        return allMembers?list:list.eq('user_id',userId)
       }
       let result=await submissions(',banner_rank,rating')
       if(result.error?.code==='42703')result=await submissions(',banner_rank')
       return value(result.error?.code==='42703'?submissions(''):result)
     }
-    if(compact&&all&&isAdmin){
-      // Keep admin submissions private to their submitter, including in the problem history.
-      const [members,own]=await Promise.all([read(true),read(false)])
-      const distinct=new Map([...members,...own].map(row=>[row.id,row]))
-      const entries=[...distinct.values()].sort((a,b)=>Date.parse(b.created_at)-Date.parse(a.created_at)).slice(0,listLimit)
-      return {all,entries:await withSubmissionMaxPoints(entries)}
-    }
     const entries=await read(all&&!id)
-    const visible=id?entries.filter(row=>!row.submitter?.is_admin||row.user_id===userId):entries
-    return {all,entries:await withSubmissionMaxPoints(visible)}
-  },[userId,profile?.enabled,id,all,problemSlug,isAdmin],id?1800:6000)
+    return {all,entries:await withSubmissionMaxPoints(entries)}
+  },[userId,profile?.enabled,id,all,problemSlug],id?1800:6000)
   if(!userId||!profile?.enabled)return <>{!compact&&<PageTitle title={tr("Bài nộp")}/>}<Gate session={session} profile={profile}/></>
   const entries=query.data?.all===all?query.data.entries:null
   const loading=query.loading||(!entries&&!query.error)
