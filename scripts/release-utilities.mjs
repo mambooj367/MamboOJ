@@ -64,8 +64,18 @@ async function responseBytes(response, limit) {
   return Buffer.concat(chunks)
 }
 
-function get(url) {
-  return fetch(url, { redirect: 'error', signal: AbortSignal.timeout(60000), cache: 'no-store' })
+async function get(url) {
+  const request = address => fetch(address, { redirect: 'error', signal: AbortSignal.timeout(60000), cache: 'no-store' })
+  const response = await request(url)
+  if (response.status !== 403 || !['restore', 'restore-linux'].includes(command)) return response
+
+  // Production deployment from run 48197695689. Never use a pinned snapshot
+  // to decide whether to sign a release or to restore a different version.
+  const { version } = JSON.parse(await readFile(join(repo, 'desktop', 'release.json')))
+  if (version !== '1.2.5') return response
+  await response.body?.cancel()
+  console.log('Restoring Utilities 1.2.5 from its Cloudflare Pages deployment')
+  return request('https://73a1f1ff.mambooj.pages.dev' + new URL(url).pathname)
 }
 
 async function published(key, allowAbsent = false) {
