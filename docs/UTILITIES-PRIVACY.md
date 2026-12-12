@@ -14,7 +14,8 @@ hai bản đều hiện. JavaScript chỉ cung cấp bộ chọn ngôn ngữ, th
 động theo giao diện hiện có. `?lang=vi` / `?lang=en` ưu tiên lựa chọn ngôn ngữ
 được lưu trong trình duyệt.
 
-Footer chung và cổng CAPTCHA của website có liên kết trực tiếp đến trang này.
+Trang giới thiệu bản tải Utilities có liên kết đến chính sách. Người đọc có
+thể mở URL công khai ở trên mà không cần vượt qua cổng CAPTCHA của website.
 Đường dẫn này có thể dùng trong trường Privacy policy URL của Partner Center
 sau khi thay đổi website được triển khai. Việc thêm trang không tự cập nhật
 listing Microsoft Store.
@@ -54,8 +55,9 @@ kiểm duyệt Store.
 
 - `npm run build`: tạo `dist/utilities/privacy.html`, tài nguyên chung và
   `_redirects` đúng thứ tự.
-- Với build bật `VITE_TURNSTILE_PROTECTION=true`, kiểm tra trình duyệt mới
-  chưa đăng nhập đọc được trang và mở được liên kết từ cổng CAPTCHA.
+- Với build bật `VITE_TURNSTILE_PROTECTION=true`, dùng cửa sổ chưa đăng nhập
+  để kiểm tra form CAPTCHA không hiện nhóm liên kết chính sách và URL
+  `/utilities/privacy` mở trực tiếp trước khi xác minh CAPTCHA.
 - Kiểm tra VI/EN, `?lang=vi/en`, lưu tùy chọn, Dark/Light Mode, chiều rộng
   320–1440 px, và nội dung vẫn đọc được khi tắt JavaScript.
 - Kiểm tra network: trang chính sách chỉ yêu cầu tài nguyên cùng origin;

@@ -54,7 +54,6 @@ export function VisitCaptcha({children}){
       {signupSiteKey?<SignupCaptcha onToken={setToken} attempt={attempt} action="visit"/>:<Alert>{tr('CAPTCHA chưa được cấu hình.')}</Alert>}
       <Alert>{tr(error)}</Alert>
       <button className="button" disabled={!token||busy}>{tr(busy?'Đang xử lý…':'Vào MamboOJ')}</button>
-      <PolicyLinks/>
     </form>
   </main>
 }
