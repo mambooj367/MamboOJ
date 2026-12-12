@@ -10,9 +10,10 @@ const sections={
     ['Mambo Online Judge','MamboOJ là dự án luyện lập trình độc lập, phi thương mại, được xây dựng cho một cộng đồng nhỏ. Thành viên đã được duyệt có thể nộp lời giải C++ hoặc Python và xem kết quả chấm.'],
   ],
   privacy:[
-    ['Dữ liệu tài khoản','MamboOJ yêu cầu xác nhận email khi đăng ký. Bạn có thể đăng nhập bằng tên đăng nhập hoặc email đã xác nhận và dùng email để khôi phục tài khoản. Supabase Auth xử lý mật khẩu.'],
-    ['Hồ sơ và bài nộp','Thành viên đã được duyệt có thể xem hồ sơ, hoạt động và kết quả của nhau theo quyền truy cập của từng bài. Mã nguồn được lưu để chấm và có thể được xem bởi người nộp và quản trị viên đủ quyền.'],
-    ['Dịch vụ xử lý dữ liệu','Supabase xác thực và lưu dữ liệu. Cloudflare phục vụ website và xác minh CAPTCHA. Supabase gửi thư qua Brevo cho tài khoản dùng email thật. Resend gửi thư cho tài khoản đang chuyển đổi.'],
+    ['Dữ liệu tài khoản','MamboOJ yêu cầu xác nhận email khi đăng ký. Bạn đăng nhập bằng tên đăng nhập. Nhiều tài khoản có thể dùng chung một email liên hệ. Để đặt lại mật khẩu, hãy cung cấp tên đăng nhập và email liên hệ của tài khoản đó. Supabase Auth xử lý mật khẩu.'],
+    ['Hồ sơ và bài nộp','MamboOJ lưu hồ sơ, trạng thái duyệt và điểm xếp hạng. Khi bạn nộp bài, MamboOJ lưu mã nguồn, ngôn ngữ, thời điểm nộp, kết quả, điểm, thời gian chạy, bộ nhớ và thông báo lỗi biên dịch nếu có. Thành viên đã được duyệt có thể xem hồ sơ, hoạt động và kết quả của nhau theo quyền truy cập của từng bài. Người nộp và quản trị viên đủ quyền có thể xem mã nguồn.'],
+    ['Phiên đăng nhập và CAPTCHA','Khi bật Ghi nhớ đăng nhập, trình duyệt lưu mã phiên trong localStorage. Khi tắt, mã phiên được lưu trong sessionStorage của tab. Trình duyệt cũng lưu bằng chứng đã qua CAPTCHA của cổng truy cập trong sessionStorage. MamboOJ dùng địa chỉ IP và các thông tin liên quan đến yêu cầu để giới hạn tần suất. Các giá trị dùng để nhận diện đối tượng giới hạn được băm trước khi ghi vào cơ sở dữ liệu.'],
+    ['Dịch vụ xử lý dữ liệu','Supabase xác thực và lưu dữ liệu. Cloudflare phục vụ website qua Pages và xác minh CAPTCHA qua Turnstile. MamboOJ dùng Brevo để gửi thư xác nhận và khôi phục tài khoản.'],
     ['Lưu trữ và yêu cầu về dữ liệu','Bạn có thể xem và sửa thông tin được hỗ trợ trong Hồ sơ. Với yêu cầu truy cập hoặc xóa dữ liệu, hãy liên hệ riêng với quản trị viên MamboOJ.'],
   ],
   terms:[
