@@ -32,39 +32,52 @@ async function rankings(contestId){
   }))
 }
 
-const active=c=>Date.parse(c.starts_at)<=Date.now()&&Date.now()<Date.parse(c.ends_at)
-const phase=c=>active(c)?'Đang diễn ra':Date.now()>=Date.parse(c.ends_at)?'Đã kết thúc':'Sắp diễn ra'
+const ended=c=>Date.now()>=Date.parse(c.ends_at)
+const phase=c=>ended(c)?'Đã kết thúc':Date.now()>=Date.parse(c.starts_at)?'Đang diễn ra':'Sắp diễn ra'
 
 export function Contest({id,memberId,session,profile,stats}){
  const {tr,language}=useLanguage()
 
   const query=useLoad(async()=>{
     if(!profile?.enabled)return null
-    if(!id)return {contests:await value(rows('contests').order('starts_at',{ascending:false}))}
+    if(!id){
+      // Keep restricted contests in the list, but only offer virtual entry for visible problems.
+      const contests=await value(rows('contests','*,lineup:mambo_contest_problems(problem:mambo_problems!inner(slug))')
+        .eq('lineup.problem.archived',false).limit(1,{referencedTable:'lineup'}).order('starts_at',{ascending:false}))
+      return {contests}
+    }
     if(id.startsWith('rating-demo-'))return ratingDemoContest(id,profile)
     const contest=await value(rows('contests').eq('id',id).maybeSingle())
     if(!contest||Date.now()<Date.parse(contest.starts_at))return {contest}
     const links=await value(rows('contest_problems','slug,position').eq('contest_id',id).order('position'))
     if(!links.length)return {contest}
     const slugs=links.map(row=>row.slug)
-    const [problems,tags]=await Promise.all([value(rows('problems','slug,info').in('slug',slugs)),loadProblemTags(slugs)])
+    const [problems,tags]=await Promise.all([value(rows('problems','slug,info').in('slug',slugs).eq('archived',false)),loadProblemTags(slugs)])
     const bySlug=new Map(problems.map(row=>[row.slug,row.info]))
     return {contest,lineup:links.filter(l=>bySlug.has(l.slug)).map(l=>({...l,problem:bySlug.get(l.slug),tags:tags?.get(l.slug)}))}
-  },[id,profile?.id,profile?.enabled,profile?.is_admin,profile?.username],20000)
+  },[id,profile?.id,profile?.enabled,profile?.is_admin,profile?.banner_rank,profile?.username],20000)
   if(!profile?.enabled)return <><PageTitle title={tr("Kỳ thi")}/><Gate session={session} profile={profile}/></>
   const contest=query.data?.contest
   const demo=query.data?.demo
   if(id)return <><Link to={demo?profilePath(profile)+'?demo=1':'contests'} className="textlink">{tr(demo?'Về hồ sơ thử':'‹ Danh sách kỳ thi')}</Link><PageTitle title={contest?.title||tr("Kỳ thi")} subtitle={contest&&tr(demo?'Dữ liệu thử':phase(contest))+' · '+contest.mode}
     action={contest&&<Link to={'standings/'+id} className="button secondary"><Icon name="bars"/>{tr(" Bảng xếp hạng")}</Link>}/>
     <Alert>{query.error}</Alert>
-    {contest?<><section className="panel article"><div className="form-row"><div><small>{tr("Bắt đầu")}</small><strong className="block">{dateText(contest.starts_at,language)}</strong></div><div><small>{tr("Kết thúc")}</small><strong className="block">{dateText(contest.ends_at,language)}</strong></div></div></section>
+    {contest?<><section className="panel article"><div className="form-row"><div><small>{tr("Bắt đầu")}</small><strong className="block">{dateText(contest.starts_at,language)}</strong></div><div><small>{tr("Kết thúc")}</small><strong className="block">{dateText(contest.ends_at,language)}</strong></div></div>
+      {!demo&&ended(contest)&&query.data.lineup?.length>0&&<p>{tr('Chọn một đề để thi ảo. Bài nộp sẽ được chấm nhưng không ảnh hưởng đến bảng xếp hạng chính thức hay rating.')}</p>}
+    </section>
     {!demo&&<Section title={tr("Đề thi")}>{query.data?.lineup?.length?<div className="list">
      {query.data.lineup.map(x=><Link key={x.slug} to={'problems/'+x.slug+'?contest='+id}><span>{x.position}. {localizeProblem(x.problem,language).title}<ProblemStatus slug={x.slug} stats={stats}/><ProblemTagBadges tags={x.tags}/></span><small>{canonicalProblemSlug(x.slug)}</small></Link>)}
-    </div>:<Empty>{tr("Đề bài hiển thị khi kỳ thi bắt đầu.")}</Empty>}</Section>}
+    </div>:<Empty>{tr(Date.now()<Date.parse(contest.starts_at)?'Đề bài hiển thị khi kỳ thi bắt đầu.':'Không có đề thi khả dụng cho tài khoản này.')}</Empty>}</Section>}
     {memberId&&<Standings contestId={id} memberId={memberId} session={session} profile={profile} embedded/>}
     </>:<Empty>{query.loading?tr("Đang tải…"):tr("Kỳ thi không khả dụng.")}</Empty>}</>
   return <><PageTitle title={tr("Kỳ thi")}/><Alert>{query.error}</Alert>
-    <div className="tiles">{query.data?.contests?.map(c=><Link key={c.id} to={'contests/'+c.id} className="panel tile"><span className="badge subtle">{c.mode} · {tr(phase(c))}</span><h2>{c.title}</h2><small>{dateText(c.starts_at,language)} – {dateText(c.ends_at,language)}</small></Link>)}</div>
+    <div className="tiles">{query.data?.contests?.map(c=><Link key={c.id} to={'contests/'+c.id} className="panel tile">
+      <div className="inline">
+        <span className="badge subtle">{c.mode} · {tr(phase(c))}</span>
+        {ended(c)&&c.lineup?.length>0&&<span className="badge easy">{tr('Thi ảo')}</span>}
+      </div>
+      <h2>{c.title}</h2><small>{dateText(c.starts_at,language)} – {dateText(c.ends_at,language)}</small>
+    </Link>)}</div>
     {!query.data?.contests?.length&&<Empty>{query.loading?tr("Đang tải…"):tr("Chưa có kỳ thi nào.")}</Empty>}</>
 }
 export function Standings({contestId,memberId,session,profile,embedded=false}){

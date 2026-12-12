@@ -752,6 +752,7 @@ async function exercise() {
     }));
     assert.equal(await finish(id, job.lease, result(verdict, score, groups)), true);
     assert.deepEqual((await getSubmission(id)).groups, groups);
+    if (minute === null) return id;
     // Advance fixture time using the contest start, without making the test sleep.
     await asOwner();
     await db.query(`UPDATE public.mambo_submissions s SET created_at=c.starts_at+$3::int*interval '1 minute'
@@ -780,10 +781,6 @@ async function exercise() {
     const stats = await value('SELECT public.mambo_stats($1)', [alice]);
     assert.ok(stats.solved.includes(groupSlug));
     assert.equal(Number(stats.verdicts.AC), 1);
-    await asMember(admin);
-    await value('SELECT public.mambo_archive($1)', [groupSlug]);
-    await asMember(alice);
-    assert.equal(await value('SELECT count(*)::int FROM public.mambo_problems WHERE slug=$1', [groupSlug]), 0);
   });
   await test('request retries stay idempotent and submission rate caps are removed', async () => {
     await asOwner();
@@ -827,6 +824,41 @@ async function exercise() {
     await rejectsPermission(() => db.query('DELETE FROM public.mambo_rating_history WHERE user_id=$1', [alice]));
     await role('anon');
     await rejectsPermission(() => rows('SELECT * FROM public.mambo_rating_history'));
+  });
+  await test('virtual submissions are judged without changing official results, even after finalization', async () => {
+    const official = await standings(ioi);
+    await asOwner();
+    await db.query("UPDATE public.mambo_contests SET ends_at=now() WHERE id=$1", [ioi]);
+    const late = await contestAttempt(alice, ioi, null, 'AC', 100);
+    const row = await getSubmission(late);
+    assert.deepEqual([row.contest_id, row.is_virtual, row.verdict], [ioi, true, 'AC']);
+    assert.deepEqual(await standings(ioi), official);
+    await assert.rejects(() => submit(alice, 'MBO001', source, randomUUID(), ioi), /thời gian thi/);
+    await rejectsPermission(() => submit(waitingMember, groupSlug, source, randomUUID(), ioi));
+
+    const request = randomUUID();
+    const pending = await submit(rateUser, groupSlug, source, request, ioi);
+    await asMember(admin);
+    assert.equal(await value('SELECT public.mambo_finalize_contest_rating($1)', [ioi]), 2);
+    assert.deepEqual(await rows(`SELECT user_id,place::int FROM public.mambo_rating_history
+      WHERE contest_id=$1 ORDER BY place`, [ioi]), [
+      { user_id: bob, place: 1 }, { user_id: alice, place: 2 }
+    ]);
+    assert.equal(await submit(rateUser, groupSlug, source, request, ioi), pending);
+    const job = await claim();
+    assert.equal(job.id, pending);
+    assert.equal(await finish(pending, job.lease, result('CE', 0)), true);
+    const after = await contestAttempt(rateUser, icpc, null, 'AC', 100);
+    assert.equal((await getSubmission(after)).is_virtual, true);
+    assert.equal((await standings(icpc)).length, 2);
+    assert.equal(await value('SELECT rating FROM public.mambo_profiles WHERE id=$1', [rateUser]), 0);
+  });
+  await test('archived contest problems remain hidden and closed to virtual submissions', async () => {
+    await asMember(admin);
+    await value('SELECT public.mambo_archive($1)', [groupSlug]);
+    await asMember(alice);
+    assert.equal(await value('SELECT count(*)::int FROM public.mambo_problems WHERE slug=$1', [groupSlug]), 0);
+    await assert.rejects(() => submit(alice, groupSlug, source, randomUUID(), ioi), /Bài không mở/);
   });
   await test('TDDL submission permission follows both restricted prefixes', async () => {
     for (const slug of ['TDDL_THAI_QA', 'tddl26_QA']) {

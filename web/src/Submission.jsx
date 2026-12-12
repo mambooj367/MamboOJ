@@ -293,6 +293,7 @@ function SubmitForm({problem,contest,session,profile,health,from,draft,embedded=
     <PageTitle title={tr(from?'Nộp lại':'Nộp bài')} subtitle={problem.slug+' · '+problem.title}/></>}
     <form className="panel submit-panel" onSubmit={submit}>
       {embedded&&<h2>{tr('Nộp bài')}</h2>}
+      {contest&&<p>{tr('Sau giờ thi, hệ thống tự động chấm bài ở chế độ thi ảo. Kết quả không ảnh hưởng đến bảng xếp hạng chính thức hay rating.')}</p>}
       <div className="form-row">
         <label>{tr("Ngôn ngữ")}<select value={language} onChange={e=>updateLanguage(e.target.value)}>{Object.entries(langs).filter(([key])=>!asktree||key!=='py3').map(([k,v])=><option key={k} value={k} disabled={k==='cpp23'&&!health?.languages?.cpp23}>{v}{k==='cpp23'&&!health?.languages?.cpp23?tr(" · Chưa hỗ trợ"):''}</option>)}</select></label>
       </div>
@@ -386,8 +387,8 @@ export function Submissions({session,profile,id,problems,problemSlug}){
   const query=useLoad(async()=>{
     if(!userId||!profile?.enabled)return {all,entries:[]}
     async function read(allMembers){
-      function submissions(extra){
-        const fields=id?'*':'id,slug,user_id,contest_id,language,state,verdict,time_ms,score,created_at'
+      function submissions(extra,includeVirtual=true){
+        const fields=id?'*':'id,slug,user_id,contest_id,language,state,verdict,time_ms,score,created_at'+(includeVirtual?',is_virtual':'')
         const query=rows('submissions',fields+',submitter:mambo_profiles(handle,username,is_admin'+extra+')')
         if(id)return query.eq('id',id).limit(1)
         if(problemSlug)query.in('slug',problemSlugAliases(problemSlug))
@@ -395,8 +396,9 @@ export function Submissions({session,profile,id,problems,problemSlug}){
         return allMembers?list:list.eq('user_id',userId)
       }
       let result=await submissions(',banner_rank,rating')
-      if(result.error?.code==='42703')result=await submissions(',banner_rank')
-      return value(result.error?.code==='42703'?submissions(''):result)
+      if(result.error?.code==='42703')result=await submissions(',banner_rank,rating',false)
+      if(result.error?.code==='42703')result=await submissions(',banner_rank',false)
+      return value(result.error?.code==='42703'?submissions('',false):result)
     }
     const entries=await read(all&&!id)
     return {all,entries:await withSubmissionMaxPoints(entries)}
@@ -409,6 +411,7 @@ export function Submissions({session,profile,id,problems,problemSlug}){
   function titleFor(slug){return problems.find(p=>p.slug===slug)?.title||slug}
   if(id) return <><Link to="submissions" className="textlink">{tr('‹ Lịch sử bài nộp')}</Link><PageTitle title={row?<span className="submission-title">
       <Link className="submission-title-link" to={'problems/'+row.slug+(row.contest_id?'?contest='+encodeURIComponent(row.contest_id):'')}>{titleFor(row.slug)}</Link>
+      {row.is_virtual&&<span className="badge easy">{tr('Thi ảo')}</span>}
       {row.verdict==='AC'||row.verdict==='WA'
         ?<ProblemStatusIcon state={row.verdict==='AC'?'solved':'attempted'} label={row.verdict+' · '+tr(explanations[row.verdict])}/>
         :<span title={tr(explanations[row.verdict||row.state])}><Verdict row={row}/></span>}
@@ -435,7 +438,8 @@ export function Submissions({session,profile,id,problems,problemSlug}){
     <div className="scroll"><table>
       <thead><tr><th scope="col">{tr("Mã bài nộp")}</th>{!compact&&<th>{tr("Bài tập")}</th>}<th>{tr("Người nộp")}</th>{!compact&&<th>{tr("Ngôn ngữ")}</th>}<th>{tr("Kết quả")}</th>{!compact&&<th>{tr("Thời gian")}</th>}<th>{tr("Điểm")}</th>{!compact&&<th>{tr("Đã nộp")}</th>}</tr></thead>
       <tbody>{entries?.map(s=><tr key={s.id}>
-        <td><Link className="textlink mono" to={'submissions/'+s.id} title={s.id}>{s.id.slice(0,8)}</Link></td>
+        <td><Link className="textlink mono" to={'submissions/'+s.id} title={s.id}>{s.id.slice(0,8)}</Link>
+          {s.is_virtual&&<> <span className="badge easy">{tr('Thi ảo')}</span></>}</td>
         {!compact&&<td><Link className="problem-link" to={'problems/'+s.slug+(s.contest_id?'?contest='+encodeURIComponent(s.contest_id):'')}>{titleFor(s.slug)}</Link></td>}
         <td><Submitter row={s}/></td>{!compact&&<td>{langs[s.language]}</td>}<td><Verdict row={s}/></td>{!compact&&<td>{usage(s.time_ms,'ms')}</td>}
         <td>{formatSubmissionPoints(s.score,s.maxPoints,numberFormat)}</td>{!compact&&<td>{dateText(s.created_at,language)}</td>}

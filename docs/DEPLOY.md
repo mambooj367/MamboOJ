@@ -22,6 +22,10 @@ Project Free có thể bị tạm dừng khi ít hoạt động. Nếu giao di�
 
 Áp dụng `db/007_member_rejection.sql` một lần trên project đã chạy migration 006 trước khi triển khai giao diện có nút **Từ chối**. Quản trị viên có thể duyệt lại thành viên đã từ chối trong mục **Thành viên**.
 
+## Thi ảo sau giờ thi
+
+Với cơ sở dữ liệu đã chạy đến migration 045, chạy `db/046_virtual_contest_submissions.sql` trước khi cập nhật giao diện. Thành viên có quyền xem đề mở **Kỳ thi → Thi ảo**, chọn đề và nộp như bình thường. Máy chủ đánh dấu bài nộp từ thời điểm kết thúc là `is_virtual`, kể cả khi đã chốt rating. Bài thi ảo được chấm và lưu trong lịch sử, không tính vào bảng xếp hạng chính thức hay rating. Các bài đã nộp trước khi cập nhật vẫn giữ nguyên kết quả.
+
 ## Cloudflare Pages
 
 **Direct Upload** dùng artifact được tạo từ nội dung của `dist/`, trong đó `index.html` nằm ở gốc ZIP.
