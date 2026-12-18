@@ -1,5 +1,6 @@
 import React,{useEffect,useState} from 'react'
 import {accountRequest} from './Account'
+import {BrandLogo} from './BrandLogo'
 import {captchaProtection,SignupCaptcha,signupSiteKey,readVisitProof,validVisitProof,visitProofKey} from './SignupCaptcha'
 import {useLanguage} from './language'
 import {Alert,Link} from './ui'
@@ -49,7 +50,7 @@ export function VisitCaptcha({children}){
 
   return <main className="visit-gate">
     <form className="panel article form-stack" onSubmit={verify}>
-      <h1>MamboOJ</h1>
+      <h1><BrandLogo/></h1>
       <p>{tr('Xác minh CAPTCHA để vào MamboOJ.')}</p>
       {signupSiteKey?<SignupCaptcha onToken={setToken} attempt={attempt} action="visit"/>:<Alert>{tr('CAPTCHA chưa được cấu hình.')}</Alert>}
       <Alert>{tr(error)}</Alert>
