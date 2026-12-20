@@ -22,16 +22,17 @@ export default function OnlyNhoDownload({privacy}){
   </button>
  return <>
   <section className="panel onlynho-download-hero">
-   <div>
-    <div className="onlynho-name"><img src={logo} alt="" width="52" height="52"/><h1>OnlyNho</h1><span className="badge subtle">3.0.0</span></div>
-    <h2>{en?'Sketch your algorithm alongside the graph':'Phác thảo thuật toán ngay cạnh đồ thị'}</h2>
-    <p>{en?'Draw a table, write a formula and trace a path in one offline workspace. OnlyNho saves drafts on your computer.':'Kẻ bảng, viết công thức và đánh dấu đường đi trên đồ thị trong cùng một cửa sổ. OnlyNho hoạt động ngoại tuyến và tự lưu bản nháp trên máy.'}</p>
-    <div className="inline">
-     <a className="button" href={archive} referrerPolicy="no-referrer"><Icon name="download"/>{en?'Download OnlyNho':'Tải OnlyNho'}</a>
+   <div className="onlynho-download-info">
+    <div className="onlynho-name">
+     <img src={logo} alt="" width="52" height="52"/><h1>OnlyNho</h1><span className="badge subtle">3.0.0</span>
+     <a className="button" href={archive} referrerPolicy="no-referrer" aria-label={en?'Download OnlyNho':'Tải OnlyNho'}>
+      <Icon name="download"/><span>{en?'Download':'Tải'}<span className="onlynho-suffix"> OnlyNho</span></span>
+     </a>
+    </div>
+    <div className="onlynho-details">
+     <small>Windows 10 / 11 x64 · ZIP · {en?'41.4':'41,4'} MiB</small>
      <a className="textlink" href={release} target="_blank" rel="noreferrer">{en?'Release notes':'Thông tin phiên bản'} <Icon name="arrow" size={15}/></a>
     </div>
-    <small>Windows 10 / 11 x64 · ZIP · {en?'41.4':'41,4'} MiB</small>
-    <small>{en?'Extract the ZIP and open ':'Giải nén rồi mở '}<strong>OnlyNho.exe</strong>{en?'. No installation needed.':'. Không cần cài đặt.'}</small>
    </div>
    {inspect(workspace,en?'Split view · Dijkstra’s algorithm':'Chia đôi · Thuật toán Dijkstra')}
   </section>

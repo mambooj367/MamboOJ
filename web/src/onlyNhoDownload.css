@@ -1,7 +1,21 @@
 .onlynho-download-hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.45fr);gap:30px;padding:26px;align-items:center}
-.onlynho-download-hero h2{font-size:clamp(24px,3vw,36px);margin:18px 0 12px}
-.onlynho-download-hero p{color:var(--muted);line-height:1.8;margin-bottom:22px}
-.onlynho-download-hero small{display:block;margin-top:14px}
+.onlynho-download-info{container-type:inline-size}
+.onlynho-name{display:flex;gap:10px;align-items:center}
+.onlynho-name h1{font-size:24px;letter-spacing:-.03em}
+.onlynho-name .button{margin-left:auto;white-space:nowrap}
+.onlynho-details{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 14px;margin-top:14px}
+@container (max-width:420px){
+ .onlynho-name{gap:6px}
+ .onlynho-name img{width:36px;height:36px}
+ .onlynho-name h1{font-size:20px}
+ .onlynho-suffix{display:none}
+}
+@container (max-width:300px){
+ .onlynho-name img{width:30px;height:30px}
+ .onlynho-name h1{font-size:17px}
+ .onlynho-name .badge{font-size:11px;padding:2px 4px}
+ .onlynho-name .button{gap:4px;padding:6px 8px}
+}
 .onlynho-preview img{display:block;width:100%;height:auto;border-radius:6px;border:1px solid var(--line)}
 .onlynho-gallery{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin-top:24px}
 .onlynho-gallery figure{margin:0;overflow:hidden}
@@ -9,6 +23,7 @@
 .onlynho-gallery figcaption{padding:18px}.onlynho-gallery h2{font-size:17px}.onlynho-gallery p{color:var(--muted);font-size:13px;margin-top:8px;line-height:1.7}
 .onlynho-download-note{margin-top:22px}
 @media(max-width:850px){.onlynho-download-hero{grid-template-columns:1fr;padding:20px}.onlynho-gallery{grid-template-columns:1fr}}
+@media(max-width:400px){.onlynho-download-hero{padding:14px;gap:20px}}
 
 .onlynho-gallery>.panel+.panel{margin:0}
 
@@ -19,9 +34,6 @@
 .onlynho-inspector-view{max-height:calc(94dvh - 65px);overflow:auto;background:var(--bg)}
 .onlynho-inspector-view>img{display:block;max-width:none;height:auto}
 @media(max-width:570px){.onlynho-inspector>header{gap:6px;padding:8px}.onlynho-inspector .inline{gap:5px}.onlynho-inspector strong{font-size:13px}}
-.onlynho-name{display:flex;gap:10px;align-items:center}
-.onlynho-name h1{font-size:24px;letter-spacing:-.03em}
-.onlynho-download-hero small+small{margin-top:5px}
 .onlynho-preview{display:block;width:100%;padding:0;background:none;border:none;cursor:zoom-in}
 .onlynho-preview:focus-visible{outline:3px solid var(--primary);outline-offset:-3px}
 .onlynho-gallery figure{min-width:0}
