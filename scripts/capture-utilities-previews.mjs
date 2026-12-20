@@ -1,40 +1,35 @@
-// Verify the native captures on the built page and keep existing public image URLs working.
+// Verify the packaged native screenshots and keep the original public image URLs working.
+// Decode in isolation. The production app requires an online visitor challenge.
 import assert from 'node:assert/strict'
-import {mkdir, readFile, writeFile} from 'node:fs/promises'
+import {mkdir, readFile, readdir, writeFile} from 'node:fs/promises'
 import {resolve} from 'node:path'
 import {pathToFileURL} from 'node:url'
-import {preview} from 'vite'
 
 const {chromium}=await import(process.env.MAMBO_PLAYWRIGHT_MODULE?pathToFileURL(process.env.MAMBO_PLAYWRIGHT_MODULE).href:'playwright-core')
 const output=resolve(process.argv[2]||'dist/utilities-previews')
-const server=await preview({preview:{host:'127.0.0.1'}})
-const origin='http://127.0.0.1:'+server.httpServer.address().port
-let browser
+const assets=await readdir('dist/assets')
+const bundle=assets.find(file=>file.startsWith('OnlyNhoDownload-')&&file.endsWith('.js'))
+assert.ok(bundle,'Missing OnlyNho download page')
+const pageSource=await readFile(resolve('dist/assets',bundle),'utf8')
+const browser=await chromium.launch({executablePath:process.env.MAMBO_CHROME||'/usr/bin/google-chrome',headless:true,args:['--no-sandbox']})
 try{
-  browser=await chromium.launch({executablePath:process.env.MAMBO_CHROME||'/usr/bin/google-chrome',headless:true,args:['--no-sandbox']})
-  const page=await browser.newPage({viewport:{width:1440,height:900}})
-  await page.route('**/*',route=>new URL(route.request().url()).origin===origin?route.continue():route.abort())
-  await page.goto(origin+'/#/tools')
-  const images=page.locator('.onlynho-preview img')
-  await images.first().waitFor()
-  const names=['workspace','whiteboard','graph','math']
-  assert.equal(await images.count(),names.length)
+  const page=await browser.newPage()
   await mkdir(output,{recursive:true})
-  for(const name of names){
-    const img=page.locator('.onlynho-preview img[src*="/'+name+'-"]')
-    await img.scrollIntoViewIfNeeded()
-    const src=await img.evaluate(async el=>{
-      await el.decode()
-      return el.src
-    })
-    const url=new URL(src)
-    assert.equal(url.origin,origin)
-    const bytes=await readFile(resolve('dist','.'+url.pathname))
+  for(const name of ['workspace','whiteboard','graph','math']){
+    const file=assets.find(file=>file.startsWith(name+'-')&&file.endsWith('.png')&&pageSource.includes(file))
+    assert.ok(file,'Missing OnlyNho screenshot: '+name)
+    const bytes=await readFile(resolve('dist/assets',file))
     assert.ok(bytes.equals(await readFile('web/src/onlynho/'+name+'.png')),name+' differs from the original capture')
+    const size=await page.evaluate(async data=>{
+      const image=new Image()
+      image.src='data:image/png;base64,'+data
+      await image.decode()
+      return [image.naturalWidth,image.naturalHeight]
+    },bytes.toString('base64'))
+    assert.deepEqual(size,[1440,900],name)
     await writeFile(resolve(output,name+'.png'),bytes)
   }
   console.log('Verified all four OnlyNho screenshots.')
 }finally{
-  await browser?.close()
-  server.httpServer.close()
+  await browser.close()
 }

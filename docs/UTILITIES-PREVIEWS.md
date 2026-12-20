@@ -15,4 +15,4 @@ Script dùng 165 nét trong `branding/preview/whiteboard.mambo-board` cùng dữ
 
 ## Kiểm tra khi triển khai
 
-Vite gắn mã băm vào tên ảnh khi build. Sau đó `scripts/capture-utilities-previews.mjs` dùng Chromium để kiểm tra trang tải cục bộ, đối chiếu bốn ảnh với bản gốc và sao chép chúng đến `dist/utilities-previews/` để duy trì các URL cũ. Bước này không cần mã nguồn OnlyNho hay .NET.
+Vite gắn mã băm vào tên ảnh khi build. Sau đó `scripts/capture-utilities-previews.mjs` kiểm tra các tham chiếu trong bản build, dùng Chromium giải mã riêng từng ảnh, đối chiếu bốn ảnh với bản gốc và sao chép chúng đến `dist/utilities-previews/` để duy trì các URL cũ. Bước này không cần mã nguồn OnlyNho hay .NET.
