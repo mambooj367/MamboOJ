@@ -21,7 +21,7 @@ import './style.css'
 import './interface.css'
 import './website.css'
 
-const nav=[['','Tổng quan','home'],['problems','Kho bài','book'],['submissions','Bài nộp','code'],['contests','Kỳ thi','cup'],['standings','Xếp hạng','bars'],['members','Thành viên','search'],['tools','Tiện ích','layers']]
+const nav=[['','Tổng quan','home'],['problems','Kho bài','book'],['submissions','Bài nộp','code'],['contests','Kỳ thi','cup'],['standings','Xếp hạng','bars'],['members','Thành viên','search'],['tools','OnlyNho','layers']]
 const labels=Object.fromEntries(nav.map(([path,label])=>[path,label]))
 const validId=s=>/^[A-Za-z0-9_-]{1,48}$/.test(s||'')
 const loadProfile=()=>import('./Profile')
@@ -31,7 +31,7 @@ const Profile=lazy(()=>loadProfile().then(module=>({default:module.Profile})))
 const Detail=lazy(()=>loadSubmission().then(module=>({default:module.Detail})))
 const Submit=lazy(()=>loadSubmission().then(module=>({default:module.Submit})))
 const Submissions=lazy(()=>loadSubmission().then(module=>({default:module.Submissions})))
-const Utilities=lazy(()=>import('./UtilitiesDownload'))
+const OnlyNhoDownload=lazy(()=>import('./OnlyNhoDownload'))
 
 async function activeProblems(userId){
  const active=new Set()
@@ -188,7 +188,7 @@ function App(){
  const loadingFolder=showFolderDetail&&!problem&&!catalogEntries&&!catalog.error
  const loadingProblemset=page==='problems'&&!id&&list.loading
  const shared={session,profile}
- const title=page==='tools'?'MamboOJ Utilities':tr(labels[page]??({account:"Tài khoản",profile:"Hồ sơ",admin:"Quản trị",submit:"Nộp bài","judge-launcher":"Ghép nối trình chấm",...policyTitles}[page]||'MamboOJ'))
+ const title=page==='tools'&&id==='privacy'?tr('Quyền riêng tư OnlyNho'):tr(labels[page]??({account:"Tài khoản",profile:"Hồ sơ",admin:"Quản trị",submit:"Nộp bài","judge-launcher":"Ghép nối trình chấm",...policyTitles}[page]||'MamboOJ'))
  useEffect(()=>{document.title=page?title+' · MamboOJ':'Mambo Online Judge'},[page,title])
  const routeKey=route.parts.join('/')+route.params.toString()
  const motionRevision=JSON.stringify([route.parts,page==='profile'?'':route.params.toString()])
@@ -227,7 +227,7 @@ function App(){
      case 'contests':return <Contest key={routeKey+':'+userId} {...shared} stats={stats} id={id} memberId={route.params.get('member')}/>
      case 'standings':return <Standings key={routeKey+':'+userId} {...shared} contestId={id} memberId={route.params.get('member')}/>
      case 'members':return <Members key={userId} {...shared}/>
-     case 'tools':return <Utilities/>
+     case 'tools':return <OnlyNhoDownload privacy={id==='privacy'}/>
      case 'profile':return <Profile key={String(id)+':'+userId} {...shared} identifier={id} params={route.params} problems={problems} refresh={member.refresh}/>
      case 'account':return <Account key={routeKey} {...shared} mode={id} params={route.params}/>
      case 'about':case 'credits':case 'privacy':case 'terms':return <SitePolicy page={page}/>

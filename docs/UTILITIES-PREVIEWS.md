@@ -1,11 +1,18 @@
-# Trang tải Utilities
+# Ảnh giới thiệu OnlyNho
 
-Web `/\#/tools` và các liên kết cũ `/\#/tools/whiteboard`, `/\#/tools/graph`, `/\#/tools/workspace` hiển thị trang giới thiệu/tải Windows. Công cụ nhúng trong đề bài cũng được loại khỏi bản web. Bản desktop vẫn sử dụng Whiteboard, Graph Editor và khung chia đôi như trước. Dữ liệu bản nháp web cũ không bị xóa.
+Trang `/#/tools` và các liên kết cũ `/#/tools/whiteboard`, `/#/tools/graph`, `/#/tools/workspace` đều mở trang tải OnlyNho. Ảnh trong `web/src/onlynho/` được chụp từ OnlyNho 3.0.0 bằng Avalonia Headless và Skia ở 1440 × 900 px.
 
-Ảnh trong `web/public/utilities-previews/` là ảnh chụp giao diện desktop thực tế với tài liệu minh họa cục bộ. Script `scripts/capture-utilities-previews.mjs` chụp ba chế độ, không gọi dịch vụ bên ngoài và không dùng dữ liệu người dùng.
+## Chụp lại khi cập nhật ứng dụng
 
-Workflow Deploy MamboOJ tự chạy script sau khi build desktop, xuất ảnh vào `dist/utilities-previews` trước khi deploy. Vì vậy các lần cập nhật tiếp theo tự có ảnh chụp mới. Bước capture lỗi sẽ dừng deploy.
+Đặt mã nguồn [OnlyNho](https://github.com/mambooj367/OnlyNho) đúng phiên bản cần giới thiệu cạnh thư mục MamboOJ. Dùng .NET SDK 10 và chạy từ thư mục gốc MamboOJ.
 
-Chạy thủ công: cài playwright-core vào thư mục tạm, đặt `MAMBO_PLAYWRIGHT_MODULE` trỏ tới `index.mjs`, `MAMBO_CHROME` trỏ tới Chrome/Chromium; chạy `npm run build:desktop` rồi `node scripts/capture-utilities-previews.mjs`. Không cần thêm dependency vào ứng dụng hay đóng gói trình duyệt trong EXE.
+```sh
+dotnet run --project scripts/onlynho-preview -c Release -- web/src/onlynho
+cp ../OnlyNho/native/OnlyNho/Assets/header.png web/src/onlynho/logo.png
+```
 
-Mẫu Whiteboard chuẩn dùng `branding/preview/whiteboard.mambo-board`, trích từ file clipboard chủ dự án gửi ngày 03/12/2026 (165 nét vẽ). Giữ nguyên màu, hình dạng và các nét; script chỉ biến đổi đồng nhất toàn nhóm để đặt logo/icon phía trên, bảng phía dưới bên trái và code phía dưới bên phải. Mẫu này tự được dùng cho mọi lần chụp về sau.
+Script dùng 165 nét trong `branding/preview/whiteboard.mambo-board` cùng dữ liệu ví dụ để chụp bảng Fibonacci, đồ thị có trọng số, chế độ chia đôi minh họa Dijkstra và bảng ký hiệu toán học. Kiểm tra ảnh rồi đưa các tệp PNG vào cùng bản cập nhật trang tải.
+
+## Kiểm tra khi triển khai
+
+Vite gắn mã băm vào tên ảnh khi build. Sau đó `scripts/capture-utilities-previews.mjs` dùng Chromium để kiểm tra trang tải cục bộ, đối chiếu bốn ảnh với bản gốc và sao chép chúng đến `dist/utilities-previews/` để duy trì các URL cũ. Bước này không cần mã nguồn OnlyNho hay .NET.

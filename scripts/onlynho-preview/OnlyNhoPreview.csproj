@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <!-- OnlyNho exposes its internal UI to its Tests assembly. -->
+    <AssemblyName>Tests</AssemblyName>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <OnlyNhoRoot Condition="'$(OnlyNhoRoot)' == ''">../../../OnlyNho</OnlyNhoRoot>
+  </PropertyGroup>
+  <ItemGroup>
+    <None Include="../../branding/preview/whiteboard.mambo-board" Link="whiteboard.mambo-board" CopyToOutputDirectory="PreserveNewest" />
+    <ProjectReference Include="$(OnlyNhoRoot)/native/OnlyNho/OnlyNho.csproj" />
+    <PackageReference Include="Avalonia.Headless" Version="11.3.18" />
+  </ItemGroup>
+</Project>

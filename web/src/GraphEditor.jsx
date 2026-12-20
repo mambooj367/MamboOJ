@@ -54,33 +54,6 @@ function retainEdgeColors(colors,previous,next){
   return retained
 }
 
-export function Utilities(){
-  const {tr}=useLanguage()
-  return <>
-    <PageTitle title={tr('Tiện ích')} action={<a className="button"
-      href="/downloads/MamboOJ-Utilities-win-x64.exe" download>
-      <Icon name="download" size={18}/>{tr('Tải bản Windows (.exe)')}
-    </a>}/>
-    <div className="tiles graph-tools">
-      <Link className="panel tile graph-tool" to="tools/graph">
-        <span className="square violet"><Icon name="graph" size={24}/></span>
-        <div><h2>Graph Editor</h2><small>{tr('Vẽ và chỉnh sửa đồ thị với bố cục vật lý.')}</small></div>
-        <Icon name="arrow" size={17}/>
-      </Link>
-      <Link className="panel tile graph-tool" to="tools/whiteboard">
-        <span className="square violet"><Icon name="pen" size={24}/></span>
-        <div><h2>Whiteboard</h2><small>{tr('Vẽ, ghi chú và chèn ảnh trên bảng trắng.')}</small></div>
-        <Icon name="arrow" size={17}/>
-      </Link>
-      <Link className="panel tile graph-tool" to="tools/workspace">
-        <span className="square violet"><Icon name="columns" size={24}/></span>
-        <div><h2>{tr('Không gian tiện ích')}</h2><small>{tr('Mở Whiteboard và Graph Editor cùng lúc.')}</small></div>
-        <Icon name="arrow" size={17}/>
-      </Link>
-    </div>
-  </>
-}
-
 export default function GraphEditor({embedded=false,persistDraft=true,hideHeading=false}){
   const {tr}=useLanguage()
   const compact=import.meta.env.MODE==='desktop'
