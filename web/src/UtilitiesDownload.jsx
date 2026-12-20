@@ -30,6 +30,13 @@ export default function UtilitiesDownload(){
    </div>
    <img {...inspectProps("Whiteboard")} src={'/utilities-previews/whiteboard.png?v='+release.version+'-owner-layout-1'} alt="MamboOJ Utilities Whiteboard" width="1440" height="900"/>
   </section>
+  <section className="panel home-workspace">
+   <div>
+    <h2>OnlyNho 3.0.0 · Windows x64</h2>
+    <p>{en?'Draw, insert math symbols and edit graphs offline. Extract the ZIP and open OnlyNho.exe.':'Vẽ, chèn ký hiệu toán học và chỉnh sửa đồ thị ngoại tuyến. Giải nén tệp ZIP rồi mở OnlyNho.exe.'}</p>
+   </div>
+   <a className="button" href="https://raw.githubusercontent.com/mambooj367/OnlyNho/5ad54928440f22e229554d07b7f06b52169c0f7a/OnlyNho-3.0.0-Win64.zip" referrerPolicy="no-referrer"><Icon name="download"/>{en?'Download OnlyNho (ZIP)':'Tải OnlyNho (ZIP)'}</a>
+  </section>
   <div className="utilities-gallery">{[
    ['whiteboard','Whiteboard',en?'Draw, edit text, insert images and export transparent PNGs.':'Vẽ, sửa chữ, chèn ảnh và xuất PNG nền trong suốt.'],
    ['graph','Graph Editor',en?'Create graphs, edit edges and change colors side by side.':'Tạo đồ thị, chỉnh danh sách cạnh và đổi màu cùng lúc.'],
