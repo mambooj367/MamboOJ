@@ -22,25 +22,25 @@ export default function OnlyNhoDownload({privacy}){
   </button>
  return <>
   <section className="panel onlynho-download-hero">
-   <div className="onlynho-download-info">
-    <div className="onlynho-name">
-     <img src={logo} alt="" width="52" height="52"/><h1>OnlyNho</h1><span className="badge subtle">3.0.0</span>
-     <a className="button" href={installer} referrerPolicy="no-referrer" aria-label={en?'Download OnlyNho':'Tải OnlyNho'}>
-      <Icon name="download"/><span>{en?'Download':'Tải'}<span className="onlynho-suffix"> OnlyNho</span></span>
-     </a>
+   <div className="onlynho-name">
+    <div className="onlynho-brand">
+     <img src={logo} alt="" width="46" height="46"/><h1>OnlyNho</h1><span className="badge subtle">3.0.0</span>
     </div>
-    <div className="onlynho-details">
-     <small>Windows 10 / 11 x64 · EXE · {en?'40.7':'40,7'} MiB</small>
-     <a className="textlink" href={release} target="_blank" rel="noreferrer">{en?'Release notes':'Thông tin phiên bản'} <Icon name="arrow" size={15}/></a>
-    </div>
+    <small>Windows 10 / 11 x64 · EXE · {en?'40.7':'40,7'} MiB</small>
+    <a className="textlink" href={release} target="_blank" rel="noreferrer">{en?'Release notes':'Thông tin phiên bản'} <Icon name="arrow" size={15}/></a>
+    <a className="button" href={installer} referrerPolicy="no-referrer" aria-label={en?'Download OnlyNho':'Tải OnlyNho'}>
+     <Icon name="download"/><span>{en?'Download':'Tải'}<span className="onlynho-suffix"> OnlyNho</span></span>
+    </a>
    </div>
-   {inspect(workspace,en?'Split view · Dijkstra’s algorithm':'Chia đôi · Thuật toán Dijkstra')}
+   <div className="onlynho-showcase">
+    {inspect(workspace,en?'Split view · Dijkstra’s algorithm':'Chia đôi · Thuật toán Dijkstra')}
+    <div className="onlynho-gallery">{[
+     [whiteboard,en?'Whiteboard':'Bảng vẽ',en?'Sketch a recurrence with a table and sample code. Export your work as a transparent PNG.':'Minh họa dãy Fibonacci bằng bảng số và mã mẫu. Xuất bài giải thành ảnh PNG nền trong suốt.'],
+     [graph,en?'Graph editor':'Đồ thị',en?'Enter weighted edges and highlight the shortest path between two vertices.':'Nhập danh sách cạnh có trọng số và tô màu đường đi ngắn nhất giữa hai đỉnh.'],
+     [math,en?'Math symbols':'Ký hiệu toán học',en?'Press Ctrl + M while editing text to choose from 164 symbols, including sums, roots and subscripts.':'Nhấn Ctrl + M khi gõ chữ để chọn trong 164 ký hiệu, gồm dấu tổng, căn và chỉ số.'],
+    ].map(([src,title,description])=><figure key={src}>{inspect(src,title,true)}<figcaption><h2>{title}</h2><p>{description}</p></figcaption></figure>)}</div>
+   </div>
   </section>
-  <div className="onlynho-gallery">{[
-   [whiteboard,en?'Whiteboard':'Bảng vẽ',en?'Sketch a recurrence with a table and sample code. Export your work as a transparent PNG.':'Minh họa dãy Fibonacci bằng bảng số và mã mẫu. Xuất bài giải thành ảnh PNG nền trong suốt.'],
-   [graph,en?'Graph editor':'Đồ thị',en?'Enter weighted edges and highlight the shortest path between two vertices.':'Nhập danh sách cạnh có trọng số và tô màu đường đi ngắn nhất giữa hai đỉnh.'],
-   [math,en?'Math symbols':'Ký hiệu toán học',en?'Press Ctrl + M while editing text to choose from 164 symbols, including sums, roots and subscripts.':'Nhấn Ctrl + M khi gõ chữ để chọn trong 164 ký hiệu, gồm dấu tổng, căn và chỉ số.'],
-  ].map(([src,title,description])=><figure className="panel" key={src}>{inspect(src,title,true)}<figcaption><h2>{title}</h2><p>{description}</p></figcaption></figure>)}</div>
   {preview&&<ImageInspector image={preview} en={en} onClose={()=>setPreview(null)}/>}
   <p className="onlynho-download-note"><Link className="textlink" to="tools/privacy">{en?'OnlyNho privacy':'Quyền riêng tư OnlyNho'}</Link></p>
  </>
