@@ -8,8 +8,8 @@ import graph from './onlynho/graph.png'
 import math from './onlynho/math.png'
 import './onlyNhoDownload.css'
 
-const installer='https://raw.githubusercontent.com/mambooj367/OnlyNho/4e6277ea502213488d4ff55bef1b9358c3c614fa/OnlyNho-Setup-3.0.0-Win64.exe'
-const release='https://github.com/mambooj367/OnlyNho/releases/tag/v3.0.0'
+const installer='https://raw.githubusercontent.com/mambooj367/OnlyNho/79a335d60cd397ddc8c7add48738ba0fc9390457/OnlyNho-Setup-3.1.0-Win64.exe'
+const release='https://github.com/mambooj367/OnlyNho/releases/tag/v3.1.0'
 
 export default function OnlyNhoDownload({privacy}){
  const {language}=useLanguage(),en=language==='en'
@@ -24,9 +24,9 @@ export default function OnlyNhoDownload({privacy}){
   <section className="panel onlynho-download-hero">
    <div className="onlynho-name">
     <div className="onlynho-brand">
-     <img src={logo} alt="" width="46" height="46"/><h1>OnlyNho</h1><span className="badge subtle">3.0.0</span>
+     <img src={logo} alt="" width="46" height="46"/><h1>OnlyNho</h1><span className="badge subtle">3.1.0</span>
     </div>
-    <small>Windows 10 / 11 x64 · EXE · {en?'40.7':'40,7'} MiB</small>
+    <small>Windows 10 / 11 x64 · EXE · {en?'41.0':'41,0'} MiB</small>
     <a className="textlink" href={release} target="_blank" rel="noreferrer">{en?'Release notes':'Thông tin phiên bản'} <Icon name="arrow" size={15}/></a>
     <a className="button" href={installer} referrerPolicy="no-referrer" aria-label={en?'Download OnlyNho':'Tải OnlyNho'}>
      <Icon name="download"/><span>{en?'Download':'Tải'}<span className="onlynho-suffix"> OnlyNho</span></span>
@@ -48,7 +48,7 @@ export default function OnlyNhoDownload({privacy}){
 
 function OnlyNhoPrivacy({en}){
  return <>
-  <PageTitle title={en?'OnlyNho privacy':'Quyền riêng tư OnlyNho'} subtitle="OnlyNho 3.0.0 · Windows"/>
+  <PageTitle title={en?'OnlyNho privacy':'Quyền riêng tư OnlyNho'} subtitle="OnlyNho 3.1.0 · Windows"/>
   <article className="panel article">
    <h2>{en?'Local data':'Dữ liệu trên máy'}</h2>
    <p>{en?'OnlyNho works offline without an account. Drawings, inserted images, graph data and settings are saved locally. The app does not upload them to MamboOJ.':'OnlyNho hoạt động ngoại tuyến và không yêu cầu tài khoản. Ứng dụng lưu bản vẽ, ảnh đã chèn, dữ liệu đồ thị và tùy chọn trên máy, không tải chúng lên máy chủ MamboOJ.'}</p>
