@@ -8,7 +8,7 @@ import graph from './onlynho/graph.png'
 import math from './onlynho/math.png'
 import './onlyNhoDownload.css'
 
-const archive='https://raw.githubusercontent.com/mambooj367/OnlyNho/5ad54928440f22e229554d07b7f06b52169c0f7a/OnlyNho-3.0.0-Win64.zip'
+const installer='https://raw.githubusercontent.com/mambooj367/OnlyNho/4e6277ea502213488d4ff55bef1b9358c3c614fa/OnlyNho-Setup-3.0.0-Win64.exe'
 const release='https://github.com/mambooj367/OnlyNho/releases/tag/v3.0.0'
 
 export default function OnlyNhoDownload({privacy}){
@@ -25,12 +25,12 @@ export default function OnlyNhoDownload({privacy}){
    <div className="onlynho-download-info">
     <div className="onlynho-name">
      <img src={logo} alt="" width="52" height="52"/><h1>OnlyNho</h1><span className="badge subtle">3.0.0</span>
-     <a className="button" href={archive} referrerPolicy="no-referrer" aria-label={en?'Download OnlyNho':'Tải OnlyNho'}>
+     <a className="button" href={installer} referrerPolicy="no-referrer" aria-label={en?'Download OnlyNho':'Tải OnlyNho'}>
       <Icon name="download"/><span>{en?'Download':'Tải'}<span className="onlynho-suffix"> OnlyNho</span></span>
      </a>
     </div>
     <div className="onlynho-details">
-     <small>Windows 10 / 11 x64 · ZIP · {en?'41.4':'41,4'} MiB</small>
+     <small>Windows 10 / 11 x64 · EXE · {en?'40.7':'40,7'} MiB</small>
      <a className="textlink" href={release} target="_blank" rel="noreferrer">{en?'Release notes':'Thông tin phiên bản'} <Icon name="arrow" size={15}/></a>
     </div>
    </div>
