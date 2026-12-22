@@ -2,12 +2,35 @@
 
 Bộ 95 bài thuộc 17 đề thi chọn đội tuyển quốc gia năm học 2026–2027 (phần 1). Sau khi đăng nhập, mở **Kho bài → Đề thi → Đề chọn ĐTQG 2026-2027 (Phần 1)**. Thư mục hiển thị đủ 95 bài theo đúng thứ tự đề (`01A` … `17F`).
 
-Đề trên MamboOJ dùng đầu vào và đầu ra chuẩn; tên tệp gốc (`*.INP` / `*.OUT`) được giữ trong phần mô tả đề. Điểm từng bài lấy theo thang điểm của đề gốc. Mỗi nhóm test tương ứng một subtask; nhóm chỉ được tính điểm khi toàn bộ test trong nhóm đạt.
+Đề trên MamboOJ dùng đầu vào và đầu ra chuẩn; tên tệp gốc (`*.INP` / `*.OUT`) được giữ trong phần mô tả đề. Điểm từng bài lấy theo thang điểm của đề gốc. Mỗi nhóm test tương ứng với một subtask. Trừ bài `11A`, nhóm chỉ được tính điểm khi toàn bộ test trong nhóm đạt.
 
-Hai bài cần checker riêng đã được đăng ký trong `judge/dtqg.py`:
+Ba bài dùng bộ chấm riêng trong `judge/dtqg.py`.
 
-- `DTQG2627_01F` — sai số số thực tối đa `1e-4`.
+- `DTQG2627_01F` — sai số tuyệt đối tối đa `1e-4`.
 - `DTQG2627_03F` — chấp nhận mọi danh sách thao tác tối ưu hợp lệ.
+- `DTQG2627_11A` — đầu ra phải có đủ T dòng, mỗi dòng hai số nguyên. Mỗi cột đúng toàn bộ được 50% điểm của test. Điểm của nhóm bằng trọng số nhân với trung bình tỉ lệ đạt trên các test trong nhóm.
+
+## Bộ test lần hai
+
+17 gói chứa 5.562 test cho 359 nhóm. Mỗi nhóm có ít nhất 8 đầu vào khác nhau. Trong đó có 1.746 test mới, bổ sung cho 358 nhóm. Nhóm đầu của `12D` đã có đủ 10 giá trị hợp lệ. Giữ nguyên trọng số và lưu mỗi lần cập nhật thành một phiên bản riêng để bài nộp cũ vẫn tham chiếu đúng dữ liệu.
+
+Bộ sinh và lệnh đối chiếu test mới nằm trong `scripts/dtqg_v2/README.md` ở nhánh riêng `testsets/dtqg-2627-phan-1`. Không nhập tệp chênh lệch hoặc đưa gói ẩn vào bản dựng web.
+
+## Kiểm tra trước khi nhập hoặc cập nhật
+
+Giao diện khôi phục các bảng subtask và công thức của bộ đề đã nhập tại `web/src/dtqgStatement.js`. Các thay đổi khi hiển thị không ghi đè đề gốc trong cơ sở dữ liệu. Khi thay nguồn đề, đối chiếu lại các phần hiệu đính với ví dụ và dữ liệu chấm. Ở `01D`, đồi cao bằng đồi đặt trạm vẫn nhìn thấy được nhưng sẽ chắn các đồi phía sau. Ở `03E`, viên bi nằm trên hố biến mất ngay từ đầu. Kiểm tra cả định dạng đầu vào của `09C`, điều kiện đổi hai ký tự kề nhau của `10B` và giới hạn của `12A`.
+
+Chạy tại thư mục gốc của kho với Python 3.10 trở lên, NumPy và các gói Node của dự án. Chỉ công cụ kiểm tra ngoại tuyến cần NumPy. Lệnh dưới đây dùng nhánh test riêng đã tải về.
+
+```sh
+DTQG_PACKS=git node --test tests/dtqg-statement.test.mjs
+python3 -m unittest discover -s tests -p 'test_dtqg*.py'
+python3 scripts/audit_dtqg.py
+```
+
+Có thể thay `git` bằng đường dẫn thư mục chứa 17 gói và truyền đường dẫn đó cho Python qua `--folder`. Để chạy riêng một số bài, dùng `python3 scripts/audit_dtqg.py 03A 10B`.
+
+Mỗi dòng kết quả JSON tương ứng với một bài. Trường `verified` đếm số test và ví dụ có đối chiếu kết quả độc lập. Trường trống nghĩa là mới kiểm tra cấu trúc và một số điều kiện đầu vào. `errors` ghi lỗi cấu trúc, đáp án hoặc bộ chấm. Xem cả `notes` và `suggested_moves` để phát hiện đầu vào lặp, sai nhóm và phương án chuyển nhóm. Các cảnh báo này không làm lệnh trả mã lỗi. `rejected_wrong_solutions` đếm số test phát hiện từng cách giải sai đã thử. Không có thao tác ghi vào gói hay cơ sở dữ liệu.
 
 ## Cập nhật Judge Worker
 

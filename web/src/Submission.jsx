@@ -11,6 +11,7 @@ import 'katex/dist/katex.min.css'
 import {db,value,rows,rpc,useLoad,dateText,langs,go,profilePath,withSubmissionMaxPoints} from './api'
 import {Alert,Empty,Gate,Icon,Link,MemberName,PageTitle,Rating,Verdict} from './ui'
 import {canonicalProblemSlug,dtqgFolder,dtqgProblemFolder,dtqgTitle,meetInMiddleFolder,meetInMiddleSlugs,meetInMiddleTitle,nctExams,nctProblemFolder,problemSlugAliases,tddlProblemFolder} from './problemMetadata'
+import {formatDtqg} from './dtqgStatement'
 import ProblemWorkspace from './ProblemWorkspace'
 import {ProblemStatus,ProblemStatusIcon} from './ProblemStatus'
 import {ProblemTags} from './ProblemTags'
@@ -63,6 +64,44 @@ function Text({text}){
     const sample=button?.parentElement.querySelector('code')
     if(sample)copy(sample.textContent,button,tr)
   }} dangerouslySetInnerHTML={{__html:html}}/>
+}
+
+export function ProblemStatement({problem}){
+  const {tr}=useLanguage()
+  const formatted=useMemo(()=>formatDtqg(problem),[problem])
+  const {statement,input_format,output_format,constraints}=formatted??problem
+  const {rows=[],explanation,scoring,note}=formatted??{}
+  return <div className={formatted?'dtqg-statement':undefined}>
+    <Text text={statement}/>
+    {input_format&&<section><h2>{tr("Dữ liệu vào")}</h2><Text text={input_format}/></section>}
+    {output_format&&<section><h2>{tr("Dữ liệu ra")}</h2><Text text={output_format}/></section>}
+    {note&&<div className="dtqg-note"><Text text={note}/></div>}
+    {(constraints||rows.length>0)&&<section>
+      <h2>{tr("Ràng buộc")}</h2>
+      {constraints&&<Text text={constraints}/>}
+      {rows.length>0&&<div className="dtqg-table">
+        <table aria-label={tr('Ràng buộc')}>
+          <thead><tr><th scope="col">Subtask</th><th scope="col">{tr('Tỉ lệ điểm')}</th><th scope="col">{tr('Ràng buộc')}</th></tr></thead>
+          <tbody>{rows.map(({id,weight,condition})=><tr key={id}>
+            <th scope="row">{id}</th><td>{weight}%</td><td><Text text={condition}/></td>
+          </tr>)}</tbody>
+        </table>
+      </div>}
+    </section>}
+    {scoring&&<section><h2>{tr('Cách chấm')}</h2><Text text={scoring}/></section>}
+    {problem.samples?.length>0&&<section>
+      <h2>{tr("Ví dụ")}</h2>
+      {problem.samples.map((sample,i)=><div className="sample" key={i}>
+        {[['Input',sample.input],['Output',sample.output]].map(([label,content])=><div className="sample-box" key={label}>
+          <div><strong>{label}{formatted&&problem.samples.length>1?' '+(i+1):''}</strong></div>
+          <div className="sample-copy-box"><pre>{content}</pre>
+            <button className="textlink sample-copy" type="button" onClick={e=>copy(content,e.currentTarget,tr)}>{tr("Sao chép")}</button>
+          </div>
+        </div>)}
+      </div>)}
+    </section>}
+    {explanation&&<section><h2>{tr('Giải thích ví dụ')}</h2><Text text={explanation}/></section>}
+  </div>
 }
 
 const CPP_TEMPLATE='#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n\n    return 0;\n}\n'
@@ -176,9 +215,7 @@ export function Detail({problem,contest,session,profile,health,stats,fromFolder,
           </dl>
           <ProblemTags key={problem.slug} tags={problem.tags}/>
         </section><article className="panel article">
-          <Text text={problem.statement}/>
-          {[[problem.input_format,tr("Dữ liệu vào")],[problem.output_format,tr("Dữ liệu ra")],[problem.constraints,tr("Ràng buộc")]].map(([body,title])=>body&&<section key={title}><h2>{title}</h2><Text text={body}/></section>)}
-          {problem.samples?.length>0&&<section><h2>{tr("Ví dụ")}</h2>{problem.samples.map((sample,i)=><div className="sample" key={i}>{[['Input',sample.input],['Output',sample.output]].map(([label,content])=><div className="sample-box" key={label}><div><strong>{label}</strong></div><div className="sample-copy-box"><pre>{content}</pre><button className="textlink sample-copy" type="button" onClick={e=>copy(content,e.currentTarget,tr)}>{tr("Sao chép")}</button></div></div>)}</div>)}</section>}
+          <ProblemStatement problem={problem}/>
         </article></div>
         {!readingOnly&&<SubmitForm key={JSON.stringify([problem.slug,contest,session?.user.id])} embedded
           problem={problem} contest={contest} session={session} profile={profile} health={health}/>}

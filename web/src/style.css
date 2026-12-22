@@ -261,3 +261,27 @@ body *::-webkit-scrollbar{display:none}
 .form-stack label.remember-login{display:flex;align-items:center;gap:9px;cursor:pointer}.remember-login>span{white-space:nowrap}.remember-login input[type=checkbox]{flex:none;width:18px;height:18px;margin:0;accent-color:var(--accent)}
 
 .disclosure-toggle[aria-expanded=true] svg{transform:rotate(180deg)}.results-toggle{width:28px;height:28px;flex:none}.results-toggle svg{pointer-events:none}
+
+/* DTQG paper layout */
+.dtqg-statement{min-width:0;container-type:inline-size}
+.dtqg-statement section{margin-top:1.35rem}
+.dtqg-statement .statement p+p{margin-top:.6em}
+.dtqg-statement .katex{font-size:1.08em}
+.dtqg-statement .katex-display{overflow-x:auto;overflow-y:hidden;padding-block:4px}
+.dtqg-statement .katex-display>.katex{width:max-content;margin-inline:auto}
+.dtqg-statement code{font-size:.94em;background:var(--input);border-radius:4px;padding:.1em .35em}
+.dtqg-note{color:var(--muted);font-size:13px;margin-top:10px}
+.dtqg-table{margin-top:10px;border:1px solid var(--line);border-radius:10px;overflow:auto}
+.dtqg-table thead{background:var(--raised)}
+.dtqg-table :is(th,td){padding:10px 14px;white-space:normal}
+.dtqg-table tr>:nth-child(-n+2){width:1%;white-space:nowrap;text-align:center;font-variant-numeric:tabular-nums}
+.dtqg-table td:nth-child(2){color:var(--primary);font-weight:600}
+.dtqg-table tbody tr:last-child>*{border-bottom:none}
+.dtqg-table .statement p{margin:0}
+.dtqg-statement .sample-box{min-width:0}
+.dtqg-statement .sample pre{padding-right:6.5rem;white-space:pre;overflow:auto}
+@container (max-width:540px){
+  .dtqg-statement .sample{grid-template-columns:minmax(0,1fr);gap:4px}
+  .dtqg-table :is(th,td){padding:8px 6px;font-size:13px}
+  .dtqg-table tr>:nth-child(-n+2){width:19%;white-space:normal}
+}

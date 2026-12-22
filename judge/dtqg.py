@@ -1,29 +1,52 @@
 """Output checkers for the DTQG 2026-2027 Phần 1 problem set."""
-import math
 
+from decimal import Decimal, InvalidOperation
+import re
 
-def _finite_float(token):
-    try:
-        value = float(token)
-    except (TypeError, ValueError, OverflowError):
-        return None
-    return value if math.isfinite(value) else None
+_REAL = re.compile(r"[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?")
+_EPS = Decimal("0.0001")
+_INTEGER = re.compile(rb"[+-]?[0-9]+")
 
 
 def float_accepts(case, out):
-    tokens = out.split()
-    if len(tokens) != 1:
+    # Compare with fixed absolute endpoints. Binary subtraction rounds at 1e-4.
+    try:
+        if isinstance(out, (bytes, bytearray)):
+            out = out.decode("ascii")
+        token = out.strip()
+        if not _REAL.fullmatch(token):
+            return False
+        value = Decimal(token)
+        expected = Decimal(case["expected"].strip())
+        return expected.is_finite() and expected - _EPS <= value <= expected + _EPS
+    except (InvalidOperation, UnicodeError):
         return False
-    got = _finite_float(tokens[0])
-    expected_tokens = case["expected"].split()
-    if got is None or len(expected_tokens) != 1:
-        return False
-    expected = _finite_float(expected_tokens[0])
-    if expected is None:
-        return False
-    # The statement asks for absolute error at most 1e-4; also accept a
-    # relative-error reading for large answers, matching the package builder.
-    return abs(got - expected) <= 1e-4 * max(1.0, abs(expected))
+
+
+def squares_score(case, out):
+    """11A requires T pairs. Each fully correct column earns half the test."""
+    if isinstance(out, str):
+        out = out.encode()
+    rows = out.strip().splitlines()
+    count = int(case["input"].split(None, 1)[0])
+    expected = case["expected"].encode().split()
+    if len(rows) != count or len(expected) != 2 * count:
+        return 0.0
+    first = second = True
+    for i, row in enumerate(rows):
+        pair = row.split()
+        if len(pair) != 2 or not all(_INTEGER.fullmatch(v) for v in pair):
+            return 0.0
+        # The two expected values are non-negative. Accept equivalent integer
+        # spellings, including leading zeros, without parsing unbounded ints.
+        for j, token in enumerate(pair):
+            value = token.lstrip(b"+-").lstrip(b"0") or b"0"
+            match = value == expected[2 * i + j] and (value == b"0" or not token.startswith(b"-"))
+            if j == 0:
+                first &= match
+            else:
+                second &= match
+    return (first + second) / 2
 
 
 def cross_accepts(case, out):
@@ -31,7 +54,7 @@ def cross_accepts(case, out):
     if isinstance(out, (bytes, bytearray)):
         out = out.decode("utf-8", errors="replace")
     tokens = out.split()
-    if not tokens:
+    if not tokens or any(not re.fullmatch(r"[+-]?[0-9]+", token) for token in tokens):
         return False
     lines = case["input"].strip().splitlines()
     try:
@@ -85,3 +108,5 @@ OUTPUT_CHECKERS = {
     "DTQG2627_01F": float_accepts,
     "DTQG2627_03F": cross_accepts,
 }
+
+PARTIAL_CHECKERS = {"DTQG2627_11A": squares_score}
