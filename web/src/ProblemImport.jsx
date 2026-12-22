@@ -156,7 +156,7 @@ function ProblemImport({reload,folder}){
       if(isDtqg&&(added||updated)){
         const stored=await value(rows('problems','slug,archived').in('slug',dtqgSlugs))
         if(dtqgSlugs.every(slug=>stored.some(row=>row.slug===slug&&!row.archived))){
-          const {error}=await db.rpc('mambo_sync_dtqg_contest',{})
+          const {error}=await db.rpc('mambo_sync_dtqg_contest',{p_start:null,p_end:null,p_mode:null})
           if(!error)synced=true
           else if(error.code==='PGRST202')errors.push(tr('Cần chạy migration 047 trong Supabase để tạo kỳ thi Đề Chọn ĐTQG 26 - 27 (Phần I).'))
           else errors.push(tr(error.message))

@@ -20,7 +20,7 @@ Cần chạy migration 019 trở lên và `db/047_dtqg_contest.sql`. Migration 0
 1. Tải các gói `.json.gz` từ nhánh `testsets/dtqg-2627-phan-1` của kho Git riêng MamboOJ (`db/imports/DTQG2627-Phan-1-01.json.gz` … `DTQG2627-Phan-1-17.json.gz`, mỗi đề một gói). [Thư mục gói test](https://github.com/mambooj367/MamboOJ/tree/testsets/dtqg-2627-phan-1/db/imports)
 2. Mở **Quản trị → Bài tập → Nhập bộ đề Đề chọn ĐTQG 2026-2027 (Phần 1)**.
 3. Chọn toàn bộ 17 gói (có thể chọn nhiều tệp cùng lúc) rồi bấm **Nhập và công bố**. Có thể nhập lại nếu bị gián đoạn; bài đã có sẽ được cập nhật bộ test. Khi đủ 95 bài, hệ thống tự đồng bộ kỳ thi **Đề Chọn ĐTQG 26 - 27 (Phần I)** (thể thức IOI, mở ngay và kéo dài 10 năm).
-4. Nếu đã nhập bài trước khi chạy migration 047 hoặc muốn đồng bộ lại, sau khi chạy migration mở **Quản trị → Kỳ thi** và bấm **Đồng bộ kỳ thi ĐTQG** (hoặc chạy `select public.mambo_sync_dtqg_contest();` trong SQL Editor).
+4. Nếu đã nhập bài trước khi chạy migration 047 hoặc muốn đồng bộ lại, sau khi chạy migration mở **Quản trị → Kỳ thi** và bấm **Đồng bộ kỳ thi ĐTQG**. Trong SQL Editor (không có phiên admin), có thể chạy `select mambo_private.sync_dtqg_contest();` với điều kiện đã đủ 95 bài.
 
 ## Cấu trúc gói
 

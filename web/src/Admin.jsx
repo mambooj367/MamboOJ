@@ -167,7 +167,7 @@ export function Admin({profile,session,health,reloadCatalog}){
  <div className="scroll"><table><thead><tr><th>{tr("Mã bài")}</th><th>{tr("Tên bài")}</th><th>{tr("Trạng thái")}</th><th>{tr("Thao tác")}</th></tr></thead><tbody>{items.map(p=><tr key={p.slug}><td className="mono">{p.slug}</td><td><Link className="problem-link" to={'problems/'+p.slug}>{p.info?.title||p.slug}</Link></td><td>{p.archived?tr("Đã lưu trữ"):p.published?tr("Đã công bố"):tr("Ẩn")}</td><td><div className="inline"><button disabled={busy} className="textlink" onClick={()=>setEdit({item:p})}>{tr("Sửa")}</button>{!p.archived&&(archive===p.slug?<><button disabled={busy} className="textlink" onClick={()=>save(async()=>{await rpc('archive',{p_slug:p.slug});setArchive(null)},tr("Đã lưu trữ bài."))}>{tr("Xác nhận lưu trữ")}</button><button className="textlink" onClick={()=>setArchive(null)}>{tr("Hủy")}</button></>:<button className="textlink" onClick={()=>setArchive(p.slug)}>{tr("Lưu trữ")}</button>)}</div></td></tr>)}</tbody></table></div></>}
  {tab==='contests'&&<><div className="padded inline"><button className="button" disabled={busy||!data} onClick={()=>setEdit({kind:'new'})}>{tr("Thêm kỳ thi")}</button>
  <button type="button" className="button secondary" title={dtqgContestTitle} disabled={busy||!data} onClick={()=>save(async()=>{
-   const {data:result,error}=await db.rpc('mambo_sync_dtqg_contest',{})
+   const {data:result,error}=await db.rpc('mambo_sync_dtqg_contest',{p_start:null,p_end:null,p_mode:null})
    if(error?.code==='PGRST202')throw new Error('Cần chạy migration 047 trong Supabase để tạo kỳ thi tổng hợp ĐTQG.')
    if(error)throw new Error(error.message)
    if(!result)throw new Error('Không thể đồng bộ kỳ thi ĐTQG.')
