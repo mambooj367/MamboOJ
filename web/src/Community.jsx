@@ -49,7 +49,7 @@ export function Contest({id,memberId,session,profile,stats}){
     if(id.startsWith('rating-demo-'))return ratingDemoContest(id,profile)
     const contest=await value(rows('contests').eq('id',id).maybeSingle())
     if(!contest||Date.now()<Date.parse(contest.starts_at))return {contest}
-    const links=await value(rows('contest_problems','slug,position').eq('contest_id',id).order('position'))
+    const links=await value(rows('contest_problems','slug').eq('contest_id',id).order('position'))
     if(!links.length)return {contest}
     const slugs=links.map(row=>row.slug)
     const [problems,tags]=await Promise.all([value(rows('problems','slug,info').in('slug',slugs).eq('archived',false)),loadProblemTags(slugs)])
@@ -66,7 +66,7 @@ export function Contest({id,memberId,session,profile,stats}){
       {!demo&&ended(contest)&&query.data.lineup?.length>0&&<p>{tr('Chọn một đề để thi ảo. Bài nộp sẽ được chấm nhưng không ảnh hưởng đến bảng xếp hạng chính thức hay rating.')}</p>}
     </section>
     {!demo&&<Section title={tr("Đề thi")}>{query.data?.lineup?.length?<div className="list">
-     {query.data.lineup.map(x=><Link key={x.slug} to={'problems/'+x.slug+'?contest='+id}><span>{x.position}. {localizeProblem(x.problem,language).title}<ProblemStatus slug={x.slug} stats={stats}/><ProblemTagBadges tags={x.tags}/></span><small>{canonicalProblemSlug(x.slug)}</small></Link>)}
+     {query.data.lineup.map(x=><Link key={x.slug} to={'problems/'+x.slug+'?contest='+id}><span>{canonicalProblemSlug(x.slug).replace(/^DTQG2627_/i,'')}. {localizeProblem(x.problem,language).title}<ProblemStatus slug={x.slug} stats={stats}/><ProblemTagBadges tags={x.tags}/></span></Link>)}
     </div>:<Empty>{tr(Date.now()<Date.parse(contest.starts_at)?'Đề bài hiển thị khi kỳ thi bắt đầu.':'Không có đề thi khả dụng cho tài khoản này.')}</Empty>}</Section>}
     {memberId&&<Standings contestId={id} memberId={memberId} session={session} profile={profile} embedded/>}
     </>:<Empty>{query.loading?tr("Đang tải…"):tr("Kỳ thi không khả dụng.")}</Empty>}</>
