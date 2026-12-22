@@ -92,6 +92,8 @@ tr[data-returned-problem]>td{background:color-mix(in srgb,#f6c343 27%,var(--pane
 .badge.subtle{background:var(--raised)}
 .topics{padding:0 16px 11px}.topics a,.list>a,.list>div{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0;padding:11px 4px;border-top:1px solid var(--line)}
 .topics a,.list a{font-weight:600;font-size:14px}.topics a:hover,.list a:hover{color:var(--primary)}
+.list.contest-lineup>a{display:grid;grid-template-columns:clamp(4rem,8vw,6rem) minmax(0,1fr);gap:clamp(10px,1.4vw,18px);overflow-wrap:anywhere}
+.contest-code{align-self:stretch;display:grid;place-items:center;text-align:center;padding-right:clamp(10px,1.4vw,18px);border-right:1px solid var(--line);color:var(--primary);font-variant-numeric:tabular-nums}
 .count{font-size:12px;font-weight:680;padding:1px 7px;border:1px solid var(--line);background:var(--raised);color:var(--muted);border-radius:6px}
 .judge-box{display:flex;align-items:center;gap:13px;padding:15px 17px}.judge-box h3{font-size:15px}.judge-box small{display:block}
 .page-title{display:flex;align-items:center;justify-content:space-between;gap:15px;margin:5px 0 20px}

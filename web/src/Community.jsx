@@ -65,8 +65,11 @@ export function Contest({id,memberId,session,profile,stats}){
     {contest?<><section className="panel article"><div className="form-row"><div><small>{tr("Bắt đầu")}</small><strong className="block">{dateText(contest.starts_at,language)}</strong></div><div><small>{tr("Kết thúc")}</small><strong className="block">{dateText(contest.ends_at,language)}</strong></div></div>
       {!demo&&ended(contest)&&query.data.lineup?.length>0&&<p>{tr('Chọn một đề để thi ảo. Bài nộp sẽ được chấm nhưng không ảnh hưởng đến bảng xếp hạng chính thức hay rating.')}</p>}
     </section>
-    {!demo&&<Section title={tr("Đề thi")}>{query.data?.lineup?.length?<div className="list">
-     {query.data.lineup.map(x=><Link key={x.slug} to={'problems/'+x.slug+'?contest='+id}><span>{canonicalProblemSlug(x.slug).replace(/^DTQG2627_/i,'')}. {localizeProblem(x.problem,language).title}<ProblemStatus slug={x.slug} stats={stats}/><ProblemTagBadges tags={x.tags}/></span></Link>)}
+    {!demo&&<Section title={tr("Đề thi")}>{query.data?.lineup?.length?<div className="list contest-lineup">
+     {query.data.lineup.map(x=><Link key={x.slug} to={'problems/'+x.slug+'?contest='+id}>
+       <span className="contest-code">{canonicalProblemSlug(x.slug).replace(/^DTQG2627_/i,'')}</span>
+       <span>{localizeProblem(x.problem,language).title}<ProblemStatus slug={x.slug} stats={stats}/><ProblemTagBadges tags={x.tags}/></span>
+     </Link>)}
     </div>:<Empty>{tr(Date.now()<Date.parse(contest.starts_at)?'Đề bài hiển thị khi kỳ thi bắt đầu.':'Không có đề thi khả dụng cho tài khoản này.')}</Empty>}</Section>}
     {memberId&&<Standings contestId={id} memberId={memberId} session={session} profile={profile} embedded/>}
     </>:<Empty>{query.loading?tr("Đang tải…"):tr("Kỳ thi không khả dụng.")}</Empty>}</>
