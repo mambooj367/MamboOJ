@@ -3,7 +3,7 @@ import {db,loadProblemTags,rows,value} from './api'
 import {useLanguage} from './language'
 import {Alert} from './ui'
 import {readGzipJson} from './readGzipJson'
-import {canonicalProblemSlug,increasingTriplesSlug,meetInMiddleFolder,meetInMiddleSlugs,meetInMiddleTitle,nctExams,nctFolder,problemSlugAliases,problemSourceLink,tddlDongFolder,tddlFolder,tddlFolders,tddlNDungFolder,tddlProblemFolder,tddlThuanFolder} from './problemMetadata'
+import {canonicalProblemSlug,dtqgFolder,dtqgSlugs,dtqgTitle,increasingTriplesSlug,meetInMiddleFolder,meetInMiddleSlugs,meetInMiddleTitle,nctExams,nctFolder,problemSlugAliases,problemSourceLink,tddlDongFolder,tddlFolder,tddlFolders,tddlNDungFolder,tddlProblemFolder,tddlThuanFolder} from './problemMetadata'
 
 const mib=1024*1024
 
@@ -13,6 +13,7 @@ const packageLimits={
   [tddlDongFolder]:{format:'mambo-tddl26-dong-1',maxProblems:29,maxGroups:50},
   [tddlThuanFolder]:{format:'mambo-tddl26-thuan-1',maxProblems:18,maxGroups:6},
   [tddlNDungFolder]:{format:'mambo-tddl26-ndung-1',maxProblems:15,maxGroups:7},
+  [dtqgFolder]:{format:'mambo-dtqg-2627-1',maxProblems:8,maxGroups:50},
 }
 
 export async function readPackage(file,folder){
@@ -34,6 +35,9 @@ export async function readPackage(file,folder){
         typeof published!=='boolean'||!validGroups(weights,cases,maxGroups))throw invalid
     }else if(nctExam){
       if(!nctExam.slugs.includes(info.slug)||typeof published!=='boolean'||!validGroups(weights,cases,maxGroups)||
+        cases.some(c=>Object.hasOwn(c,'input_encoding')&&c.input_encoding!=='gzip-base64'))throw invalid
+    }else if(folder===dtqgFolder){
+      if(!dtqgSlugs.includes(info.slug)||typeof published!=='boolean'||!validGroups(weights,cases,maxGroups)||
         cases.some(c=>Object.hasOwn(c,'input_encoding')&&c.input_encoding!=='gzip-base64'))throw invalid
     }else{
       if(tddlProblemFolder(info.slug)!==folder||(folder===tddlFolder&&info.author!=='thai9cdb1')||cases.length!==50||
@@ -82,13 +86,15 @@ function importedProblemInfo(info,prior,slug){
 export function TddlImport({reload,folder=tddlFolder}){return <ProblemImport reload={reload} folder={folder}/>}
 export function MeetInMiddleImport({reload}){return <ProblemImport reload={reload} folder={meetInMiddleFolder}/>}
 export function NctImport({reload,folder=nctFolder}){return <ProblemImport reload={reload} folder={folder}/>}
+export function DtqgImport({reload}){return <ProblemImport reload={reload} folder={dtqgFolder}/>}
 
 function ProblemImport({reload,folder}){
   const {tr}=useLanguage()
   const isMeetInMiddle=folder===meetInMiddleFolder
+  const isDtqg=folder===dtqgFolder
   const nctExam=folder&&Object.hasOwn(nctExams,folder)?nctExams[folder]:null
-  const folderTitle=nctExam?.title??(isMeetInMiddle?meetInMiddleTitle:folder)
-  const multiple=tddlFolders.includes(folder)&&folder!==tddlFolder
+  const folderTitle=isDtqg?dtqgTitle:nctExam?.title??(isMeetInMiddle?meetInMiddleTitle:folder)
+  const multiple=(tddlFolders.includes(folder)&&folder!==tddlFolder)||isDtqg
   const [files,setFiles]=useState([]),[busy,setBusy]=useState(false),[progress,setProgress]=useState(null),[note,setNote]=useState('')
 
   const [errors,setErrors]=useState([])
@@ -124,7 +130,7 @@ function ProblemImport({reload,folder}){
           for(const [index,{info,cases,weights,published}] of problems.entries()){
             slug=canonicalProblemSlug(info.slug)
             const prior=existing.get(slug)
-            if(imported.has(slug)||prior&&(!isMeetInMiddle||prior.archived))skipped++
+            if(imported.has(slug)||prior&&(!(isMeetInMiddle||isDtqg)||prior.archived))skipped++
             else if(nctExam){
               const response=await db.rpc(nctExam.rpc,{
                 p_info:info,p_tests:cases,p_weights:weights,p_publish:published,
@@ -147,7 +153,7 @@ function ProblemImport({reload,folder}){
           errors.push([file.name,slug,tr(error.message)].filter(Boolean).join(' · '))
         }
       }
-      setNote(`${tr('Đã nhập')} ${added}${isMeetInMiddle?' · '+tr('Đã cập nhật test')+' '+updated:''} · ${tr('Đã có')} ${skipped}`)
+      setNote(`${tr('Đã nhập')} ${added}${isMeetInMiddle||isDtqg?' · '+tr('Đã cập nhật test')+' '+updated:''} · ${tr('Đã có')} ${skipped}`)
     }finally{
       setErrors(errors)
       if(added||updated)reload()
@@ -162,6 +168,7 @@ function ProblemImport({reload,folder}){
         onChange={event=>{setFiles(Array.from(event.target.files));setNote('');setErrors([]);setProgress(null)}}/></label>
       {isMeetInMiddle&&<small>{tr('Cập nhật Judge Worker để hỗ trợ các bài có nhiều đáp án trước khi nhập gói.')}</small>}
       {nctExam&&<small>{tr('Cần Judge Worker hỗ trợ dữ liệu test nén. Trạng thái công bố lấy từ gói đã chọn.')}</small>}
+      {isDtqg&&<small>{tr('Cần Judge Worker hỗ trợ dữ liệu test nén và checker cho bài 01F, 03F. Có thể chọn nhiều gói đề cùng lúc.')}</small>}
       <button className="button" type="submit" disabled={!files.length||busy}>{tr(busy?'Đang nhập…':isMeetInMiddle?'Nhập và cập nhật test':nctExam?'Nhập bộ đề':'Nhập và công bố')}</button>
       {busy&&multiple&&progress&&<small>{progress.file}</small>}
       {!!progress?.total&&<progress aria-label={tr('Tiến độ nhập bài')} value={progress.done} max={progress.total}/>}

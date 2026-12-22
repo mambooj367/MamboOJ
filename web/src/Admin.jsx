@@ -2,8 +2,8 @@ import {useLanguage} from './language'
 import React,{useState} from 'react'
 import {db,loadProblemTags,rows,rpc,value,useLoad,dateText,profilePath,resubmitPath} from './api'
 import {Alert,Empty,Gate,Link,MemberName,PageTitle,Section,Verdict} from './ui'
-import {nctExams,nctProblemFolder,nctSecondFolder,problemTextFields,tddlFolders,validRating} from './problemMetadata'
-import {MeetInMiddleImport,NctImport,TddlImport} from './ProblemImport'
+import {isDtqgProblem,nctExams,nctProblemFolder,nctSecondFolder,problemTextFields,tddlFolders,validRating} from './problemMetadata'
+import {DtqgImport,MeetInMiddleImport,NctImport,TddlImport} from './ProblemImport'
 import {ContentMotion} from './ContentMotion'
 import {readGzipJson} from './readGzipJson'
 import {ContestProblemPicker} from './ContestProblemPicker'
@@ -15,7 +15,7 @@ function ProblemForm({item,save,cancel}){
  const [samples,setSamples]=useState(item?.info.samples?.length?item.info.samples:[{input:'',output:''}])
  const [file,setFile]=useState(null)
  const problem=item?.info||emptyProblem
- const hasExamPoints=nctProblemFolder(problem.slug)===nctSecondFolder
+ const hasExamPoints=nctProblemFolder(problem.slug)===nctSecondFolder||isDtqgProblem(problem.slug)
  const fields=[['statement',tr("Đề bài")],['input_format',tr("Dữ liệu vào")],['output_format',tr("Dữ liệu ra")],['constraints',tr("Ràng buộc")],['editorial',tr("Gợi ý lời giải")]]
  async function submit(e){
    e.preventDefault()
@@ -161,6 +161,7 @@ export function Admin({profile,session,health,reloadCatalog}){
  {tab==='problems'&&<><div className="padded form-stack"><button className="button" disabled={busy} onClick={()=>setEdit({kind:'new'})}>{tr("Thêm bài")}</button>
  <MeetInMiddleImport reload={()=>{query.refresh();reloadCatalog()}}/>
  {Object.keys(nctExams).map(folder=><NctImport key={folder} folder={folder} reload={()=>{query.refresh();reloadCatalog()}}/>)}
+ <DtqgImport reload={()=>{query.refresh();reloadCatalog()}}/>
  {tddlFolders.map(folder=><TddlImport key={folder} folder={folder} reload={()=>{query.refresh();reloadCatalog()}}/>)}</div>
  {edit&&<ProblemForm key={edit.item?.slug||'new'} item={edit.item} save={save} cancel={()=>setEdit(null)}/>}
  <div className="scroll"><table><thead><tr><th>{tr("Mã bài")}</th><th>{tr("Tên bài")}</th><th>{tr("Trạng thái")}</th><th>{tr("Thao tác")}</th></tr></thead><tbody>{items.map(p=><tr key={p.slug}><td className="mono">{p.slug}</td><td><Link className="problem-link" to={'problems/'+p.slug}>{p.info?.title||p.slug}</Link></td><td>{p.archived?tr("Đã lưu trữ"):p.published?tr("Đã công bố"):tr("Ẩn")}</td><td><div className="inline"><button disabled={busy} className="textlink" onClick={()=>setEdit({item:p})}>{tr("Sửa")}</button>{!p.archived&&(archive===p.slug?<><button disabled={busy} className="textlink" onClick={()=>save(async()=>{await rpc('archive',{p_slug:p.slug});setArchive(null)},tr("Đã lưu trữ bài."))}>{tr("Xác nhận lưu trữ")}</button><button className="textlink" onClick={()=>setArchive(null)}>{tr("Hủy")}</button></>:<button className="textlink" onClick={()=>setArchive(p.slug)}>{tr("Lưu trữ")}</button>)}</div></td></tr>)}</tbody></table></div></>}

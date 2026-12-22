@@ -10,7 +10,7 @@ import DOMPurify from 'dompurify'
 import 'katex/dist/katex.min.css'
 import {db,value,rows,rpc,useLoad,dateText,langs,go,profilePath,withSubmissionMaxPoints} from './api'
 import {Alert,Empty,Gate,Icon,Link,MemberName,PageTitle,Rating,Verdict} from './ui'
-import {canonicalProblemSlug,meetInMiddleFolder,meetInMiddleSlugs,meetInMiddleTitle,nctExams,nctProblemFolder,problemSlugAliases,tddlProblemFolder} from './problemMetadata'
+import {canonicalProblemSlug,dtqgFolder,dtqgProblemFolder,dtqgTitle,meetInMiddleFolder,meetInMiddleSlugs,meetInMiddleTitle,nctExams,nctProblemFolder,problemSlugAliases,tddlProblemFolder} from './problemMetadata'
 import ProblemWorkspace from './ProblemWorkspace'
 import {ProblemStatus,ProblemStatusIcon} from './ProblemStatus'
 import {ProblemTags} from './ProblemTags'
@@ -140,9 +140,10 @@ export function Detail({problem,contest,session,profile,health,stats,fromFolder,
   const authorLink=author==='thai9cdb1'?'https://codeforces.com/profile/thai9cdb1':null
   const backToMeetInMiddle=meetInMiddleSlugs.includes(problem.slug)
   const backToNct=nctProblemFolder(problem.slug)
-  const backList=backToNct?'problems?folder='+backToNct:backToMeetInMiddle?'problems?folder='+meetInMiddleFolder:
+  const backToDtqg=dtqgProblemFolder(problem.slug)
+  const backList=backToNct?'problems?folder='+backToNct:backToDtqg?'problems?folder='+dtqgFolder:backToMeetInMiddle?'problems?folder='+meetInMiddleFolder:
     folder?'problems?folder='+folder:'problems'
-  const backName=contest?tr('Về kỳ thi'):backToNct?nctExams[backToNct].title:backToMeetInMiddle?meetInMiddleTitle:
+  const backName=contest?tr('Về kỳ thi'):backToNct?nctExams[backToNct].title:backToDtqg?dtqgTitle:backToMeetInMiddle?meetInMiddleTitle:
     folder||tr('Kho bài tập')
   const back=contest?'contests/'+contest:backList+(backList.includes('?')?'&':'?')+'returnTo='+encodeURIComponent(canonicalProblemSlug(problem.slug))
   const title=<>{problem.title}<ProblemStatus slug={problem.slug} stats={stats}/></>

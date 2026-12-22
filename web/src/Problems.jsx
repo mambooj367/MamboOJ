@@ -6,7 +6,7 @@ import {Icon,Link,Empty,Section,PageTitle,Rating} from './ui'
 import {ProblemStatus} from './ProblemStatus'
 import {ProblemTagBadges} from './ProblemTags'
 import {useProblemReturn} from './problemReturn'
-import {canonicalProblemSlug,examFolder,meetInMiddleFolder,meetInMiddleSlugs,meetInMiddleTitle,nctExams,nctFolder,schoolTeamFolder,tddlFolder,tddlFolders,tddlProblemFolder,tddlRoot,validRating} from './problemMetadata'
+import {canonicalProblemSlug,dtqgFolder,dtqgSlugs,dtqgTitle,examFolder,meetInMiddleFolder,meetInMiddleSlugs,meetInMiddleTitle,nctExams,nctFolder,schoolTeamFolder,tddlFolder,tddlFolders,tddlProblemFolder,tddlRoot,validRating} from './problemMetadata'
 
 // The TDDL26 handout assigns these labels independently of search and filters.
 const tddlOrder=[
@@ -62,20 +62,24 @@ export function Problemset({problems:catalog,stats,params,loading,canViewTddl,ca
  const returnTo=params.get('returnTo')
  const inTddl=tddlFolders.includes(folder)
  const inMeetInMiddle=folder===meetInMiddleFolder
+ const inDtqg=folder===dtqgFolder
  const nctExam=Object.hasOwn(nctExams,folder)?nctExams[folder]:null
- const orderedSlugs=inMeetInMiddle?meetInMiddleSlugs:nctExam?.slugs
+ const orderedSlugs=inMeetInMiddle?meetInMiddleSlugs:(nctExam?.slugs??(inDtqg?dtqgSlugs:undefined))
  const numbered=Boolean(orderedSlugs)||inTddl&&folder!==tddlFolder
  const listed=orderedSlugs?new Map(catalog.map(problem=>[problem.slug,problem])):null
  const problems=orderedSlugs?orderedSlugs.map(slug=>listed.get(slug)).filter(Boolean)
    :inTddl?catalog.filter(problem=>tddlProblemFolder(problem.slug)===folder):catalog
- const title=nctExam?.title??(inMeetInMiddle?meetInMiddleTitle:inTddl||folder===tddlRoot?folder:tr('Kho bài tập'))
+ const title=inDtqg?dtqgTitle:nctExam?.title??(inMeetInMiddle?meetInMiddleTitle:inTddl||folder===tddlRoot?folder:tr('Kho bài tập'))
  if(folder===tddlFolder)problems.sort((a,b)=>(tddlLabels.get(canonicalProblemSlug(a.slug))??'ZZ').localeCompare(tddlLabels.get(canonicalProblemSlug(b.slug))??'ZZ'))
- const labels=numbered?new Map((nctExam?.slugs??problems.map(problem=>problem.slug)).map((slug,index)=>[slug,index+1])):folder===tddlFolder?tddlLabels:undefined
+ const labels=inDtqg?new Map(dtqgSlugs.map(slug=>[slug,slug.slice('DTQG2627_'.length)]))
+   :numbered?new Map((nctExam?.slugs??problems.map(problem=>problem.slug)).map((slug,index)=>[slug,index+1]))
+   :folder===tddlFolder?tddlLabels:undefined
  if(loading)return <><PageTitle title={title}/><Empty>{tr('Đang tải…')}</Empty></>
  const tddlLink=canViewTddl&&<Link className="button secondary" to={'problems?folder='+tddlRoot}><Icon name="folder"/>{tddlRoot}</Link>
  if(folder===examFolder||folder===schoolTeamFolder){
    const atRoot=folder===examFolder
-   const children=atRoot?[[schoolTeamFolder,tr('Chọn Đội Tuyển Cấp Trường'),null]]:
+   const children=atRoot?[[schoolTeamFolder,tr('Chọn Đội Tuyển Cấp Trường'),null],
+     [dtqgFolder,dtqgTitle,catalog.filter(p=>dtqgSlugs.includes(p.slug)).length]]:
      Object.entries(nctExams).map(([key,exam])=>[key,exam.title,catalog.filter(p=>exam.slugs.includes(p.slug)).length])
        .filter(([key,,count])=>key===nctFolder||count>0)
    return <>
@@ -104,7 +108,9 @@ export function Problemset({problems:catalog,stats,params,loading,canViewTddl,ca
  return <>
    <PageTitle title={title} subtitle={problems.length+tr(" bài tập · ")+topics.length+tr(" chủ đề")}
      action={nctExam?<Link className="button secondary" to={'problems?folder='+schoolTeamFolder}>{tr('Chọn Đội Tuyển Cấp Trường')}</Link>
-       :inMeetInMiddle?<Link className="button secondary" to="problems">{tr('Kho bài tập')}</Link>:inTddl?tddlLink:undefined}/>
+       :inMeetInMiddle?<Link className="button secondary" to="problems">{tr('Kho bài tập')}</Link>
+       :inDtqg?<Link className="button secondary" to={'problems?folder='+examFolder}>{tr('Đề thi')}</Link>
+       :inTddl?tddlLink:undefined}/>
    <div className="panel">
      <div className="filters">
        <label className="search"><Icon name="search"/><input aria-label={tr("Tìm bài")} placeholder={tr("Tìm theo tên hoặc mã bài")} value={q} onChange={e=>setQ(e.target.value)}/></label>
@@ -112,7 +118,7 @@ export function Problemset({problems:catalog,stats,params,loading,canViewTddl,ca
        <select aria-label={tr("Chủ đề")} value={tag} onChange={e=>setTag(e.target.value)}><option value="">{tr("Mọi chủ đề")}</option>{topics.map(t=><option key={t}>{t}</option>)}</select>
        <select aria-label={tr("Trạng thái")} value={status} onChange={e=>setStatus(e.target.value)}><option value="">{tr("Mọi trạng thái")}</option><option value="ac">{tr("Đã giải")}</option><option value="other">{tr("Chưa giải")}</option></select>
      </div>
-     <ProblemRows items={items} stats={stats} labels={labels} labelTitle={numbered?tr("STT"):undefined} returnTo={returnTo}
+     <ProblemRows items={items} stats={stats} labels={labels} labelTitle={inDtqg?tr("Mã"):numbered?tr("STT"):undefined} returnTo={returnTo}
        fromFolder={orderedSlugs?folder:undefined}/>
    </div>
  </>
