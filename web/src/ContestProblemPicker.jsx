@@ -3,7 +3,7 @@ import {useLanguage} from './language'
 import {canonicalProblemSlug,problemSlugAliases} from './problemMetadata'
 import {Icon} from './ui'
 
-const maxContestProblems=50
+const maxContestProblems=150
 const fold=value=>value.toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu,'').replaceAll('đ','d')
 
 export function ContestProblemPicker({problems,selected,onChange,disabled}){

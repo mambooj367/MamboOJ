@@ -16,6 +16,7 @@ export const examFolder='de-thi'
 export const schoolTeamFolder='chon-doi-tuyen-cap-truong'
 export const dtqgFolder='dtqg-2627-phan-1'
 export const dtqgTitle='Đề chọn ĐTQG 2026-2027 (Phần 1)'
+export const dtqgContestTitle='Đề Chọn ĐTQG 26 - 27 (Phần I)'
 const dtqgCodes=[
   '01A', '01B', '01C', '01D', '01E', '01F', '02A', '02B', '02C', '02D', '02E', '02F', '03A', '03B',
   '03C', '03D', '03E', '03F', '04A', '04B', '04C', '04D', '04E', '04F', '05A', '05B', '05C', '06A',

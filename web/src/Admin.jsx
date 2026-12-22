@@ -2,7 +2,7 @@ import {useLanguage} from './language'
 import React,{useState} from 'react'
 import {db,loadProblemTags,rows,rpc,value,useLoad,dateText,profilePath,resubmitPath} from './api'
 import {Alert,Empty,Gate,Link,MemberName,PageTitle,Section,Verdict} from './ui'
-import {isDtqgProblem,nctExams,nctProblemFolder,nctSecondFolder,problemTextFields,tddlFolders,validRating} from './problemMetadata'
+import {dtqgContestTitle,isDtqgProblem,nctExams,nctProblemFolder,nctSecondFolder,problemTextFields,tddlFolders,validRating} from './problemMetadata'
 import {DtqgImport,MeetInMiddleImport,NctImport,TddlImport} from './ProblemImport'
 import {ContentMotion} from './ContentMotion'
 import {readGzipJson} from './readGzipJson'
@@ -165,7 +165,13 @@ export function Admin({profile,session,health,reloadCatalog}){
  {tddlFolders.map(folder=><TddlImport key={folder} folder={folder} reload={()=>{query.refresh();reloadCatalog()}}/>)}</div>
  {edit&&<ProblemForm key={edit.item?.slug||'new'} item={edit.item} save={save} cancel={()=>setEdit(null)}/>}
  <div className="scroll"><table><thead><tr><th>{tr("Mã bài")}</th><th>{tr("Tên bài")}</th><th>{tr("Trạng thái")}</th><th>{tr("Thao tác")}</th></tr></thead><tbody>{items.map(p=><tr key={p.slug}><td className="mono">{p.slug}</td><td><Link className="problem-link" to={'problems/'+p.slug}>{p.info?.title||p.slug}</Link></td><td>{p.archived?tr("Đã lưu trữ"):p.published?tr("Đã công bố"):tr("Ẩn")}</td><td><div className="inline"><button disabled={busy} className="textlink" onClick={()=>setEdit({item:p})}>{tr("Sửa")}</button>{!p.archived&&(archive===p.slug?<><button disabled={busy} className="textlink" onClick={()=>save(async()=>{await rpc('archive',{p_slug:p.slug});setArchive(null)},tr("Đã lưu trữ bài."))}>{tr("Xác nhận lưu trữ")}</button><button className="textlink" onClick={()=>setArchive(null)}>{tr("Hủy")}</button></>:<button className="textlink" onClick={()=>setArchive(p.slug)}>{tr("Lưu trữ")}</button>)}</div></td></tr>)}</tbody></table></div></>}
- {tab==='contests'&&<><div className="padded"><button className="button" disabled={busy||!data} onClick={()=>setEdit({kind:'new'})}>{tr("Thêm kỳ thi")}</button></div>
+ {tab==='contests'&&<><div className="padded inline"><button className="button" disabled={busy||!data} onClick={()=>setEdit({kind:'new'})}>{tr("Thêm kỳ thi")}</button>
+ <button type="button" className="button secondary" title={dtqgContestTitle} disabled={busy||!data} onClick={()=>save(async()=>{
+   const {data:result,error}=await db.rpc('mambo_sync_dtqg_contest',{})
+   if(error?.code==='PGRST202')throw new Error('Cần chạy migration 047 trong Supabase để tạo kỳ thi tổng hợp ĐTQG.')
+   if(error)throw new Error(error.message)
+   if(!result)throw new Error('Không thể đồng bộ kỳ thi ĐTQG.')
+ },tr('Đã đồng bộ kỳ thi ĐTQG.'))}>{tr('Đồng bộ kỳ thi ĐTQG')}</button></div>
  {edit&&data&&<ContestForm key={edit.item?.id||'new'} item={edit.item} problemList={data.problems} lineup={data.lineup.filter(p=>p.contest_id===edit.item?.id)} save={save} cancel={()=>setEdit(null)} busy={busy}/>}
  <div className="list">{data?.contests?.map(c=><div key={c.id}><Link to={'contests/'+c.id}>{c.title}</Link><small>{c.mode} · {dateText(c.starts_at,language)}</small>
  {c.rating_finalized_at?<small>{tr('Đã chốt rating')}</small>:Object.hasOwn(c,'rating_finalized_at')&&Date.now()>=Date.parse(c.ends_at)&&

@@ -3,7 +3,7 @@ import {db,loadProblemTags,rows,value} from './api'
 import {useLanguage} from './language'
 import {Alert} from './ui'
 import {readGzipJson} from './readGzipJson'
-import {canonicalProblemSlug,dtqgFolder,dtqgSlugs,dtqgTitle,increasingTriplesSlug,meetInMiddleFolder,meetInMiddleSlugs,meetInMiddleTitle,nctExams,nctFolder,problemSlugAliases,problemSourceLink,tddlDongFolder,tddlFolder,tddlFolders,tddlNDungFolder,tddlProblemFolder,tddlThuanFolder} from './problemMetadata'
+import {canonicalProblemSlug,dtqgContestTitle,dtqgFolder,dtqgSlugs,dtqgTitle,increasingTriplesSlug,meetInMiddleFolder,meetInMiddleSlugs,meetInMiddleTitle,nctExams,nctFolder,problemSlugAliases,problemSourceLink,tddlDongFolder,tddlFolder,tddlFolders,tddlNDungFolder,tddlProblemFolder,tddlThuanFolder} from './problemMetadata'
 
 const mib=1024*1024
 
@@ -106,7 +106,7 @@ function ProblemImport({reload,folder}){
     setProgress(null)
     setNote('')
     setErrors([])
-    let added=0,updated=0,skipped=0
+    let added=0,updated=0,skipped=0,synced=false
     const errors=[]
     const imported=new Set()
     try{
@@ -153,7 +153,16 @@ function ProblemImport({reload,folder}){
           errors.push([file.name,slug,tr(error.message)].filter(Boolean).join(' · '))
         }
       }
-      setNote(`${tr('Đã nhập')} ${added}${isMeetInMiddle||isDtqg?' · '+tr('Đã cập nhật test')+' '+updated:''} · ${tr('Đã có')} ${skipped}`)
+      if(isDtqg&&(added||updated)){
+        const stored=await value(rows('problems','slug,archived').in('slug',dtqgSlugs))
+        if(dtqgSlugs.every(slug=>stored.some(row=>row.slug===slug&&!row.archived))){
+          const {error}=await db.rpc('mambo_sync_dtqg_contest',{})
+          if(!error)synced=true
+          else if(error.code==='PGRST202')errors.push(tr('Cần chạy migration 047 trong Supabase để tạo kỳ thi Đề Chọn ĐTQG 26 - 27 (Phần I).'))
+          else errors.push(tr(error.message))
+        }
+      }
+      setNote(`${tr('Đã nhập')} ${added}${isMeetInMiddle||isDtqg?' · '+tr('Đã cập nhật test')+' '+updated:''} · ${tr('Đã có')} ${skipped}${synced?' · '+tr('Đã đồng bộ kỳ thi ĐTQG.')+' ('+dtqgContestTitle+')':''}`)
     }finally{
       setErrors(errors)
       if(added||updated)reload()
@@ -168,7 +177,7 @@ function ProblemImport({reload,folder}){
         onChange={event=>{setFiles(Array.from(event.target.files));setNote('');setErrors([]);setProgress(null)}}/></label>
       {isMeetInMiddle&&<small>{tr('Cập nhật Judge Worker để hỗ trợ các bài có nhiều đáp án trước khi nhập gói.')}</small>}
       {nctExam&&<small>{tr('Cần Judge Worker hỗ trợ dữ liệu test nén. Trạng thái công bố lấy từ gói đã chọn.')}</small>}
-      {isDtqg&&<small>{tr('Cần Judge Worker hỗ trợ dữ liệu test nén và checker cho bài 01F, 03F. Có thể chọn nhiều gói đề cùng lúc.')}</small>}
+      {isDtqg&&<small>{tr('Cần Judge Worker hỗ trợ dữ liệu test nén và checker cho bài 01F, 03F. Có thể chọn nhiều gói đề cùng lúc. Khi đủ 95 bài, hệ thống tự đồng bộ kỳ thi Đề Chọn ĐTQG 26 - 27 (Phần I).')}</small>}
       <button className="button" type="submit" disabled={!files.length||busy}>{tr(busy?'Đang nhập…':isMeetInMiddle?'Nhập và cập nhật test':nctExam?'Nhập bộ đề':'Nhập và công bố')}</button>
       {busy&&multiple&&progress&&<small>{progress.file}</small>}
       {!!progress?.total&&<progress aria-label={tr('Tiến độ nhập bài')} value={progress.done} max={progress.total}/>}

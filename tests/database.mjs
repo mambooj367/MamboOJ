@@ -1222,6 +1222,31 @@ async function exercise() {
     await asMember(bob);
     assert.deepEqual(await readTags([slug]), [{slug,tags:['kmp','string']}]);
   });
+
+  await test('DTQG aggregate contest includes all 95 problems and exceeds the old 50-problem cap', async () => {
+    const counts = [6, 6, 6, 6, 3, 6, 3, 6, 6, 8, 6, 6, 6, 3, 6, 6, 6];
+    const dtqgSlugs = counts.flatMap((count, index) => Array.from({ length: count }, (_, offset) =>
+      `DTQG2627_${String(index + 1).padStart(2, '0')}${String.fromCharCode(65 + offset)}`));
+    assert.equal(dtqgSlugs.length, 95);
+    await asOwner();
+    await db.query(`INSERT INTO public.mambo_problems(slug,info,published)
+      SELECT slug,'{"title":"DTQG fixture"}'::jsonb,true FROM unnest($1::text[]) slug`, [dtqgSlugs]);
+    await asMember(bob);
+    await rejectsPermission(() => value('SELECT public.mambo_sync_dtqg_contest()'));
+    await asMember(admin);
+    const contestId = await value('SELECT public.mambo_sync_dtqg_contest()');
+    const contest = await one('SELECT title,mode,starts_at,ends_at FROM public.mambo_contests WHERE id=$1', [contestId]);
+    assert.equal(contest.title, 'Đề Chọn ĐTQG 26 - 27 (Phần I)');
+    assert.equal(contest.mode, 'IOI');
+    assert.ok(Date.parse(contest.starts_at) <= Date.now() && Date.parse(contest.ends_at) > Date.now());
+    const lineup = await rows('SELECT slug,position FROM public.mambo_contest_problems WHERE contest_id=$1 ORDER BY position', [contestId]);
+    assert.deepEqual(lineup.map(row => row.slug), dtqgSlugs);
+    assert.equal(await value('SELECT public.mambo_sync_dtqg_contest()'), contestId);
+    assert.equal(await value("SELECT count(*)::int FROM public.mambo_contests WHERE title='Đề Chọn ĐTQG 26 - 27 (Phần I)'"), 1);
+    const second = await value('SELECT public.mambo_save_contest(NULL,$1,now()+interval \'1 hour\',now()+interval \'2 hours\',\'IOI\',$2::text[])',
+      ['DTQG aggregate 95', dtqgSlugs]);
+    assert.equal(await value('SELECT count(*)::int FROM public.mambo_contest_problems WHERE contest_id=$1', [second]), 95);
+  });
 }
 
 try {
