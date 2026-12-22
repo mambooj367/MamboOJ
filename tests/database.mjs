@@ -1224,6 +1224,14 @@ async function exercise() {
   });
 
   await test('DTQG aggregate contest includes all 95 problems and exceeds the old 50-problem cap', async () => {
+    const timeouts = await rows(`SELECT p.proname, c.cfg FROM pg_proc p
+      CROSS JOIN LATERAL unnest(p.proconfig) c(cfg)
+      WHERE p.oid IN (
+        'mambo_private.save_problem(jsonb,jsonb,jsonb,boolean)'::regprocedure,
+        'public.mambo_save_problem(jsonb,jsonb,jsonb,boolean)'::regprocedure,
+        'public.mambo_save_rated_problem(jsonb,jsonb,jsonb,boolean)'::regprocedure
+      ) AND c.cfg LIKE 'statement_timeout=%'`);
+    assert.equal(timeouts.length, 3);
     const counts = [6, 6, 6, 6, 3, 6, 3, 6, 6, 8, 6, 6, 6, 3, 6, 6, 6];
     const dtqgSlugs = counts.flatMap((count, index) => Array.from({ length: count }, (_, offset) =>
       `DTQG2627_${String(index + 1).padStart(2, '0')}${String.fromCharCode(65 + offset)}`));
