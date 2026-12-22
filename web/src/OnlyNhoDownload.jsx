@@ -9,6 +9,7 @@ import math from './onlynho/math.png'
 import './onlyNhoDownload.css'
 
 const installer='https://raw.githubusercontent.com/mambooj367/OnlyNho/79a335d60cd397ddc8c7add48738ba0fc9390457/OnlyNho-Setup-3.1.0-Win64.exe'
+const linux='https://raw.githubusercontent.com/mambooj367/OnlyNho/9e193e4e1f46f72e23ad212965607d6ad7759fde/OnlyNho-3.1.0-preview-linux-x64.tar.gz'
 const release='https://github.com/mambooj367/OnlyNho/releases/tag/v3.1.0'
 
 export default function OnlyNhoDownload({privacy}){
@@ -26,11 +27,15 @@ export default function OnlyNhoDownload({privacy}){
     <div className="onlynho-brand">
      <img src={logo} alt="" width="46" height="46"/><h1>OnlyNho</h1><span className="badge subtle">3.1.0</span>
     </div>
-    <small>Windows 10 / 11 x64 · EXE · {en?'41.0':'41,0'} MiB</small>
     <a className="textlink" href={release} target="_blank" rel="noreferrer">{en?'Release notes':'Thông tin phiên bản'} <Icon name="arrow" size={15}/></a>
-    <a className="button" href={installer} referrerPolicy="no-referrer" aria-label={en?'Download OnlyNho':'Tải OnlyNho'}>
-     <Icon name="download"/><span>{en?'Download':'Tải'}<span className="onlynho-suffix"> OnlyNho</span></span>
-    </a>
+    <div className="onlynho-packages">
+     <a className="button" href={installer} referrerPolicy="no-referrer" aria-label={en?'Download OnlyNho for Windows 10 / 11 x64':'Tải OnlyNho cho Windows 10 / 11 x64'}>
+      <Icon name="download"/><span>Windows 10 / 11<small>x64 · EXE · {en?'41.0':'41,0'} MiB</small></span>
+     </a>
+     <a className="button secondary" href={linux} referrerPolicy="no-referrer" aria-label={en?'Download OnlyNho Linux x64 Preview':'Tải OnlyNho Linux x64 Preview'}>
+      <Icon name="download"/><span>Linux Preview<small>x64 · TAR.GZ · {en?'40.1':'40,1'} MiB</small></span>
+     </a>
+    </div>
    </div>
    <div className="onlynho-showcase">
     {inspect(workspace,en?'Split view · Dijkstra’s algorithm':'Chia đôi · Thuật toán Dijkstra')}
@@ -42,17 +47,22 @@ export default function OnlyNhoDownload({privacy}){
    </div>
   </section>
   {preview&&<ImageInspector image={preview} en={en} onClose={()=>setPreview(null)}/>}
-  <p className="onlynho-download-note"><Link className="textlink" to="tools/privacy">{en?'OnlyNho privacy':'Quyền riêng tư OnlyNho'}</Link></p>
+  <div className="onlynho-download-note">
+   <Link className="textlink" to="tools/privacy">{en?'OnlyNho privacy':'Quyền riêng tư OnlyNho'}</Link>
+   <small>Linux · glibc · X11 / XWayland · <a className="textlink" href={linux+'.sha256'} target="_blank" rel="noreferrer" aria-label="SHA-256 OnlyNho Linux x64">SHA-256</a></small>
+  </div>
  </>
 }
 
 function OnlyNhoPrivacy({en}){
  return <>
-  <PageTitle title={en?'OnlyNho privacy':'Quyền riêng tư OnlyNho'} subtitle="OnlyNho 3.1.0 · Windows"/>
+  <PageTitle title={en?'OnlyNho privacy':'Quyền riêng tư OnlyNho'} subtitle="OnlyNho 3.1.0 · Windows / Linux"/>
   <article className="panel article">
    <h2>{en?'Local data':'Dữ liệu trên máy'}</h2>
    <p>{en?'OnlyNho works offline without an account. Drawings, inserted images, graph data and settings are saved locally. The app does not upload them to MamboOJ.':'OnlyNho hoạt động ngoại tuyến và không yêu cầu tài khoản. Ứng dụng lưu bản vẽ, ảnh đã chèn, dữ liệu đồ thị và tùy chọn trên máy, không tải chúng lên máy chủ MamboOJ.'}</p>
-   <p>{en?'The draft is stored in ':'Bản nháp nằm trong thư mục '}<code>%LOCALAPPDATA%&#92;OnlyNho&#92;Preview2</code>. {en?'Anyone with access to these files can read them. To remove local data, back up your work, close OnlyNho and delete this folder. Exported files are kept separately in the locations you chose.':'Người có quyền truy cập các tệp này có thể đọc nội dung. Để xóa dữ liệu cục bộ, hãy sao lưu tài liệu cần giữ, đóng OnlyNho rồi xóa thư mục này. Các tệp bạn đã xuất vẫn nằm ở nơi bạn chọn lưu.'}</p>
+   <p>{en?'On Windows, drafts are stored in ':'Trên Windows, bản nháp nằm trong '}<code>%LOCALAPPDATA%&#92;OnlyNho&#92;Preview2</code>.</p>
+   <p>{en?'On Linux, the default draft folder is ':'Trên Linux, thư mục bản nháp mặc định là '}<code>~/.local/share/OnlyNho/Preview2</code>. {en?'If XDG_DATA_HOME is set, OnlyNho uses ':'Nếu bạn đã đặt XDG_DATA_HOME, OnlyNho dùng '}<code>$XDG_DATA_HOME/OnlyNho/Preview2</code>.</p>
+   <p>{en?'Anyone with access to these files can read them. To remove local data, back up your work, close OnlyNho and delete the draft folder. Exported files are kept separately in the locations you chose.':'Người có quyền truy cập các tệp này có thể đọc nội dung. Để xóa dữ liệu cục bộ, hãy sao lưu tài liệu cần giữ, đóng OnlyNho rồi xóa thư mục bản nháp. Các tệp bạn đã xuất vẫn nằm ở nơi bạn chọn lưu.'}</p>
    <h2>{en?'Downloads':'Tải ứng dụng'}</h2>
    <p>{en?'GitHub hosts the download and may process connection data such as your IP address. See the ':'GitHub cung cấp tệp tải xuống và có thể xử lý dữ liệu kết nối như địa chỉ IP. Xem '}<a className="textlink" href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">{en?'GitHub Privacy Statement':'chính sách quyền riêng tư của GitHub'}</a>.</p>
    <Link className="textlink" to="tools">{en?'Back to OnlyNho':'Quay lại OnlyNho'}</Link>
