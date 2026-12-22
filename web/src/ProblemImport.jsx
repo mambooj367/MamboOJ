@@ -129,23 +129,40 @@ function ProblemImport({reload,folder}){
           setProgress({file:file.name,done:0,total:problems.length})
           for(const [index,{info,cases,weights,published}] of problems.entries()){
             slug=canonicalProblemSlug(info.slug)
-            const prior=existing.get(slug)
-            if(imported.has(slug)||prior&&(!(isMeetInMiddle||isDtqg)||prior.archived))skipped++
-            else if(nctExam){
-              const response=await db.rpc(nctExam.rpc,{
-                p_info:info,p_tests:cases,p_weights:weights,p_publish:published,
-              })
-              if(response.error?.code==='PGRST202')throw new Error(`Cần chạy migration ${String(nctExam.migration).padStart(3,'0')} trong Supabase để nhập gói NCT.`)
-              if(await value(response))added++
-              else skipped++
-              imported.add(slug)
-            }else{
-              await value(db.rpc('mambo_save_rated_problem',{
-                p_info:importedProblemInfo(info,prior,slug),p_tests:cases,p_weights:weights,p_publish:prior?.published??published,
-              }))
-              imported.add(slug)
-              if(prior)updated++
-              else added++
+            try{
+              const prior=existing.get(slug)
+              if(imported.has(slug)||prior&&(!(isMeetInMiddle||isDtqg)||prior.archived))skipped++
+              else if(nctExam){
+                const response=await db.rpc(nctExam.rpc,{
+                  p_info:info,p_tests:cases,p_weights:weights,p_publish:published,
+                })
+                if(response.error?.code==='PGRST202')throw new Error(`Cần chạy migration ${String(nctExam.migration).padStart(3,'0')} trong Supabase để nhập gói NCT.`)
+                if(await value(response))added++
+                else skipped++
+                imported.add(slug)
+              }else{
+                let lastError
+                for(let attempt=0;attempt<3;attempt++){
+                  try{
+                    await value(db.rpc('mambo_save_rated_problem',{
+                      p_info:importedProblemInfo(info,prior,slug),p_tests:cases,p_weights:weights,p_publish:prior?.published??published,
+                    }))
+                    lastError=null
+                    break
+                  }catch(error){
+                    lastError=error
+                    const transient=/failed to fetch|network|timeout|timed out|abort|502|503|504|57014/i.test(error?.message||'')
+                    if(attempt===2||!transient)break
+                    await new Promise(resolve=>setTimeout(resolve,1000*(attempt+1)))
+                  }
+                }
+                if(lastError)throw lastError
+                imported.add(slug)
+                if(prior)updated++
+                else added++
+              }
+            }catch(error){
+              errors.push([file.name,slug,tr(error.message)].filter(Boolean).join(' · '))
             }
             setProgress({file:file.name,done:index+1,total:problems.length})
           }
@@ -153,16 +170,19 @@ function ProblemImport({reload,folder}){
           errors.push([file.name,slug,tr(error.message)].filter(Boolean).join(' · '))
         }
       }
-      if(isDtqg&&(added||updated)){
+      let coverage=''
+      if(isDtqg){
         const stored=await value(rows('problems','slug,archived').in('slug',dtqgSlugs))
-        if(dtqgSlugs.every(slug=>stored.some(row=>row.slug===slug&&!row.archived))){
+        const missing=dtqgSlugs.filter(slug=>!stored.some(row=>row.slug===slug&&!row.archived))
+        coverage=` · ĐTQG ${dtqgSlugs.length-missing.length}/${dtqgSlugs.length}`
+        if(!missing.length){
           const {error}=await db.rpc('mambo_sync_dtqg_contest',{p_start:null,p_end:null,p_mode:null})
           if(!error)synced=true
           else if(error.code==='PGRST202')errors.push(tr('Cần chạy migration 047 trong Supabase để tạo kỳ thi Đề Chọn ĐTQG 26 - 27 (Phần I).'))
           else errors.push(tr(error.message))
         }
       }
-      setNote(`${tr('Đã nhập')} ${added}${isMeetInMiddle||isDtqg?' · '+tr('Đã cập nhật test')+' '+updated:''} · ${tr('Đã có')} ${skipped}${synced?' · '+tr('Đã đồng bộ kỳ thi ĐTQG.')+' ('+dtqgContestTitle+')':''}`)
+      setNote(`${tr('Đã nhập')} ${added}${isMeetInMiddle||isDtqg?' · '+tr('Đã cập nhật test')+' '+updated:''} · ${tr('Đã có')} ${skipped}${coverage}${synced?' · '+tr('Đã đồng bộ kỳ thi ĐTQG.')+' ('+dtqgContestTitle+')':''}`)
     }finally{
       setErrors(errors)
       if(added||updated)reload()
