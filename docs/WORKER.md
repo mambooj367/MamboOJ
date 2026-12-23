@@ -80,6 +80,12 @@ Cài lại worker theo bước 2 và khởi động lại trước khi công b�
 
 Cập nhật worker lên phiên bản có `judge/ndung.py` trước khi công bố các bài B, C, D, E và N trong `TDDL_NDung`. Bài K cần worker nhận được giới hạn bộ nhớ 512 MiB.
 
+### Chấm lại toàn bộ bài nộp của một bài
+
+Áp dụng `db/049_problem_rejudge.sql` sau migration 048 trước khi triển khai giao diện. Quản trị viên mở **Quản trị → Bài tập** hoặc **Bài nộp** trong trang đề, chọn **Chấm lại tất cả**, kiểm tra mã bài, số lượt nộp và phiên bản test rồi xác nhận. Thao tác bao gồm cả bài luyện tập, thi chính thức và thi ảo, kể cả các lượt nộp ngoài trang đang xem. Việc nhập test không tự chấm lại.
+
+Bài đang chạy hoặc chờ được đưa về trạng thái chờ với bộ test đã xác nhận. Các lượt đã hoàn tất giữ kết quả cũ cho đến khi máy chấm nhận từng lượt, ưu tiên sau bài nộp mới. Khi máy chấm ngoại tuyến, yêu cầu vẫn được lưu. Nếu nhập test khác trong lúc đang chấm lại, các lượt trong đợt này vẫn dùng phiên bản đã xác nhận.
+
 ### Cập nhật checker trên máy chấm
 
 Nếu đã cài Judge Launcher, mở PowerShell tại thư mục MamboOJ trên Windows và chạy:

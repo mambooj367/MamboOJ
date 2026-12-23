@@ -1,3 +1,4 @@
+import {ProblemRejudge} from './ProblemRejudge'
 import {useLanguage} from './language'
 import React, {useEffect, useId, useMemo, useRef, useState} from 'react'
 import Prism from 'prismjs'
@@ -472,6 +473,7 @@ export function Submissions({session,profile,id,problems,problemSlug}){
   return <>{!compact&&<PageTitle title={tr("Bài nộp")}/>}
     <Alert>{query.error}</Alert><section className="panel">
     <div className="tabs"><button type="button" aria-pressed={!all} className={!all?'active':''} onClick={()=>setAll(false)}>{tr(compact?"Bài nộp của tôi":"Của tôi")}</button><button type="button" aria-pressed={all} className={all?'active':''} onClick={()=>setAll(true)}>{tr(compact?"Tất cả bài nộp":"Tất cả")}</button></div>
+    {compact&&isAdmin&&<div className="padded"><ProblemRejudge key={problemSlug} slug={problemSlug} onQueued={query.refresh}/></div>}
     <ContentMotion revision={all} ready={Boolean(entries)} className="tab-content">
     <div className="scroll"><table>
       <thead><tr><th scope="col">{tr("Mã bài nộp")}</th>{!compact&&<th>{tr("Bài tập")}</th>}<th>{tr("Người nộp")}</th>{!compact&&<th>{tr("Ngôn ngữ")}</th>}<th>{tr("Kết quả")}</th>{!compact&&<th>{tr("Thời gian")}</th>}<th>{tr("Điểm")}</th>{!compact&&<th>{tr("Đã nộp")}</th>}</tr></thead>

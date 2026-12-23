@@ -287,3 +287,9 @@ body *::-webkit-scrollbar{display:none}
   .dtqg-table :is(th,td){padding:8px 6px;font-size:13px}
   .dtqg-table tr>:nth-child(-n+2){width:19%;white-space:normal}
 }
+
+.rejudge-dialog{width:min(420px,calc(100% - 32px));margin:auto;padding:22px;border:1px solid var(--line);border-radius:14px;color:var(--text);background:var(--panel);white-space:normal;text-align:left;overflow-wrap:anywhere}
+.rejudge-dialog::backdrop{background:rgb(5 4 12 / 68%)}
+.rejudge-dialog h2{font-size:18px;margin:0 0 14px}
+.rejudge-dialog p{margin:8px 0}
+.rejudge-dialog .inline{margin-top:20px;justify-content:flex-end}

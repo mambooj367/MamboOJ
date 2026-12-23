@@ -1255,6 +1255,89 @@ async function exercise() {
       ['DTQG aggregate 95', dtqgSlugs]);
     assert.equal(await value('SELECT count(*)::int FROM public.mambo_contest_problems WHERE contest_id=$1', [second]), 95);
   });
+  await test('manual problem rejudge covers every page and respects admission, leases and revision snapshots', async () => {
+    const slug = 'QA-REJUDGE';
+    const bulk = (count=null, revision=null) =>
+      value('SELECT public.mambo_rejudge_problem($1,$2,$3)', [slug,count,revision]);
+    await asOwner();
+    await db.exec("UPDATE public.mambo_submissions SET state='Finished' WHERE state IN ('Pending','Running')");
+    await asMember(admin);
+    await saveProblem({...info,slug}, privateCases, weights, true);
+    assert.deepEqual(await bulk(), {total:0,revision:1});
+    await asOwner();
+    await db.query(`WITH added AS (
+      INSERT INTO public.mambo_submissions(user_id,slug,revision,language,state,verdict,score,created_at)
+      SELECT $1,$2,1,'cpp17','Finished','AC',100,now()-interval '3 hours' FROM generate_series(1,105)
+      RETURNING id,user_id)
+      INSERT INTO mambo_private.jobs(id,user_id,request_id,source)
+      SELECT id,user_id,gen_random_uuid(),'saved source' FROM added`, [alice,slug]);
+    const active=await submit(admin,slug);
+    const original=await claim();
+    assert.equal(original.id,active);
+    const pending=await submit(bob,slug);
+    await asMember(admin);
+    const updated=[{group_no:1,input:'42',expected:'42'}];
+    await saveProblem({...info,slug}, updated, {1:100}, true);
+    assert.deepEqual(await bulk(),{total:107,revision:2});
+    await asOwner();
+    assert.equal(await value('SELECT count(*)::int FROM mambo_private.jobs WHERE rejudge_revision IS NOT NULL'),0);
+    assert.equal((await getSubmission(active)).state,'Running');
+    await role('anon');
+    await rejectsPermission(()=>bulk(107,2));
+    await asMember(alice);
+    await rejectsPermission(()=>bulk());
+    await rejectsPermission(()=>bulk(107,2));
+    await asMember(admin);
+    await assert.rejects(()=>bulk(106,2),/xác nhận lại/);
+    await assert.rejects(()=>bulk(107,1),/xác nhận lại/);
+    assert.deepEqual(await bulk(107,2),{total:107,revision:2});
+    await bulk(107,2);
+    assert.equal(await finish(active,original.lease),false);
+    assert.equal((await getSubmission(pending)).revision,2);
+    await asOwner();
+    assert.equal(await value('SELECT count(*)::int FROM mambo_private.jobs WHERE rejudge_revision=2'),105);
+    assert.equal(await value("SELECT count(*)::int FROM public.mambo_submissions WHERE state='Pending'"),2);
+    await asMember(admin);
+    await saveProblem({...info,slug}, privateCases, weights, true);
+    const seen=new Set();
+    for(let i=0;i<107;i++){
+      if(i===2)assert.equal(await claim(randomUUID(),{py3:'only'}),null);
+      const ticket=randomUUID();
+      const job=await claim(ticket);
+      assert.equal(job.slug,slug);
+      assert.deepEqual(job.cases,updated);
+      if(i===0)assert.equal(job.id,active);
+      if(i===1)assert.equal(job.id,pending);
+      if(i===2)assert.deepEqual(await claim(ticket),job);
+      if(i>=2)assert.equal(job.source,'saved source');
+      assert.equal(await finish(job.id,job.lease,result('WA',0)),true);
+      seen.add(job.id);
+    }
+    assert.equal(seen.size,107);
+    assert.equal(await claim(),null);
+    await asOwner();
+    assert.equal(await value("SELECT count(*)::int FROM public.mambo_submissions WHERE slug=$1 AND revision=2 AND verdict='WA'",[slug]),107);
+  });
+  await test('NCT III revision 2 preserves production per-case weights on claim and rejudge', async () => {
+    const slug='NCT2627III_MARBLE';
+    await asOwner();
+    await db.query('INSERT INTO public.mambo_problems(slug,info,published,revision) VALUES ($1,$2,true,2)',[slug,JSON.stringify({...info,slug,tags:[]})]);
+    await db.query(`INSERT INTO mambo_private.testsets(slug,revision,limits,cases,weights)
+      VALUES ($1,2,'{"memory_mb":256}',$2,'{"1":100}')`,[slug,JSON.stringify([
+        {input:'1',expected:'1',group_no:1,case_weight:98},{input:'2',expected:'2',group_no:1}])]);
+    const id=await submit(admin,slug);
+    for(const pass of [1,2]){
+      if(pass===2){
+        await asMember(admin);
+        await value('SELECT public.mambo_rejudge_problem($1,1,2)',[slug]);
+      }
+      const job=await claim();
+      assert.equal(job.id,id);
+      assert.deepEqual(job.cases.map(c=>c.group_no),[1,2]);
+      assert.deepEqual(job.weights,{1:98,2:2});
+      assert.equal(await finish(id,job.lease),true);
+    }
+  });
 }
 
 try {
