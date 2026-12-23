@@ -8,9 +8,11 @@ import graph from './onlynho/graph.png'
 import math from './onlynho/math.png'
 import './onlyNhoDownload.css'
 
-const installer='https://raw.githubusercontent.com/mambooj367/OnlyNho/79a335d60cd397ddc8c7add48738ba0fc9390457/OnlyNho-Setup-3.1.0-Win64.exe'
-const linux='https://raw.githubusercontent.com/mambooj367/OnlyNho/9e193e4e1f46f72e23ad212965607d6ad7759fde/OnlyNho-3.1.0-preview-linux-x64.tar.gz'
-const release='https://github.com/mambooj367/OnlyNho/releases/tag/v3.1.0'
+const downloads='https://raw.githubusercontent.com/mambooj367/OnlyNho/732cb450eb3eb45d5f4bf2711841b4bca954d11f'
+const installer=downloads+'/OnlyNho-Setup-3.1.1-Win64.exe'
+const linux=downloads+'/OnlyNho-3.1.1-preview-linux-x64.tar.gz'
+const linuxSetup=linux.replace('.tar.gz','.run')
+const release='https://github.com/mambooj367/OnlyNho/releases/tag/v3.1.1'
 
 export default function OnlyNhoDownload({privacy}){
  const {language}=useLanguage(),en=language==='en'
@@ -25,12 +27,12 @@ export default function OnlyNhoDownload({privacy}){
   <section className="panel onlynho-download-hero">
    <div className="onlynho-name">
     <div className="onlynho-brand">
-     <img src={logo} alt="" width="46" height="46"/><h1>OnlyNho</h1><span className="badge subtle">3.1.0</span>
+     <img src={logo} alt="" width="46" height="46"/><h1>OnlyNho</h1><span className="badge subtle">3.1.1</span>
     </div>
     <a className="textlink" href={release} target="_blank" rel="noreferrer">{en?'Release notes':'Thông tin phiên bản'} <Icon name="arrow" size={15}/></a>
     <div className="onlynho-packages">
      <a className="button" href={installer} referrerPolicy="no-referrer" aria-label={en?'Download OnlyNho for Windows 10 / 11 x64':'Tải OnlyNho cho Windows 10 / 11 x64'}>
-      <Icon name="download"/><span>Windows 10 / 11<small>x64 · EXE · {en?'41.0':'41,0'} MiB</small></span>
+      <Icon name="download"/><span>Windows 10 / 11<small>x64 · EXE · {en?'41.1':'41,1'} MiB</small></span>
      </a>
      <a className="button secondary" href={linux} referrerPolicy="no-referrer" aria-label={en?'Download OnlyNho Linux x64 Preview':'Tải OnlyNho Linux x64 Preview'}>
       <Icon name="download"/><span>Linux Preview<small>x64 · TAR.GZ · {en?'40.1':'40,1'} MiB</small></span>
@@ -49,14 +51,14 @@ export default function OnlyNhoDownload({privacy}){
   {preview&&<ImageInspector image={preview} en={en} onClose={()=>setPreview(null)}/>}
   <div className="onlynho-download-note">
    <Link className="textlink" to="tools/privacy">{en?'OnlyNho privacy':'Quyền riêng tư OnlyNho'}</Link>
-   <small>Linux · glibc · X11 / XWayland · <a className="textlink" href={linux+'.sha256'} target="_blank" rel="noreferrer" aria-label="SHA-256 OnlyNho Linux x64">SHA-256</a></small>
+   <small><a className="textlink" href={linuxSetup} referrerPolicy="no-referrer">{en?'Linux installer (.run)':'Bộ cài Linux (.run)'}</a> · glibc · X11 / XWayland · <a className="textlink" href={downloads+'/SHA256SUMS.txt'} target="_blank" rel="noreferrer" aria-label="SHA-256 OnlyNho">SHA-256</a></small>
   </div>
  </>
 }
 
 function OnlyNhoPrivacy({en}){
  return <>
-  <PageTitle title={en?'OnlyNho privacy':'Quyền riêng tư OnlyNho'} subtitle="OnlyNho 3.1.0 · Windows / Linux"/>
+  <PageTitle title={en?'OnlyNho privacy':'Quyền riêng tư OnlyNho'} subtitle="OnlyNho 3.1.1 · Windows / Linux"/>
   <article className="panel article">
    <h2>{en?'Local data':'Dữ liệu trên máy'}</h2>
    <p>{en?'OnlyNho works offline without an account. Drawings, inserted images, graph data and settings are saved locally. The app does not upload them to MamboOJ.':'OnlyNho hoạt động ngoại tuyến và không yêu cầu tài khoản. Ứng dụng lưu bản vẽ, ảnh đã chèn, dữ liệu đồ thị và tùy chọn trên máy, không tải chúng lên máy chủ MamboOJ.'}</p>
